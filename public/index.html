@@ -2,46 +2,142 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
 
     <title>Bloom — Your Study Space</title>
 
     <link rel="stylesheet" href="./css/bloom.css">
+
     <link rel="icon" href="./assets/bloom-icon.png">
 </head>
 
 <body>
-    <main class="preview stack">
+    <div class="app">
 
-        <header class="brand">
-            <img
-                class="brandmark"
-                src="./assets/bloom-icon.png"
-                alt="Bloom owl logo"
-            >
+        <!-- Desktop sidebar -->
+        <aside class="sidebar">
 
-            <div>
-                <h1 class="brandname">bloom.</h1>
-                <p>Your personal study space</p>
-            </div>
-        </header>
+            <a href="#dashboard" class="brand">
+                <img
+                    src="./assets/bloom-icon.png"
+                    class="brandmark"
+                    alt="Bloom owl logo"
+                >
 
-        <section class="panel stack">
-            <h2>A little progress, every day</h2>
+                <div>
+                    <div class="brandname">bloom.</div>
+                    <p>Your study space</p>
+                </div>
+            </a>
 
-            <p>
-                Build sustainable study habits
-                at your own pace
-            </p>
+            <section class="sidebar-section">
 
-            <div>
-                <a class="btn primary"
-                   href="./design-system.html">
-                    View design system
+                <p class="nav-label">Workspace</p>
+
+                <nav id="desktop-nav"
+                     aria-label="Workspace navigation">
+                </nav>
+
+            </section>
+
+            <div class="sidebar-footer">
+
+                <a href="./design-system.html"
+                   class="design-link">
+                    Design system
                 </a>
-            </div>
-        </section>
 
-    </main>
+                <div class="guest-profile">
+                    <img
+                        src="./assets/bloom-icon.png"
+                        alt=""
+                        width="36"
+                        height="36"
+                    >
+
+                    <div>
+                        <strong>Guest workspace</strong>
+                        <p>Local workspace</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </aside>
+
+        <!-- Dynamic content -->
+        <main class="main">
+
+            <header class="topbar">
+
+                <p id="breadcrumb">
+                    My workspace / Overview
+                </p>
+
+                <span class="semester-pill">
+                    My semester
+                </span>
+
+            </header>
+
+            <section class="heading">
+
+                <h1 id="page-title">Overview</h1>
+
+                <p id="page-description">
+                    Plan your learning at your own pace.
+                </p>
+
+            </section>
+
+            <section id="view" class="panel stack">
+                <h2 id="content-title">Today's plan</h2>
+
+                <p id="content-text">
+                    Your study plan will appear here.
+                </p>
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- Mobile bottom navigation -->
+    <nav class="mobile-nav"
+         aria-label="Mobile navigation">
+
+        <div id="mobile-links"
+             class="mobile-links">
+        </div>
+
+        <button id="more-button"
+                class="nav-link"
+                type="button"
+                aria-expanded="false"
+                aria-controls="more-menu">
+            More
+        </button>
+
+        <div id="more-menu"
+             class="more-menu panel"
+             hidden>
+
+            <div id="more-links"></div>
+
+            <a href="./design-system.html"
+               class="nav-link">
+                Design system
+            </a>
+
+        </div>
+
+    </nav>
+
+    <script type="module"
+            src="./js/navigation.js">
+    </script>
+
 </body>
 </html>

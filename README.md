@@ -42,9 +42,22 @@ The component preview is available at
 [localhost:5173/design-system.html](http://localhost:5173/design-system.html)
 when running locally.
 
+## Application Architecture
+
+Bloom uses a modular frontend architecture with reusable
+components and a responsive application shell.
+
+The current implementation includes:
+
+- Desktop sidebar navigation
+- Mobile bottom navigation
+- Hash-based page routing
+- Reusable SVG icons
+- Responsive workspace layout
+
 ## Development Roadmap
 
 - [x] Project initialization
 - [x] Design system
-- [ ] Application layout
-
+- [x] Application layout
+- [ ] Course and topic management
