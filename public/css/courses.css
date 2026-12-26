@@ -186,3 +186,121 @@
         min-height: 44px;
     }
 }
+
+/* Phase 5 — study state and self-rating */
+.topic-details {
+    min-width: 0;
+    flex: 1 1 190px;
+    display: grid;
+    gap: var(--space-1);
+    overflow-wrap: anywhere;
+}
+
+.topic-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.study-status.unlearned,
+.study-status.upcoming {
+    background: #efefe9;
+    color: #525c52;
+}
+
+.study-status.due {
+    background: #f8edd8;
+    color: #795823;
+}
+
+.study-status.overdue {
+    background: #f8e4ed;
+    color: #8c3f59;
+}
+
+.study-status.reviewed {
+    background: var(--accent-light);
+    color: var(--accent);
+}
+
+.review-instructions {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--accent-light);
+    color: var(--accent);
+}
+
+.rating-list {
+    display: grid;
+    gap: var(--space-2);
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+    border: none;
+}
+
+.rating-list legend {
+    font-weight: 700;
+    margin-bottom: var(--space-2);
+}
+
+.rating-option {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.rating-option:hover,
+.rating-option:has(input:checked) {
+    background: #edf3e8;
+    border-color: var(--green);
+}
+
+.rating-option input {
+    flex-shrink: 0;
+    accent-color: var(--primary);
+}
+
+.rating-copy {
+    display: grid;
+    gap: 3px;
+    flex: 1;
+    min-width: 0;
+}
+
+.rating-next {
+    display: grid;
+    gap: 3px;
+    text-align: right;
+    flex-shrink: 0;
+    min-width: 76px;
+}
+
+.rating-copy small,
+.rating-next small {
+    color: #576354;
+    font-size: 11px;
+}
+
+@media (max-width: 760px) {
+    .topic-details {
+        flex-basis: 100%;
+    }
+
+    .rating-option {
+        gap: var(--space-2);
+        padding: var(--space-2);
+    }
+
+    .rating-next {
+        min-width: 66px;
+    }
+}

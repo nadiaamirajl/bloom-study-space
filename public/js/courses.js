@@ -1,10 +1,14 @@
 // Bloom | course and topic interface.
 import {
     COURSE_COLORS, courseColor, readWorkspace,
-    saveCourse, deleteCourse, saveTopic, deleteTopic
+    saveCourse, deleteCourse, saveTopic, deleteTopic,
+    markTopicLearned, recordReview
 } from "./storage.js";
 
 import { uiIcon } from "./icons.js";
+import {
+    dateKey, formatStudyDate, topicStatus, reviewOptions
+} from "./scheduler.js";
 
 const courseView = document.getElementById("course-view");
 const sidebarCourses = document.getElementById("sidebar-courses");
@@ -26,29 +30,60 @@ function escapeHTML(value) {
     })[char]);
 }
 
-function topicRow(topic) {
+function isDue(topic, today) {
+    return ["due", "overdue"].includes(topicStatus(topic, today));
+}
+
+function topicRow(topic, today) {
+    const status = topicStatus(topic, today);
+    const statusLabels = {
+        unlearned: "Not learned",
+        due: "Due today",
+        overdue: "Overdue",
+        upcoming: "Upcoming",
+        reviewed: "Reviewed today"
+    };
+    const id = escapeHTML(topic.id);
+    const title = escapeHTML(topic.title);
+    const dates = topic.learned && topic.due
+        ? `<span>Next review: ${formatStudyDate(topic.due)}</span>
+           <span>${topic.interval} day${topic.interval === 1 ? "" : "s"} · ${topic.reviews} review${topic.reviews === 1 ? "" : "s"}</span>`
+        : "";
+
     return `
         <li class="topic-row">
-            <span>${escapeHTML(topic.title)}</span>
+            <div class="topic-details">
+                <strong>${title}</strong>
+                <div class="topic-meta">
+                    <span class="tag study-status ${status}">${statusLabels[status]}</span>
+                    ${dates}
+                </div>
+            </div>
             <div class="course-actions">
+                ${status === "unlearned"
+                    ? `<button class="btn small primary" type="button"
+                        data-action="mark-learned" data-id="${id}"
+                        aria-label="Mark ${title} as learned">Mark learned</button>`
+                    : isDue(topic, today)
+                    ? `<button class="btn small primary" type="button"
+                        data-action="review-topic" data-id="${id}"
+                        aria-label="Review ${title}">Review</button>`
+                    : ""}
                 <button class="btn small" type="button"
-                    data-action="edit-topic" data-id="${escapeHTML(topic.id)}"
-                    aria-label="Edit ${escapeHTML(topic.title)}">
-                    Edit
-                </button>
+                    data-action="edit-topic" data-id="${id}"
+                    aria-label="Edit ${title}">Edit</button>
                 <button class="btn small danger" type="button"
-                    data-action="delete-topic" data-id="${escapeHTML(topic.id)}"
-                    aria-label="Delete ${escapeHTML(topic.title)}">
-                    Delete
-                </button>
+                    data-action="delete-topic" data-id="${id}"
+                    aria-label="Delete ${title}">Delete</button>
             </div>
         </li>
     `;
 }
 
-function courseCard(course, topics) {
+function courseCard(course, topics, today) {
     const palette = courseColor(course.colorKey);
     const relatedTopics = topics.filter(topic => topic.course === course.id);
+    const dueCount = relatedTopics.filter(topic => isDue(topic, today)).length;
     const id = escapeHTML(course.id);
     const name = escapeHTML(course.name);
 
@@ -65,7 +100,7 @@ function courseCard(course, topics) {
                             ${escapeHTML(course.code)}
                         </span>
                         <h2>${name}</h2>
-                        <p>${relatedTopics.length} topic${relatedTopics.length === 1 ? "" : "s"}</p>
+                        <p>${relatedTopics.length} topic${relatedTopics.length === 1 ? "" : "s"} · ${dueCount} due</p>
                     </div>
                 </div>
 
@@ -92,7 +127,7 @@ function courseCard(course, topics) {
             </div>
 
             ${relatedTopics.length
-                ? `<ul class="topic-list">${relatedTopics.map(topicRow).join("")}</ul>`
+                ? `<ul class="topic-list">${relatedTopics.map(topic => topicRow(topic, today)).join("")}</ul>`
                 : '<p>No topics yet. Add your first learning topic.</p>'}
         </article>
     `;
@@ -120,10 +155,12 @@ export function renderCourses(message = "") {
 
     try {
         const { courses, topics } = readWorkspace();
+        const today = dateKey();
+        const dueCount = topics.filter(topic => isDue(topic, today)).length;
 
         courseView.innerHTML = `
             ${courses.length ? `<div class="course-toolbar">
-                <p>${courses.length} course${courses.length === 1 ? "" : "s"}</p>
+                <p>${courses.length} course${courses.length === 1 ? "" : "s"} · ${dueCount} topic${dueCount === 1 ? "" : "s"} due</p>
                 <button class="btn primary" type="button" data-action="add-course">
                     + Course
                 </button>
@@ -132,7 +169,7 @@ export function renderCourses(message = "") {
 
             ${courses.length
                 ? `<div class="course-grid">${courses.map(course =>
-                    courseCard(course, topics)
+                    courseCard(course, topics, today)
                 ).join("")}</div>`
                 : `<section class="panel stack">
                     <h2>Add your first course</h2>
@@ -195,6 +232,7 @@ function openCourseEditor(course) {
         course ? "Edit course" : "Add course";
 
     fields.innerHTML = courseFields(course);
+    form.querySelector('button[type="submit"]').textContent = "Save";
     formError.textContent = "";
     editor.showModal();
     form.querySelector("input").focus();
@@ -206,6 +244,65 @@ function openTopicEditor(course, topic) {
         topic ? "Edit topic" : "Add topic";
 
     fields.innerHTML = topicFields(topic);
+    form.querySelector('button[type="submit"]').textContent = "Save";
+    formError.textContent = "";
+    editor.showModal();
+    form.querySelector("input").focus();
+}
+
+function openLearningEditor(topic) {
+    editing = { type: "learn", id: topic.id };
+    const today = dateKey();
+    document.getElementById("editor-title").textContent = "Mark topic as learned";
+    fields.innerHTML = `
+        <p><strong>${escapeHTML(topic.title)}</strong></p>
+        <p>Record when you first learned this material. The first review is due one day later.</p>
+        <div class="field">
+            <label for="learn-date">First learning date</label>
+            <input id="learn-date" type="date" name="learnedDate"
+                   value="${today}" max="${today}" required>
+        </div>
+    `;
+    form.querySelector('button[type="submit"]').textContent = "Start review schedule";
+    formError.textContent = "";
+    editor.showModal();
+    form.querySelector("input").focus();
+}
+
+function openReviewEditor(topic) {
+    const today = dateKey();
+    if (!isDue(topic, today)) throw new Error("This topic is not due yet.");
+
+    editing = { type: "review", id: topic.id };
+    document.getElementById("editor-title").textContent = "Review session";
+
+    fields.innerHTML = `
+        <p><strong>${escapeHTML(topic.title)}</strong></p>
+        <div class="review-instructions">
+            Close your notes. Explain the topic in your own words or solve a new problem.
+            Then check your answer and rate how independently you did it.
+        </div>
+        <fieldset class="rating-list">
+            <legend>How did the review go?</legend>
+            ${reviewOptions(topic, today).map(option => `
+                <label class="rating-option">
+                    <input type="radio" name="rating"
+                           value="${option.key}" required>
+                    <span class="rating-copy">
+                        <strong>${option.label}</strong>
+                        <small>${option.description}</small>
+                    </span>
+                    <span class="rating-next">
+                        <strong>${option.interval} day${option.interval === 1 ? "" : "s"}</strong>
+                        <small>${formatStudyDate(option.due)}</small>
+                    </span>
+                </label>
+            `).join("")}
+        </fieldset>
+        <p>These are ideal review dates, based on completing the review today.</p>
+    `;
+
+    form.querySelector('button[type="submit"]').textContent = "Complete review";
     formError.textContent = "";
     editor.showModal();
     form.querySelector("input").focus();
@@ -234,7 +331,7 @@ courseView.addEventListener("click", event => {
             case "delete-course":
                 if (course) {
                     const count = topics.filter(item => item.course === id).length;
-                    if (confirm(`Delete ${course.code} and its ${count} topic(s)?`)) {
+                    if (confirm(`Delete ${course.code}, its ${count} topic(s), and their review history?`)) {
                         deleteCourse(id);
                         renderCourses("Course deleted.");
                     }
@@ -252,8 +349,16 @@ courseView.addEventListener("click", event => {
                 }
                 break;
 
+            case "mark-learned":
+                if (topic) openLearningEditor(topic);
+                break;
+
+            case "review-topic":
+                if (topic) openReviewEditor(topic);
+                break;
+
             case "delete-topic":
-                if (topic && confirm(`Delete "${topic.title}"?`)) {
+                if (topic && confirm(`Delete "${topic.title}" and its review history?`)) {
                     deleteTopic(id);
                     renderCourses("Topic deleted.");
                 }
@@ -272,6 +377,20 @@ form.addEventListener("submit", event => {
     const data = new FormData(form);
 
     try {
+        if (editing.type === "learn") {
+            const updated = markTopicLearned(editing.id, data.get("learnedDate"));
+            editor.close();
+            renderCourses("First learning saved. Review due " + formatStudyDate(updated.due) + ".");
+            return;
+        }
+
+        if (editing.type === "review") {
+            const updated = recordReview(editing.id, data.get("rating"));
+            editor.close();
+            renderCourses("Review completed. Next review: " + formatStudyDate(updated.due) + ".");
+            return;
+        }
+
         const wasEditing = Boolean(editing.id);
 
         if (editing.type === "course") {

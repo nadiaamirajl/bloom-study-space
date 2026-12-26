@@ -21,6 +21,13 @@ assessments, and tracking learning progress more
 manageable without overwhelming students.
 
 ## Features
+### Adaptive Spaced Repetition
+
+- Record the first learning date for each topic.
+- Generate review intervals based on self-rated learning performance.
+- Adjust ideal review dates dynamically.
+- Track upcoming, due, and overdue topics.
+- Maintain review history and prevent duplicate daily reviews.
 
 ### Course & Topic Management
 
@@ -67,10 +74,14 @@ The current implementation includes:
 Workspace data is currently managed using JavaScript
 objects and persisted through browser LocalStorage.
 
+The scheduling engine is separated from the presentation
+and storage layers, enabling independent algorithm testing.
+
 ## Development Roadmap
 
 - [x] Project initialization
 - [x] Design system
 - [x] Application layout
 - [x] Course and topic management
-- [ ] Adaptive spaced repetition
+- [x] Adaptive spaced repetition
+- [ ] Assessment-aware scheduling

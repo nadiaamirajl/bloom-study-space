@@ -1,4 +1,5 @@
-// Bloom | local workspace and CRUD operations.
+// Bloom | local workspace, CRUD operations and review persistence.
+import { dateKey, emptyStudyState, startLearning, completeReview } from "./scheduler.js";
 // One key, two related collections, no database connection yet.
 const STORAGE_KEY = "bloom-study-space.workspace.v1";
 
@@ -19,7 +20,7 @@ export function readWorkspace() {
     const raw = localStorage.getItem(STORAGE_KEY);
 
     if (raw === null) {
-        return { courses: [], topics: [] };
+        return { courses: [], topics: [], history: [] };
     }
 
     const workspace = JSON.parse(raw);
@@ -28,7 +29,20 @@ export function readWorkspace() {
         throw new Error("The saved workspace could not be read.");
     }
 
-    return workspace;
+    if (workspace.history != null && !Array.isArray(workspace.history)) {
+        throw new Error("The saved review history could not be read.");
+    }
+
+    // Phase 4 topics did not have scheduling fields. Add defaults without
+    // removing course names, topic titles, IDs or other saved information.
+    return {
+        ...workspace,
+        topics: workspace.topics.map(topic => ({
+            ...emptyStudyState(),
+            ...topic
+        })),
+        history: workspace.history || []
+    };
 }
 
 function writeWorkspace(workspace) {
@@ -84,8 +98,13 @@ export function saveCourse({ id, name, code, colorKey }) {
 export function deleteCourse(id) {
     const workspace = readWorkspace();
 
+    const removedTopics = new Set(
+        workspace.topics.filter(topic => topic.course === id).map(topic => topic.id)
+    );
+
     workspace.courses = workspace.courses.filter(course => course.id !== id);
     workspace.topics = workspace.topics.filter(topic => topic.course !== id);
+    workspace.history = workspace.history.filter(entry => !removedTopics.has(entry.topic));
 
     writeWorkspace(workspace);
 }
@@ -111,6 +130,7 @@ export function saveTopic({ id, course, title }) {
     if (duplicate) throw new Error("This topic already exists in the course.");
 
     const topic = {
+        ...emptyStudyState(),
         ...existing,
         id: existing ? existing.id : crypto.randomUUID(),
         course,
@@ -132,5 +152,46 @@ export function saveTopic({ id, course, title }) {
 export function deleteTopic(id) {
     const workspace = readWorkspace();
     workspace.topics = workspace.topics.filter(topic => topic.id !== id);
+    workspace.history = workspace.history.filter(entry => entry.topic !== id);
     writeWorkspace(workspace);
+}
+
+// Save first learning, independently of a review result.
+export function markTopicLearned(id, learnedDate, today = dateKey()) {
+    const workspace = readWorkspace();
+    const topic = workspace.topics.find(item => item.id === id);
+
+    if (!topic) throw new Error("Topic not found.");
+
+    const updated = startLearning(topic, learnedDate, today);
+    workspace.topics = workspace.topics.map(item => item.id === id ? updated : item);
+    writeWorkspace(workspace);
+    return updated;
+}
+
+// Store the updated schedule and its history together in the same workspace.
+export function recordReview(id, rating, reviewDate = dateKey()) {
+    const workspace = readWorkspace();
+    const topic = workspace.topics.find(item => item.id === id);
+
+    if (!topic) throw new Error("Topic not found.");
+    if (workspace.history.some(entry => entry.topic === id && entry.date === reviewDate)) {
+        throw new Error("This topic has already been reviewed today.");
+    }
+
+    const updated = completeReview(topic, rating, reviewDate);
+
+    workspace.topics = workspace.topics.map(item => item.id === id ? updated : item);
+    workspace.history.push({
+        topic: id,
+        date: reviewDate,
+        rating,
+        intervalBefore: topic.interval,
+        intervalAfter: updated.interval,
+        dueBefore: topic.due,
+        dueAfter: updated.due
+    });
+
+    writeWorkspace(workspace);
+    return updated;
 }
