@@ -32,8 +32,19 @@ manageable without overwhelming students.
 Run the project locally using `npm start` and open
 http://localhost:5173 in your browser.
 
+## Design System
+
+Bloom uses a reusable component system with centralized
+design tokens for colors, typography, spacing, buttons,
+forms, and progress indicators.
+
+The component preview is available at
+[localhost:5173/design-system.html](http://localhost:5173/design-system.html)
+when running locally.
+
 ## Development Roadmap
 
 - [x] Project initialization
-- [ ] Design system
+- [x] Design system
 - [ ] Application layout
+
