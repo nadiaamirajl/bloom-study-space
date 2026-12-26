@@ -1,0 +1,10 @@
+{
+  "name": "bloom-study-space",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A personalized study space for students",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/dev-server.mjs"
+  }
+}
