@@ -4,6 +4,11 @@
   Your personal study space.
 </p>
 
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-In%20Development-D7E5CD" alt="Status">
+  <img src="https://img.shields.io/badge/Version-0.1.0-F4C6D5" alt="Version">
+</p>
+
 ## About
 
 Bloom is a personalized study space designed to help

@@ -1,0 +1,133 @@
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+
+    min-height: 44px;
+    padding: 10px 16px;
+
+    background: var(--white);
+    color: var(--accent);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+
+    box-shadow: 0 2px 0 #e4e6dd;
+    transition: transform 0.15s, background 0.15s;
+}
+
+.btn.primary {
+    background: var(--primary);
+    color: white;
+    border-color: var(--primary);
+    box-shadow: 0 3px 0 #203e31;
+}
+
+.btn:hover {
+    background: var(--accent-light);
+}
+
+.btn.primary:hover {
+    background: var(--accent);
+}
+
+.btn:active {
+    transform: translateY(2px);
+}
+
+.btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+}
+
+
+/* Cards */
+.panel {
+    padding: var(--space-5);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow);
+}
+
+
+/* Tags */
+.tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 10px;
+    background: var(--accent-light);
+    color: var(--ink);
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.tag.pink {
+    background: #f8e4ed;
+}
+
+.tag.purple {
+    background: #eee7fa;
+}
+
+.tag.blue {
+    background: #e6eef9;
+}
+
+
+/* Form */
+.field {
+    display: grid;
+    gap: var(--space-2);
+}
+
+.field label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.field input {
+    width: 100%;
+    min-height: 44px;
+    padding: var(--space-3);
+
+    font: inherit;
+    color: var(--ink);
+    background: var(--white);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+}
+
+.field input:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: 2px;
+}
+
+
+/* Progress */
+progress {
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    border: none;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--accent-light);
+}
+
+progress::-webkit-progress-bar {
+    background: var(--accent-light);
+}
+
+progress::-webkit-progress-value {
+    background: var(--green);
+    border-radius: 99px;
+}
