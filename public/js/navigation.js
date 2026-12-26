@@ -1,9 +1,12 @@
 import { uiIcon } from "./icons.js";
 
+import { renderAssessments } from "./assessments.js";
+
 import {
     renderCourses,
     renderCourseSidebar
 } from "./courses.js";
+
 
 const pages = [
     {
@@ -175,9 +178,16 @@ function renderPage() {
     );
     const isCourses = currentPage.id === "courses";
 
-    document.getElementById("view").hidden = isCourses;
+    const isAssessments = currentPage.id === "assessments";
 
-    document.getElementById("course-view").hidden = !isCourses;
+    document.getElementById("view").hidden =
+        isCourses || isAssessments;
+
+    document.getElementById("course-view").hidden =
+        !isCourses;
+
+    document.getElementById("assessment-view").hidden =
+        !isAssessments;
 
     if (isCourses) {
         renderCourses();
@@ -185,10 +195,14 @@ function renderPage() {
         renderCourseSidebar();
 
         const editor = document.getElementById("course-editor");
+        if (editor.open) editor.close();
+    }
 
-        if (editor.open) {
-            editor.close();
-        }
+    if (isAssessments) {
+        renderAssessments();
+    } else {
+        const editor = document.getElementById("assessment-editor");
+        if (editor.open) editor.close();
     }
     closeMoreMenu();
 }

@@ -109,6 +109,10 @@
                 aria-label="Course management"
                 hidden>
             </section>
+            <section id="assessment-view" 
+                aria-label="Assessment management" 
+                hidden>
+            </section>
         </main>
 
     </div>
@@ -144,6 +148,37 @@
 
     </form>
 
+</dialog>
+<dialog id="assessment-editor"
+        class="editor-dialog"
+        aria-labelledby="assessment-editor-title">
+
+    <form id="assessment-editor-form" class="stack">
+
+        <h2 id="assessment-editor-title">
+            Add assessment
+        </h2>
+
+        <div id="assessment-fields" class="stack"></div>
+
+        <p id="assessment-error"
+           class="editor-error"
+           role="alert">
+        </p>
+
+        <div class="editor-actions">
+            <button id="cancel-assessment"
+                    class="btn"
+                    type="button">
+                Cancel
+            </button>
+
+            <button class="btn primary" type="submit">
+                Save
+            </button>
+        </div>
+
+    </form>
 </dialog>
     <!-- Mobile bottom navigation -->
     <nav class="mobile-nav"

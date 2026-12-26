@@ -118,9 +118,9 @@ export function reviewOptions(topic, reviewDate = dateKey()) {
     });
 }
 
-// Review based on actual completion date. At this phase, only due/overdue
-// topics may advance SRS. Extra practice and flexible calendar slots come later.
-export function completeReview(topic, rating, reviewDate = dateKey()) {
+// Review based on actual completion date. Early reviews require a validated
+// assessment-aware plan. Extra practice and flexible calendar slots come later.
+export function completeReview(topic, rating, reviewDate = dateKey(), { allowEarly = false } = {}) {
     parseDate(reviewDate);
     if (!topic.learned || !topic.due) {
         throw new Error("Mark this topic as learned first.");
@@ -128,7 +128,7 @@ export function completeReview(topic, rating, reviewDate = dateKey()) {
     if (topic.lastReview && reviewDate <= topic.lastReview) {
         throw new Error("This topic has already been reviewed on that day or later.");
     }
-    if (reviewDate < topic.due || reviewDate < topic.learned) {
+    if ((!allowEarly && reviewDate < topic.due) || reviewDate <= topic.learned) {
         throw new Error("The next spaced review is not due yet.");
     }
 

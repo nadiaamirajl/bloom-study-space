@@ -2,6 +2,7 @@
 @import url("./components.css");
 @import url("./layout.css");
 @import url("./courses.css");
+@import url("./assessments.css");
 
 /* Global styles */
 * {

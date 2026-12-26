@@ -1,7 +1,7 @@
 <h1 align="center">bloom.</h1>
 
 <p align="center">
-  Your personal study space.
+  Your personal study space
 </p>
 
 <p align="center">
@@ -21,32 +21,57 @@ assessments, and tracking learning progress more
 manageable without overwhelming students.
 
 ## Features
-### Adaptive Spaced Repetition
-
-- Record the first learning date for each topic.
-- Generate review intervals based on self-rated learning performance.
-- Adjust ideal review dates dynamically.
-- Track upcoming, due, and overdue topics.
-- Maintain review history and prevent duplicate daily reviews.
 
 ### Course & Topic Management
 
 - Create, edit, and delete courses.
 - Personalize courses with color labels.
 - Organize learning materials into course-specific topics.
-- Save workspace data locally across browser sessions.
+- Customize study strategies for individual courses.
+- Save workspace data across browser sessions.
+
+### Adaptive Spaced Repetition
+
+- Record the first learning date for each topic.
+- Generate adaptive review intervals based on self-rated learning performance.
+- Track upcoming, due, and overdue topics.
+- Maintain review history and prevent duplicate daily reviews.
+
+### Assessment-Aware Scheduling
+
+- Create and manage quizzes, midterms, and final exams.
+- Customize topic mapping for individual assessments.
+- Automatically generate exam preparation for H-2 and H-1.
+- Prioritize reviews based on upcoming assessment dates.
+- Maintain ideal spaced repetition dates independently from exam preparation.
+- Detect scheduling conflicts based on daily course capacity.
+- Track assignment and pre-class quiz deadlines.
 
 ## Tech Stack
 
 - HTML
 - CSS
-- JavaScript
-- Node.js
+- JavaScript (ES Modules)
+- Node.js (Development Server)
+- Browser LocalStorage
 
 ## Getting Started
 
-Run the project locally using `npm start` and open
-http://localhost:5173 in your browser.
+### Prerequisites
+
+- Node.js
+- A modern web browser
+
+### Run Locally
+
+From the project root directory, run:
+
+```bash
+npm start
+```
+
+Open [http://localhost:5173](http://localhost:5173)
+in your browser.
 
 ## Design System
 
@@ -77,6 +102,17 @@ objects and persisted through browser LocalStorage.
 The scheduling engine is separated from the presentation
 and storage layers, enabling independent algorithm testing.
 
+## Testing
+
+Bloom uses the built-in Node.js test runner to validate
+its scheduling algorithms and workspace data management.
+
+Run the automated tests using:
+
+```bash
+node --test tests/*.test.mjs
+```
+
 ## Development Roadmap
 
 - [x] Project initialization
@@ -84,4 +120,5 @@ and storage layers, enabling independent algorithm testing.
 - [x] Application layout
 - [x] Course and topic management
 - [x] Adaptive spaced repetition
-- [ ] Assessment-aware scheduling
+- [x] Assessment-aware scheduling
+- [ ] Interactive calendar

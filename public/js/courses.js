@@ -9,6 +9,9 @@ import { uiIcon } from "./icons.js";
 import {
     dateKey, formatStudyDate, topicStatus, reviewOptions
 } from "./scheduler.js";
+import {
+    STRATEGIES, nextGoal, idealBeforeExam, reviewPaused, dayPlan
+} from "./assessment-planner.js";
 
 const courseView = document.getElementById("course-view");
 const sidebarCourses = document.getElementById("sidebar-courses");
@@ -30,23 +33,27 @@ function escapeHTML(value) {
     })[char]);
 }
 
-function isDue(topic, today) {
-    return ["due", "overdue"].includes(topicStatus(topic, today));
-}
-
-function topicRow(topic, today) {
-    const status = topicStatus(topic, today);
-    const statusLabels = {
-        unlearned: "Not learned",
-        due: "Due today",
-        overdue: "Overdue",
-        upcoming: "Upcoming",
-        reviewed: "Reviewed today"
+function topicRow(topic, today, workspace, plan) {
+    const baseStatus = topicStatus(topic, today);
+    const planned = plan.reviews.some(item => item.topic.id === topic.id);
+    const deferred = plan.deferred.some(item => item.topic.id === topic.id);
+    const paused = reviewPaused(workspace, topic, today);
+    const goal = nextGoal(workspace, topic, today);
+    const target = idealBeforeExam(workspace, topic, today);
+    const status = baseStatus === "unlearned" || baseStatus === "reviewed" ? baseStatus :
+        paused ? "paused" : deferred ? "deferred" :
+        planned && baseStatus === "upcoming" ? "planned" : baseStatus;
+    const labels = {
+        unlearned: "Not learned", due: "Due today", overdue: "Overdue",
+        upcoming: "Upcoming", reviewed: "Reviewed today",
+        paused: "Regular review paused", deferred: "Waiting for a course slot",
+        planned: "Exam-priority review"
     };
     const id = escapeHTML(topic.id);
     const title = escapeHTML(topic.title);
     const dates = topic.learned && topic.due
-        ? `<span>Next review: ${formatStudyDate(topic.due)}</span>
+        ? `<span>Ideal review: ${formatStudyDate(topic.due)}</span>
+           ${target && target !== topic.due ? `<span>Exam target: ${formatStudyDate(target)}</span>` : ""}
            <span>${topic.interval} day${topic.interval === 1 ? "" : "s"} · ${topic.reviews} review${topic.reviews === 1 ? "" : "s"}</span>`
         : "";
 
@@ -55,16 +62,18 @@ function topicRow(topic, today) {
             <div class="topic-details">
                 <strong>${title}</strong>
                 <div class="topic-meta">
-                    <span class="tag study-status ${status}">${statusLabels[status]}</span>
+                    <span class="tag study-status ${status}">${labels[status]}</span>
                     ${dates}
                 </div>
+                ${goal ? `<p class="topic-goal">Goal: ${escapeHTML(goal.name)} · ${formatStudyDate(goal.date)}</p>`
+                    : '<p class="topic-goal muted">No upcoming mapped exam</p>'}
             </div>
             <div class="course-actions">
-                ${status === "unlearned"
+                ${baseStatus === "unlearned"
                     ? `<button class="btn small primary" type="button"
                         data-action="mark-learned" data-id="${id}"
                         aria-label="Mark ${title} as learned">Mark learned</button>`
-                    : isDue(topic, today)
+                    : planned
                     ? `<button class="btn small primary" type="button"
                         data-action="review-topic" data-id="${id}"
                         aria-label="Review ${title}">Review</button>`
@@ -80,10 +89,11 @@ function topicRow(topic, today) {
     `;
 }
 
-function courseCard(course, topics, today) {
+function courseCard(course, topics, today, workspace, plan) {
     const palette = courseColor(course.colorKey);
     const relatedTopics = topics.filter(topic => topic.course === course.id);
-    const dueCount = relatedTopics.filter(topic => isDue(topic, today)).length;
+    const dueCount = plan.reviews.filter(item => item.topic.course === course.id).length;
+    const strategy = STRATEGIES.find(option => option.key === course.strategy) || STRATEGIES[0];
     const id = escapeHTML(course.id);
     const name = escapeHTML(course.name);
 
@@ -100,7 +110,8 @@ function courseCard(course, topics, today) {
                             ${escapeHTML(course.code)}
                         </span>
                         <h2>${name}</h2>
-                        <p>${relatedTopics.length} topic${relatedTopics.length === 1 ? "" : "s"} · ${dueCount} due</p>
+                        <p>${relatedTopics.length} topic${relatedTopics.length === 1 ? "" : "s"} · ${dueCount} planned</p>
+                        <p>${escapeHTML(strategy.label)}</p>
                     </div>
                 </div>
 
@@ -118,6 +129,8 @@ function courseCard(course, topics, today) {
                 </div>
             </div>
 
+            <a class="topic-goal" href="#assessments">Assessment goals →</a>
+
             <div class="course-topic-heading">
                 <h3>Topics</h3>
                 <button class="btn small" type="button"
@@ -127,7 +140,7 @@ function courseCard(course, topics, today) {
             </div>
 
             ${relatedTopics.length
-                ? `<ul class="topic-list">${relatedTopics.map(topic => topicRow(topic, today)).join("")}</ul>`
+                ? `<ul class="topic-list">${relatedTopics.map(topic => topicRow(topic, today, workspace, plan)).join("")}</ul>`
                 : '<p>No topics yet. Add your first learning topic.</p>'}
         </article>
     `;
@@ -154,22 +167,25 @@ export function renderCourses(message = "") {
     renderCourseSidebar();
 
     try {
-        const { courses, topics } = readWorkspace();
+        const workspace = readWorkspace();
+        const { courses, topics } = workspace;
         const today = dateKey();
-        const dueCount = topics.filter(topic => isDue(topic, today)).length;
+        const plan = dayPlan(workspace, today);
+        const dueCount = plan.reviews.length;
 
         courseView.innerHTML = `
             ${courses.length ? `<div class="course-toolbar">
-                <p>${courses.length} course${courses.length === 1 ? "" : "s"} · ${dueCount} topic${dueCount === 1 ? "" : "s"} due</p>
+                <p>${courses.length} course${courses.length === 1 ? "" : "s"} · ${dueCount} topic${dueCount === 1 ? "" : "s"} planned today</p>
                 <button class="btn primary" type="button" data-action="add-course">
                     + Course
                 </button>
             </div>` : ""}
             <p class="course-status" role="status">${escapeHTML(message)}</p>
+            ${plan.deferred.length ? `<p class="plan-warning">${plan.deferred.length} regular review(s) waiting for course capacity. Exam preparation takes priority. <a href="#assessments">See today's plan</a>.</p>` : ""}
 
             ${courses.length
                 ? `<div class="course-grid">${courses.map(course =>
-                    courseCard(course, topics, today)
+                    courseCard(course, topics, today, workspace, plan)
                 ).join("")}</div>`
                 : `<section class="panel stack">
                     <h2>Add your first course</h2>
@@ -211,6 +227,16 @@ function courseFields(course) {
                     </option>`
                 ).join("")}
             </select>
+        </div>
+        <div class="field">
+            <label for="course-strategy">Study strategy</label>
+            <select id="course-strategy" name="strategy">
+                ${STRATEGIES.map(option => `<option value="${option.key}"
+                    ${(course?.strategy || "spaced") === option.key ? "selected" : ""}>
+                    ${option.label}
+                </option>`).join("")}
+            </select>
+            <p class="topic-meta">Exam-focused reserves exam preparation only; Long-term keeps regular reviews after exams.</p>
         </div>
     `;
 }
@@ -271,7 +297,9 @@ function openLearningEditor(topic) {
 
 function openReviewEditor(topic) {
     const today = dateKey();
-    if (!isDue(topic, today)) throw new Error("This topic is not due yet.");
+    if (!dayPlan(readWorkspace(), today).reviews.some(item => item.topic.id === topic.id)) {
+        throw new Error("This topic is not planned for an available course slot today.");
+    }
 
     editing = { type: "review", id: topic.id };
     document.getElementById("editor-title").textContent = "Review session";
@@ -331,7 +359,7 @@ courseView.addEventListener("click", event => {
             case "delete-course":
                 if (course) {
                     const count = topics.filter(item => item.course === id).length;
-                    if (confirm(`Delete ${course.code}, its ${count} topic(s), and their review history?`)) {
+                    if (confirm(`Delete ${course.code}, its ${count} topic(s), and its assessments and study history?`)) {
                         deleteCourse(id);
                         renderCourses("Course deleted.");
                     }
@@ -398,7 +426,8 @@ form.addEventListener("submit", event => {
                 id: editing.id,
                 name: data.get("name"),
                 code: data.get("code"),
-                colorKey: data.get("colorKey")
+                colorKey: data.get("colorKey"),
+                strategy: data.get("strategy")
             });
         } else {
             saveTopic({

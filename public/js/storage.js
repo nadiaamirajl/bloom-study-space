@@ -1,5 +1,6 @@
 // Bloom | local workspace, CRUD operations and review persistence.
-import { dateKey, emptyStudyState, startLearning, completeReview } from "./scheduler.js";
+import { dateKey, addDays, emptyStudyState, startLearning, completeReview } from "./scheduler.js";
+import { STRATEGIES, assessmentType, isExam, dayPlan, prepItems } from "./assessment-planner.js";
 // One key, two related collections, no database connection yet.
 const STORAGE_KEY = "bloom-study-space.workspace.v1";
 
@@ -20,7 +21,7 @@ export function readWorkspace() {
     const raw = localStorage.getItem(STORAGE_KEY);
 
     if (raw === null) {
-        return { courses: [], topics: [], history: [] };
+        return { courses: [], topics: [], history: [], assessments: [], prepHistory: [] };
     }
 
     const workspace = JSON.parse(raw);
@@ -29,19 +30,24 @@ export function readWorkspace() {
         throw new Error("The saved workspace could not be read.");
     }
 
-    if (workspace.history != null && !Array.isArray(workspace.history)) {
-        throw new Error("The saved review history could not be read.");
+    for (const key of ["history", "assessments", "prepHistory"]) {
+        if (workspace[key] != null && !Array.isArray(workspace[key])) {
+            throw new Error("The saved workspace could not be read.");
+        }
     }
 
     // Phase 4 topics did not have scheduling fields. Add defaults without
     // removing course names, topic titles, IDs or other saved information.
     return {
         ...workspace,
+        courses: workspace.courses.map(course => ({strategy: "spaced", ...course})),
         topics: workspace.topics.map(topic => ({
             ...emptyStudyState(),
             ...topic
         })),
-        history: workspace.history || []
+        history: workspace.history || [],
+        assessments: workspace.assessments || [],
+        prepHistory: workspace.prepHistory || []
     };
 }
 
@@ -58,7 +64,7 @@ function requiredText(value, label, limit) {
     return text;
 }
 
-export function saveCourse({ id, name, code, colorKey }) {
+export function saveCourse({ id, name, code, colorKey, strategy }) {
     const workspace = readWorkspace();
     name = requiredText(name, "Course name", 100);
     code = requiredText(code, "Course code", 16).toUpperCase();
@@ -79,6 +85,8 @@ export function saveCourse({ id, name, code, colorKey }) {
         name,
         code,
         colorKey: palette.key,
+        strategy: STRATEGIES.some(option => option.key === strategy)
+            ? strategy : existing?.strategy || "spaced",
         color: palette.color,
         pale: palette.pale
     };
@@ -105,6 +113,8 @@ export function deleteCourse(id) {
     workspace.courses = workspace.courses.filter(course => course.id !== id);
     workspace.topics = workspace.topics.filter(topic => topic.course !== id);
     workspace.history = workspace.history.filter(entry => !removedTopics.has(entry.topic));
+    workspace.assessments = workspace.assessments.filter(a => a.course !== id);
+    workspace.prepHistory = workspace.prepHistory.filter(h => h.course !== id);
 
     writeWorkspace(workspace);
 }
@@ -153,6 +163,10 @@ export function deleteTopic(id) {
     const workspace = readWorkspace();
     workspace.topics = workspace.topics.filter(topic => topic.id !== id);
     workspace.history = workspace.history.filter(entry => entry.topic !== id);
+    workspace.assessments = workspace.assessments.map(a => ({
+        ...a,
+        topicIds: (a.topicIds || []).filter(topicId => topicId !== id)
+    }));
     writeWorkspace(workspace);
 }
 
@@ -179,11 +193,19 @@ export function recordReview(id, rating, reviewDate = dateKey()) {
         throw new Error("This topic has already been reviewed today.");
     }
 
-    const updated = completeReview(topic, rating, reviewDate);
+    const planned = dayPlan(workspace, reviewDate).reviews.find(item => item.topic.id === id);
+    if (!planned) {
+        throw new Error("This topic is not in the available review plan for this date.");
+    }
+
+    const updated = completeReview(topic, rating, reviewDate, {
+        allowEarly: planned.target < topic.due
+    });
 
     workspace.topics = workspace.topics.map(item => item.id === id ? updated : item);
     workspace.history.push({
         topic: id,
+        course: topic.course,
         date: reviewDate,
         rating,
         intervalBefore: topic.interval,
@@ -194,4 +216,71 @@ export function recordReview(id, rating, reviewDate = dateKey()) {
 
     writeWorkspace(workspace);
     return updated;
+}
+
+// Assessments are independent goals. A scope contains explicitly selected topic IDs.
+export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) {
+    const workspace = readWorkspace();
+    name = requiredText(name, "Assessment name", 100);
+    if (!assessmentType(kind)) throw new Error("Select a valid assessment type.");
+    addDays(date, 0); // also validates the calendar date
+    if (!workspace.courses.some(c => c.id === course)) throw new Error("Select an existing course.");
+    const existing = workspace.assessments.find(a => a.id === id);
+    if (id && !existing) throw new Error("Assessment not found.");
+    if (!Array.isArray(topicIds)) throw new Error("Invalid assessment scope.");
+
+    const uniqueIds = [...new Set(topicIds)];
+    if (uniqueIds.some(topicId => !workspace.topics.some(t => t.id === topicId && t.course === course))) {
+        throw new Error("All selected topics must belong to the chosen course.");
+    }
+
+    const assessment = {
+        ...existing,
+        id: existing?.id || crypto.randomUUID(),
+        course, name, kind, date,
+        topicIds: uniqueIds,
+        completed: existing && existing.kind === kind && existing.date === date &&
+            existing.course === course ? Boolean(existing.completed) : false
+    };
+
+    if (existing) {
+        workspace.assessments = workspace.assessments.map(a => a.id === id ? assessment : a);
+    } else workspace.assessments.push(assessment);
+
+    writeWorkspace(workspace);
+    return assessment;
+}
+
+// Keep past completed preparation history on assessment deletion. An already
+// completed course must still count toward the two-course limit for that day.
+export function deleteAssessment(id) {
+    const workspace = readWorkspace();
+    workspace.assessments = workspace.assessments.filter(a => a.id !== id);
+    writeWorkspace(workspace);
+}
+
+export function setDeadlineCompleted(id, completed) {
+    const workspace = readWorkspace();
+    const assessment = workspace.assessments.find(a => a.id === id);
+    if (!assessment || isExam(assessment)) throw new Error("Deadline not found.");
+    assessment.completed = Boolean(completed);
+    writeWorkspace(workspace);
+}
+
+export function recordPreparation(id, stage, day = dateKey()) {
+    const workspace = readWorkspace();
+    const assessment = workspace.assessments.find(a => a.id === id);
+    if (!assessment || !isExam(assessment)) throw new Error("Exam not found.");
+    const item = prepItems(assessment).find(p => p.stage === stage && p.date === day);
+    if (!item) throw new Error("This preparation is not scheduled today.");
+    if (!item.mapped) throw new Error("Map the tested topics before completing preparation.");
+    if (workspace.prepHistory.some(h => h.key === item.key)) throw new Error("Preparation already completed.");
+    const group = dayPlan(workspace, day).prep.find(g => g.course === assessment.course);
+    if (!group || group.status !== "reserved") throw new Error("This preparation conflicts with the daily course limit.");
+
+    workspace.prepHistory.push({
+        key: item.key, assessment: id, stage, course: assessment.course,
+        date: day, assessmentName: assessment.name, topicIds: [...assessment.topicIds]
+    });
+    writeWorkspace(workspace);
 }
