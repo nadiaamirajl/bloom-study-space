@@ -1,5 +1,9 @@
 import { uiIcon } from "./icons.js";
 
+import {
+    renderCourses,
+    renderCourseSidebar
+} from "./courses.js";
 
 const pages = [
     {
@@ -169,7 +173,23 @@ function renderPage() {
         "active",
         !currentPage.mobileTitle
     );
+    const isCourses = currentPage.id === "courses";
 
+    document.getElementById("view").hidden = isCourses;
+
+    document.getElementById("course-view").hidden = !isCourses;
+
+    if (isCourses) {
+        renderCourses();
+    } else {
+        renderCourseSidebar();
+
+        const editor = document.getElementById("course-editor");
+
+        if (editor.open) {
+            editor.close();
+        }
+    }
     closeMoreMenu();
 }
 

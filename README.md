@@ -20,6 +20,15 @@ It aims to make managing coursework, preparing for
 assessments, and tracking learning progress more
 manageable without overwhelming students.
 
+## Features
+
+### Course & Topic Management
+
+- Create, edit, and delete courses.
+- Personalize courses with color labels.
+- Organize learning materials into course-specific topics.
+- Save workspace data locally across browser sessions.
+
 ## Tech Stack
 
 - HTML
@@ -55,9 +64,13 @@ The current implementation includes:
 - Reusable SVG icons
 - Responsive workspace layout
 
+Workspace data is currently managed using JavaScript
+objects and persisted through browser LocalStorage.
+
 ## Development Roadmap
 
 - [x] Project initialization
 - [x] Design system
 - [x] Application layout
-- [ ] Course and topic management
+- [x] Course and topic management
+- [ ] Adaptive spaced repetition

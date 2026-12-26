@@ -41,7 +41,13 @@
                 </nav>
 
             </section>
+            <section class="sidebar-section">
+                <p class="nav-label">Your courses</p>
 
+                <ul id="sidebar-courses"
+                    class="sidebar-course-list">
+                </ul>
+            </section>
             <div class="sidebar-footer">
 
                 <a href="./design-system.html"
@@ -99,11 +105,46 @@
                     Your study plan will appear here.
                 </p>
             </section>
-
+            <section id="course-view"
+                aria-label="Course management"
+                hidden>
+            </section>
         </main>
 
     </div>
+    <dialog id="course-editor"
+        class="editor-dialog"
+        aria-labelledby="editor-title">
 
+    <form id="course-editor-form" class="stack">
+
+        <h2 id="editor-title">Add course</h2>
+
+        <div id="editor-fields" class="stack"></div>
+
+        <p id="editor-error"
+           class="editor-error"
+           role="alert">
+        </p>
+
+        <div class="editor-actions">
+
+            <button id="cancel-editor"
+                    class="btn"
+                    type="button">
+                Cancel
+            </button>
+
+            <button class="btn primary"
+                    type="submit">
+                Save
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
     <!-- Mobile bottom navigation -->
     <nav class="mobile-nav"
          aria-label="Mobile navigation">

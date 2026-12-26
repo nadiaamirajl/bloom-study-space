@@ -1,8 +1,7 @@
 @import url("./tokens.css");
 @import url("./components.css");
-@import url("./tokens.css");
-@import url("./components.css");
 @import url("./layout.css");
+@import url("./courses.css");
 
 /* Global styles */
 * {
