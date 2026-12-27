@@ -1,3 +1,4 @@
+
 <h1 align="center">bloom.</h1>
 
 <p align="center">
@@ -6,7 +7,6 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Status-In%20Development-D7E5CD" alt="Status">
-  <img src="https://img.shields.io/badge/Version-0.1.0-F4C6D5" alt="Version">
 </p>
 
 ## About
@@ -20,16 +20,21 @@ It aims to make managing coursework, preparing for
 assessments, and tracking learning progress more
 manageable without overwhelming students.
 
-Bloom is currently under active development.
-
 ## Features
+
+### Personalized Study Dashboard
+
+- View daily study priorities and upcoming assessments.
+- Track completed study blocks and learning progress.
+- Preview upcoming study sessions and deadlines.
+- Manage study activities from a centralized workspace.
 
 ### Course & Topic Management
 
 - Create, edit, and delete courses and learning topics.
 - Personalize courses with color labels.
 - Customize study strategies for individual courses.
-- Save workspace data locally across browser sessions.
+- Organize learning materials and assessment goals.
 
 ### Adaptive Spaced Repetition
 
@@ -37,139 +42,153 @@ Bloom is currently under active development.
 - Generate adaptive review intervals based on
   self-rated learning performance.
 - Track upcoming, due, and overdue topics.
-- Maintain review history and prevent duplicate daily
-  reviews.
+- Maintain learning and review history.
 
 ### Personalized Study Strategies
 
-- Spaced repetition: Review regularly and pause topics
-  after their midterm or final when no upcoming
-  assessment requires them.
-- Long-term learning: Continue regular reviews even
-  after assessments.
-- Exam-focused: Focus on assessment preparation
+- **Spaced repetition:** Review regularly and pause
+  topics after their mapped exam goals have passed.
+- **Long-term learning:** Continue regular reviews
+  beyond assessments.
+- **Exam-focused:** Focus on assessment preparation
   without recurring regular reviews.
 
-All three strategies support automatic exam preparation.
+All three strategies support exam preparation.
 
 ### Assessment-Aware Scheduling
 
-- Create and manage quizzes, midterms, and final exams.
-- Customize topic mapping for individual assessments.
+- Manage quizzes, midterms, and final exams.
+- Map learning topics to individual assessments.
 - Prioritize reviews based on assessment urgency,
   review dates, and learning performance.
-- Automatically reserve H-2 practice and H-1 review
-  sessions.
-- Track assignment and pre-class quiz deadlines.
-- Preserve ideal spaced repetition dates independently
-  from exam preparation.
-
-### Distributed Exam Preparation
-
-- Automatically distribute midterm and final exam
-  preparation across available study blocks.
-- Start preparation 14 days before major exams by default.
-- Customize preparation periods and the number of
-  topics per session.
-- Track exam topic coverage through completed preparation
-  sessions and recent review performance.
-- Recalculate preparation plans as students complete
-  their study sessions.
-- Identify insufficient study capacity before an exam.
+- Automatically reserve H-2 study and H-1 review sessions.
+- Track assignments and pre-class quiz deadlines.
+- Manage daily study capacity and scheduling conflicts.
 
 ### Interactive Calendar
 
-- View weekly study sessions, assessments, and deadlines.
-- Reschedule study sessions through drag-and-drop or
-  date controls.
-- Preserve ideal spaced repetition dates during manual
-  rescheduling.
-- Add and complete independent extra study sessions.
+- View study sessions, assessments, and deadlines.
+- Navigate monthly and mobile-friendly weekly views.
+- Reschedule study sessions through drag-and-drop
+  or date controls.
+- Preserve ideal review dates during rescheduling.
+- Add independent extra study sessions.
 
-### Flexible Study Capacity
+### Grade Tracker
 
-- Customize daily study block limits.
-- Enable optional daily time budgets.
-- Estimate study duration for individual review sessions.
-- Detect scheduling conflicts.
-- Automatically defer regular reviews when available
-  study capacity is reached.
+- Record assessment scores and weights.
+- Monitor academic performance.
+- Calculate target scores.
+
+### Botanical Garden
+
+- Grow a personal garden through completed study sessions.
+- Represent courses through different flowers.
+- Visualize learning progress without penalizing missed days.
+
+### Workspace Management
+
+- Guided onboarding for new users.
+- Sample semester for exploring Bloom.
+- Personal semester management and archives.
+- Browser-based guest workspace.
 
 ## Tech Stack
 
-- HTML
-- CSS
-- JavaScript (ES Modules)
-- Node.js (Development Server)
-- Browser LocalStorage
+| Layer | Technology |
+| --- | --- |
+| Frontend | HTML, CSS, Vanilla JavaScript |
+| Backend | Node.js, Express.js |
+| Database | PostgreSQL |
+| Authentication | Google OAuth 2.0 |
+| Local persistence | Browser LocalStorage |
+| Graphics | Canvas 2D, pixel art assets |
+| Testing | Node.js Test Runner, PGlite |
+
+The backend, database, and authentication foundations
+are implemented. Live Google authentication and cloud
+synchronization are pending configuration and validation.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js
+- Node.js 18 or later
+- npm
 - A modern web browser
 
 ### Run Locally
 
-From the project root directory, run:
+Install the project dependencies:
 
 ```bash
-npm start
+npm ci
+```
+
+Start the application in guest mode:
+
+```bash
+npm run guest
 ```
 
 Open [http://localhost:5173](http://localhost:5173)
 in your browser.
 
-## Design System
-
-Bloom uses a reusable component system with centralized
-design tokens for colors, typography, spacing, buttons,
-forms, and progress indicators.
-
-The component preview is available at
-[localhost:5173/design-system.html](http://localhost:5173/design-system.html)
-when running locally.
+Guest mode does not require PostgreSQL or Google
+authentication credentials.
 
 ## Application Architecture
 
-Bloom uses a modular frontend architecture with reusable
-components and a responsive application shell.
+Bloom uses a modular, local-first architecture that
+separates interface rendering, scheduling logic,
+workspace persistence, and backend services.
 
-The current implementation includes:
+```text
+bloom-study-space/
+├── public/
+│   ├── assets/
+│   ├── css/
+│   ├── js/
+│   └── index.html
+├── server/
+├── db/
+├── scripts/
+├── tests/
+├── .env.example
+├── package.json
+└── README.md
+```
 
-- Desktop sidebar navigation
-- Mobile bottom navigation
-- Hash-based page routing
-- Reusable SVG icons
-- Responsive workspace layout
+Guest workspace data is persisted through LocalStorage.
 
-Workspace data is currently managed using JavaScript
-objects and persisted through browser LocalStorage.
+The Express backend provides the foundation for
+authenticated workspace storage and synchronization
+with PostgreSQL.
 
-The scheduling engine is separated from the presentation
-and storage layers, enabling independent algorithm testing
-and future backend integration.
+## Design System
+
+Bloom uses a consistent visual language with reusable
+interface components, soft colors, rounded cards,
+responsive layouts, and pixel art illustrations.
+
+The interface is designed to support a calm and
+approachable learning experience.
 
 ## Testing
 
-Bloom uses the built-in Node.js test runner to validate:
-
-- Adaptive spaced repetition
-- Assessment-aware review prioritization
-- Study capacity and conflict detection
-- Distributed exam preparation
-- Calendar scheduling and rescheduling
-- Workspace data management
-- Study strategy and interface interactions
-
-Run the automated tests using:
+Run the automated test suite:
 
 ```bash
-node --test tests/*.test.mjs
+npm test
 ```
 
+The test suite covers planner behavior, workspace
+management, backend APIs, authentication flows using
+mocked Google responses, and synchronization conflicts.
+
 ## Development Roadmap
+
+### Core Development
 
 - [x] Project initialization
 - [x] Design system
@@ -178,16 +197,29 @@ node --test tests/*.test.mjs
 - [x] Adaptive spaced repetition
 - [x] Assessment-aware scheduling
 - [x] Interactive calendar
-- [x] Scheduling engine refinement
-  - [x] Assessment-aware review prioritization
-  - [x] Flexible study capacity management
-  - [x] Distributed exam preparation
-- [ ] Dashboard and study experience
-- [ ] Grade tracker
-- [ ] Botanical garden and gamification
-- [ ] Onboarding and semester management
-- [ ] Core workspace UI/UX refinement
-- [ ] Express backend
-- [ ] PostgreSQL database integration
-- [ ] Google authentication and cloud sync
-- [ ] Final testing and deployment
+
+### Application Development
+
+- [x] Scheduling engine refinement (initial implementation)
+- [x] Study dashboard (initial implementation)
+- [x] Grade tracker (initial implementation)
+- [x] Botanical garden and gamification (initial implementation)
+- [x] Onboarding and semester management (initial implementation)
+
+### Refinement
+
+- [ ] Overview layout refinement
+- [ ] Assessment-aware review prioritization
+- [ ] Flexible study capacity and optional time budgets
+- [ ] Distributed midterm and final exam preparation
+- [ ] Responsive UI/UX validation
+
+### Backend & Deployment
+
+- [x] Express backend foundation
+- [x] PostgreSQL schema and data access foundation
+- [x] Google OAuth implementation
+- [ ] Local PostgreSQL configuration and validation
+- [ ] Live Google authentication and cloud sync testing
+- [ ] Final testing
+- [ ] Production deployment

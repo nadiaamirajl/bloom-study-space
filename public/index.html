@@ -1,258 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bloom — Study Planner</title>
 
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
 
-    <title>Bloom — Your Study Space</title>
 
-    <link rel="stylesheet" href="./css/bloom.css">
 
-    <link rel="icon" href="./assets/bloom-icon.png">
+<link rel="stylesheet" href="css/bloom.css">
+<link rel="icon" href="assets/bloom-icon.png" type="image/png">
 </head>
-
 <body>
-    <div class="app">
+<section class="entry-screen" id="welcomeGate" hidden aria-labelledby="welcomeTitle">
+  <div class="entry-story">
+    <div class="entry-brand"><img src="assets/bloom-icon.png" width="52" height="52" alt=""><span>bloom.</span></div>
+    <img class="entry-owl" src="assets/owl-garden.png" width="192" height="192" alt="Bloom's pixel owl holding a watering can" fetchpriority="high">
+    <h1 id="welcomeTitle">A little progress,<br>every day.</h1>
+    <p>Plan your classes, review what you've learned, and watch your garden grow.</p>
+  </div>
+  <div class="entry-actions">
+    <h2>Welcome to Bloom</h2>
+    <p>Start with one course. Add the rest whenever you're ready.</p>
+    <button class="btn primary entry-option" data-welcome-guest>Create my semester <small>Continue as guest</small></button>
+    <button class="btn entry-option entry-google" data-welcome-google>Continue with Google <small>Use your own account and cloud sync</small></button>
+    <p class="entry-account-note" id="entryAccountNote">Google sign-in availability is checked when the app loads.</p>
+    <div class="entry-divider"></div>
+    <button class="text-btn entry-demo" data-welcome-demo>Explore a sample semester</button>
+    <p class="entry-privacy">Guest progress stays in this browser. You can sign in later.</p>
+  </div>
+</section>
+<div class="app" id="workspaceApp" hidden>
+<aside class="sidebar">
+  <div class="brand"><img class="brandmark" src="assets/bloom-icon.png" alt="Bloom pixel owl"><div><div class="brandname">bloom.</div><small>your study space</small></div></div>
+  <div><div class="nav-label">WORKSPACE</div><nav class="nav" id="nav"></nav></div>
+  <div class="subject-section"><div class="nav-label">YOUR COURSES</div><div class="subject-nav" id="subjectNav"></div></div>
+  <button class="sidebar-bottom account-link" data-cloud-account aria-label="Manage your account"><img src="assets/bloom-icon.png" width="34" height="34" alt=""><span><b id="accountName">Guest workspace</b><small id="accountStatus">Account &amp; cloud sync</small></span></button>
+</aside>
+<main class="main">
+  <header class="topbar"><div class="crumb" id="crumb">My workspace / Overview</div><div class="topright"><button class="pill semester-switch" data-semester-menu aria-label="Choose semester">Demo semester</button><button class="btn primary" id="topAdd">+ Record learning</button></div></header>
+  <div id="view"></div>
+</main>
+</div>
+<nav class="mobile-nav" id="mobileNav" aria-label="Main navigation" hidden></nav>
+<div class="modal-wrap" id="modalWrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="modal"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script defer src="js/01-state-scheduler.js"></script>
+<script defer src="js/02-workspace-ui.js"></script>
+<script defer src="js/03-garden.js"></script>
+<script defer src="js/04-dashboard-calendar.js"></script>
+<script defer src="js/05-study-actions.js"></script>
+<script defer src="js/06-grades-import.js"></script>
+<script defer src="js/07-bootstrap.js"></script>
+<script type="module" src="js/cloud.js"></script>
 
-        <!-- Desktop sidebar -->
-        <aside class="sidebar">
 
-            <a href="#dashboard" class="brand">
-                <img
-                    src="./assets/bloom-icon.png"
-                    class="brandmark"
-                    alt="Bloom owl logo"
-                >
-
-                <div>
-                    <div class="brandname">bloom.</div>
-                    <p>Your study space</p>
-                </div>
-            </a>
-
-            <section class="sidebar-section">
-
-                <p class="nav-label">Workspace</p>
-
-                <nav id="desktop-nav"
-                     aria-label="Workspace navigation">
-                </nav>
-
-            </section>
-            <section class="sidebar-section">
-                <p class="nav-label">Your courses</p>
-
-                <ul id="sidebar-courses"
-                    class="sidebar-course-list">
-                </ul>
-            </section>
-            <div class="sidebar-footer">
-
-                <a href="./design-system.html"
-                   class="design-link">
-                    Design system
-                </a>
-
-                <div class="guest-profile">
-                    <img
-                        src="./assets/bloom-icon.png"
-                        alt=""
-                        width="36"
-                        height="36"
-                    >
-
-                    <div>
-                        <strong>Guest workspace</strong>
-                        <p>Local workspace</p>
-                    </div>
-                </div>
-
-            </div>
-
-        </aside>
-
-        <!-- Dynamic content -->
-        <main class="main">
-
-            <header class="topbar">
-
-                <p id="breadcrumb">
-                    My workspace / Overview
-                </p>
-
-                <span class="semester-pill">
-                    My semester
-                </span>
-
-            </header>
-
-            <section class="heading">
-
-                <h1 id="page-title">Overview</h1>
-
-                <p id="page-description">
-                    Plan your learning at your own pace.
-                </p>
-
-            </section>
-
-            <section id="view" class="panel stack">
-                <h2 id="content-title">Today's plan</h2>
-
-                <p id="content-text">
-                    Your study plan will appear here.
-                </p>
-            </section>
-            <section id="course-view"
-                aria-label="Course management"
-                hidden>
-            </section>
-            <section id="assessment-view" 
-                aria-label="Assessment management" 
-                hidden>
-            </section>
-            <section id="calendar-view"
-            aria-label="Study calendar"
-            hidden>
-            </section>
-            
-        </main>
-
-    </div>
-    <dialog id="course-editor"
-        class="editor-dialog"
-        aria-labelledby="editor-title">
-
-    <form id="course-editor-form" class="stack">
-
-        <h2 id="editor-title">Add course</h2>
-
-        <div id="editor-fields" class="stack"></div>
-
-        <p id="editor-error"
-           class="editor-error"
-           role="alert">
-        </p>
-
-        <div class="editor-actions">
-
-            <button id="cancel-editor"
-                    class="btn"
-                    type="button">
-                Cancel
-            </button>
-
-            <button class="btn primary"
-                    type="submit">
-                Save
-            </button>
-
-        </div>
-
-    </form>
-
-</dialog>
-<dialog id="assessment-editor"
-        class="editor-dialog"
-        aria-labelledby="assessment-editor-title">
-
-    <form id="assessment-editor-form" class="stack">
-
-        <h2 id="assessment-editor-title">
-            Add assessment
-        </h2>
-
-        <div id="assessment-fields" class="stack"></div>
-
-        <p id="assessment-error"
-           class="editor-error"
-           role="alert">
-        </p>
-
-        <div class="editor-actions">
-            <button id="cancel-assessment"
-                    class="btn"
-                    type="button">
-                Cancel
-            </button>
-
-            <button class="btn primary" type="submit">
-                Save
-            </button>
-        </div>
-
-    </form>
-</dialog>
-<dialog id="calendar-editor"
-        class="editor-dialog"
-        aria-labelledby="calendar-editor-title">
-
-    <form id="calendar-editor-form" class="stack">
-
-        <h2 id="calendar-editor-title">
-            Edit study session
-        </h2>
-
-        <div id="calendar-fields" class="stack"></div>
-
-        <p id="calendar-error"
-           class="editor-error"
-           role="alert">
-        </p>
-
-        <div class="editor-actions">
-
-            <button id="cancel-calendar"
-                    class="btn"
-                    type="button">
-                Cancel
-            </button>
-
-            <button id="calendar-submit"
-                    class="btn primary"
-                    type="submit">
-                Save
-            </button>
-
-        </div>
-    </form>
-</dialog>
-    <!-- Mobile bottom navigation -->
-    <nav class="mobile-nav"
-         aria-label="Mobile navigation">
-
-        <div id="mobile-links"
-             class="mobile-links">
-        </div>
-
-        <button id="more-button"
-                class="nav-link"
-                type="button"
-                aria-expanded="false"
-                aria-controls="more-menu">
-            More
-        </button>
-
-        <div id="more-menu"
-             class="more-menu panel"
-             hidden>
-
-            <div id="more-links"></div>
-
-            <a href="./design-system.html"
-               class="nav-link">
-                Design system
-            </a>
-
-        </div>
-
-    </nav>
-
-    <script type="module"
-            src="./js/navigation.js">
-    </script>
-
-</body>
-</html>
+</body></html>

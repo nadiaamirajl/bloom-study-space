@@ -1,0 +1,136 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {PGlite} from '@electric-sql/pglite';
+import {createApp} from '../server/app.mjs';
+import {repository} from '../server/repository.mjs';
+import {decideWorkspace} from '../public/js/sync-policy.js';
+import {randomToken,tokenHash,pkceChallenge,googleIdentity,validateWorkspace,readCookie} from '../server/security.mjs';
+
+const workspace = name => ({
+  state:{semesterId:'s1',semesterName:name,setupMode:'personal',
+    courses:[{id:'math',name:'Mathematics',code:'MATH'}],
+    topics:[{id:'topic',course:'math',title:'Matrices',learned:'2027-01-01'}],
+    exams:[{id:'exam',course:'math',name:'Midterm'}],history:[],
+    gradeItems:[{id:'g1',score:90}],gardenPlants:{math:'lotus'}},
+  archive:[{semesterName:'Previous semester',courses:[],topics:[],exams:[],history:[]}]
+});
+test('workspace validation, opaque cookie, stable Google sub and nonce',()=>{
+  const a=randomToken();assert.equal(a.length,43);assert.equal(tokenHash(a).length,64);
+  assert.equal(readCookie({headers:{cookie:'bloom_session='+a}},'bloom_session'),a);
+  assert.equal(readCookie({headers:{cookie:'bloom_session=bad'}},'bloom_session'),null);
+  assert(validateWorkspace(workspace('Semester 2')));
+  assert(!validateWorkspace({state:{entryPending:true},archive:[]}));
+  assert(!validateWorkspace({...workspace('A'),archive:[{courses:[]}]}));
+  const identity=googleIdentity({nonce:'n',sub:'g-1',email:'test@example.com',email_verified:true,name:'Test'},'n');
+  assert.equal(identity.googleSub,'g-1');
+  assert.throws(()=>googleIdentity({nonce:'bad',sub:'a',email:'x',email_verified:true},'n'));
+  assert.throws(()=>googleIdentity({nonce:'n',sub:'a',email:'x',email_verified:false},'n'));
+});
+test('sync policy avoids replacing dirty caches with a different remote revision',()=>{
+  const r={revision:2,workspace:workspace('Remote')},empty={revision:0,workspace:null},cache=workspace('Local');
+  assert.equal(decideWorkspace({cached:null,meta:null,remote:r}),'load-remote');
+  assert.equal(decideWorkspace({cached:null,meta:null,remote:empty}),'new-workspace');
+  assert.equal(decideWorkspace({cached:cache,meta:{revision:1,dirty:false},remote:r}),'load-remote');
+  assert.equal(decideWorkspace({cached:cache,meta:{revision:2,dirty:true},remote:r}),'save-local');
+  assert.equal(decideWorkspace({cached:cache,meta:{revision:1,dirty:true},remote:r}),'conflict');
+  assert.equal(decideWorkspace({cached:cache,meta:null,remote:r}),'conflict');
+  assert.equal(decideWorkspace({cached:cache,meta:{revision:2,dirty:false},remote:empty}),'conflict');
+});
+test('HTTP and PostgreSQL schema: verified login flow, isolated accounts, atomic revisions, cookie logout',async t=>{
+  // Runs real PostgreSQL SQL in PGlite (WebAssembly). Google itself is mocked;
+  // a live OAuth sign-in still needs the developer's registered credentials.
+  const db=new PGlite();
+  await db.exec(await readFile(new URL('../db/schema.sql',import.meta.url),'utf8'));
+  const repo=repository(db);
+  assert.equal(await repo.ready(),true);
+  const config={origin:'http://127.0.0.1',callback:'',secureCookie:false,googleClientId:'demo-id',googleClientSecret:'demo-secret'};
+  const attempts=new Map();
+  const googleClient={
+    async getToken({code,codeVerifier,redirect_uri}){
+      const a=attempts.get(code);
+      assert(a);assert.equal(pkceChallenge(codeVerifier),a.challenge);assert.equal(redirect_uri,config.callback);
+      return {tokens:{id_token:code}};
+    },
+    async verifyIdToken({idToken,audience}){
+      assert.equal(audience,config.googleClientId);
+      const a=attempts.get(idToken);
+      return {getPayload:()=>({nonce:a.nonce,sub:'google-'+idToken,email:idToken+'@example.com',name:idToken,email_verified:true})};
+    }
+  };
+  const server=createApp({config,repo,googleClient}).listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  config.origin='http://127.0.0.1:'+server.address().port;
+  config.callback=config.origin+'/api/auth/google/callback';
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));await db.close();});
+  const call=(path,options={})=>fetch(config.origin+path,{redirect:'manual',...options});
+  const cookie=(response,name)=>{
+    const value=response.headers.get('set-cookie')||'';
+    const match=value.match(new RegExp(name+'=([^;,]+)'));
+    assert(match,'missing cookie '+name);return name+'='+match[1];
+  };
+  assert.equal((await (await call('/api/config')).json()).configured,true);
+  assert.equal((await call('/api/workspace')).status,401);
+  assert.equal((await call('/')).status,200);
+  assert.equal((await call('/.env')).status,404);
+  const login=async code=>{
+    const start=await call('/api/auth/google');
+    assert.equal(start.status,302);
+    const oauth=new URL(start.headers.get('location'));
+    assert.equal(oauth.origin,'https://accounts.google.com');
+    assert.equal(oauth.searchParams.get('scope'),'openid email profile');
+    assert.equal(oauth.searchParams.get('redirect_uri'),config.callback);
+    assert.equal(oauth.searchParams.get('code_challenge_method'),'S256');
+    attempts.set(code,{nonce:oauth.searchParams.get('nonce'),challenge:oauth.searchParams.get('code_challenge')});
+    const state=oauth.searchParams.get('state'),browserCookie=cookie(start,'bloom_oauth');
+    const callback='/api/auth/google/callback?'+new URLSearchParams({code,state});
+    // No browser cookie, no account/session.
+    assert.match((await call(callback)).headers.get('location'),/auth=invalid$/);
+    const done=await call(callback,{headers:{cookie:browserCookie}});
+    assert.equal(done.status,303);assert.match(done.headers.get('location'),/auth=success$/);
+    const pairs=done.headers.get('set-cookie');
+    assert.match(pairs,/HttpOnly/i);assert.match(pairs,/SameSite=Lax/i);
+    const sessionCookie=cookie(done,'bloom_session');
+    const replay=await call(callback,{headers:{cookie:browserCookie}});
+    assert.match(replay.headers.get('location'),/auth=invalid$/);
+    return sessionCookie;
+  };
+  const a=await login('Jofia'),b=await login('Sarah');
+  const meA=await (await call('/api/auth/session',{headers:{cookie:a}})).json();
+  const meB=await (await call('/api/auth/session',{headers:{cookie:b}})).json();
+  assert.notEqual(meA.user.id,meB.user.id);
+  const put=(session,revision,data,origin=config.origin)=>call('/api/workspace',{method:'PUT',headers:{cookie:session,origin,'content-type':'application/json'},body:JSON.stringify({revision,workspace:data,userId:meA.user.id})});
+  assert.equal((await put(a,0,workspace('A'),'https://unrelated.example')).status,403);
+  assert.equal((await put(a,0,{state:{},archive:[]})).status,400);
+  let response=await put(a,0,workspace('A'));
+  assert.equal(response.status,200);assert.equal((await response.json()).revision,1);
+  assert.equal((await put(a,0,workspace('Stale'))).status,409);
+  // Even a supplied userId from another account is ignored.
+  const bEmpty=await (await call('/api/workspace?userId='+meA.user.id,{headers:{cookie:b}})).json();
+  assert.equal(bEmpty.workspace,null);
+  response=await put(b,0,workspace('B'));
+  assert.equal(response.status,200);
+  const writes=await Promise.all([put(a,1,workspace('A revision 2')),put(a,1,workspace('A concurrent'))]);
+  assert.deepEqual(writes.map(x=>x.status).sort(),[200,409]);
+  const actualA=await (await call('/api/workspace',{headers:{cookie:a}})).json();
+  const actualB=await (await call('/api/workspace',{headers:{cookie:b}})).json();
+  assert.equal(actualA.revision,2);
+  assert.equal(actualB.workspace.state.semesterName,'B');
+  assert.equal(actualA.workspace.state.gardenPlants.math,'lotus');
+  assert.equal(actualA.workspace.archive[0].semesterName,'Previous semester');
+  assert.equal((await call('/api/auth/logout',{method:'POST',headers:{cookie:a,origin:config.origin,'content-type':'application/json'},body:'{}'})).status,200);
+  assert.equal((await call('/api/workspace',{headers:{cookie:a}})).status,401);
+  const aAgain=await login('Jofia');
+  assert.equal((await (await call('/api/auth/session',{headers:{cookie:aAgain}})).json()).user.id,meA.user.id);
+  assert.equal((await (await call('/api/workspace',{headers:{cookie:aAgain}})).json()).revision,2);
+});
+test('guest build still works without a database or Google credentials',async t=>{
+  const config={origin:'http://localhost',secureCookie:false,googleClientId:'',googleClientSecret:''};
+  const server=createApp({config,repo:null,googleClient:null}).listen(0,'127.0.0.1');
+  await new Promise(resolve=>server.once('listening',resolve));
+  config.origin='http://127.0.0.1:'+server.address().port;
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const c=await(await fetch(config.origin+'/api/config')).json();assert(!c.configured);
+  assert.equal((await fetch(config.origin+'/api/auth/session').then(r=>r.json())).user,null);
+  assert.equal((await fetch(config.origin+'/')).status,200);
+});
