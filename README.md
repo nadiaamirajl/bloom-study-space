@@ -9,9 +9,9 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-Hosted%20Beta-D7E5CD" alt="Status">
-  <img src="https://img.shields.io/badge/Frontend-Vanilla%20JavaScript-F4C6D5" alt="Frontend">
-  <img src="https://img.shields.io/badge/Database-PostgreSQL-DCE5F1" alt="Database">
+  <img src="https://img.shields.io/badge/Status-Hosted_Beta-D7E5CD?style=flat" alt="Status">
+  <img src="https://img.shields.io/badge/Frontend-Vanilla_JavaScript-F4C6D5?style=flat" alt="Frontend">
+  <img src="https://img.shields.io/badge/Database-PostgreSQL-DCE5F1?style=flat" alt="Database">
 </p>
 
 <p align="center">
