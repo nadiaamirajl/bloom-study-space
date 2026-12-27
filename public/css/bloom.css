@@ -580,3 +580,8 @@ html[data-visual="minimal"] .bloom-owl--hero { width:46px;height:46px; }
     grid-template-columns: repeat(var(--goal-count, 3), minmax(86%, 1fr));
   }
 }
+
+/* Onboarding layout spacing */
+.starter-intro + .onboarding-panel {
+    margin-top: clamp(14px, 2vw, 19px);
+}
