@@ -164,11 +164,11 @@ function open(){
   }else if(initialCheck){
     content='<p class="helper">Checking Google login availability. You can still continue as a guest.</p>';
   }else if(config.configured){
-    content=`<p class="helper">Sign in to save progress to your own account and access it on another device. Your guest workspace stays separate.</p><div class="cloud-actions">${button('login','Continue with Google','btn primary')}</div>`;
+    content=`<p class="helper">Sign in to save progress to your own account and access it on another device. Your guest workspace stays separate.</p><div class="cloud-actions">${button('login','<img src="assets/google-g.svg" width="18" height="18" alt="">Continue with Google','btn google-button')}</div>`;
   }else{
     content='<p class="helper">Google login is not ready on this build yet. The developer needs to connect PostgreSQL and configure Google OAuth. All planner features work as a guest.</p><div class="cloud-actions"><button class="btn primary" type="button" data-close>Continue without an account</button></div>';
   }
-  app().openModal('Account &amp; cloud sync',content+`<div class="cloud-actions">${button('backup','Export workspace backup')}</div><div class="cloud-status" role="status">${esc(status)}</div>`);
+  app().openModal('Account &amp; cloud sync',content+`<div class="cloud-actions">${button('backup','Export workspace backup')}<button type="button" class="btn" data-back-welcome>Back to welcome</button></div><div class="cloud-status" role="status">${esc(status)}</div>`);
 }
 function refreshIfOpen(){if(document.querySelector('#modalWrap.open .cloud-status'))open();}
 function exportBackup(){

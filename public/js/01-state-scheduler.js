@@ -41,6 +41,8 @@ const makeSeed=()=>{
  return {courses:cs,topics,exams,history,prepHistory:[],visualStyle:'studio',dayOverrides:{},prepStudyMinutes:45,prepReviewMinutes:30,dailyLimit:90,timeBudgetEnabled:false,dailyTopicLimit:2,setupMode:null,goalPlannerVersion:1};
 };
 let storageScope = "guest";
+// View-only state: never stored with a personal workspace.
+let sampleContext=null,welcomeOpen=false;
 const scopedKey = base => storageScope === "guest" ? base : "bloom.account."+storageScope+"."+base;
 let state;
 try{state=JSON.parse(localStorage.getItem(scopedKey('bloom.study.v1')))}catch{}
@@ -70,6 +72,7 @@ function bindStrategyField(id,onChange){
 }
 const save=()=>{
  planCache=null;
+ if(sampleContext)return; // Sample edits stay in memory only.
  try{localStorage.setItem(scopedKey('bloom.study.v1'),JSON.stringify(state))}catch{}
  // Only committed state changes reach the optional account gateway.
  window.BloomCloud?.onLocalSave?.();

@@ -37,6 +37,8 @@ console.log('PASS: desktop navigation preserved, mobile More menu, default Week 
 
 // Basic account isolation and explicit guest import via the integration bridge.
 r('setPage("settings")');assert(els.get('#view').innerHTML.includes('data-cloud-account'));
+// Sample changes are temporary; create a real guest fixture before testing account isolation.
+r('leaveSample();startPersonalWorkspace("Guest semester");state.courses.push(makeSeed().courses[0]);save();render()');
 const guestCourseCount=r('state.courses.length');
 r('window.BloomApp.switchWorkspace("test-account")');
 assert.equal(r('state.courses.length'),0);

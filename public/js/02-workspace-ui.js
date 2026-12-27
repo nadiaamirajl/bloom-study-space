@@ -22,7 +22,7 @@ function mobileMappingHTML(es,ts){
  return `<div class="mobile-mapping"><div class="field"><label for="mobileExamSelect">Assessment to edit</label><select id="mobileExamSelect">${es.map(e=>`<option value="${esc(e.id)}" ${e.id===active.id?'selected':''}>${esc(e.name)}${validDate(e.date)?' · '+fmt(e.date):''}</option>`).join('')}</select></div><div class="mobile-map-summary"><div><b>${checked} of ${ts.length} topics selected</b><small>${active.suggested?'Suggested topics · check before saving':scopeLabel(active)}</small></div><span class="map-status ${scopeKnown(active)?'known':'pending'}">${scopeKnown(active)?'Selected':'Not selected'}</span></div>${active.suggested?`<p class="helper mobile-map-reason">${esc(suggestScope(active).reason)}</p>`:''}<div class="mobile-map-actions"><button class="btn small" data-map-suggest="${esc(active.id)}">Suggest</button><button class="btn small" data-map-all="${esc(active.id)}">All topics</button><button class="btn small" data-map-clear="${esc(active.id)}">Clear</button></div><div class="mobile-map-topics">${ts.map(t=>`<label class="mobile-map-topic"><input type="checkbox" data-map-exam="${esc(active.id)}" data-map-topic="${esc(t.id)}" ${examIncludes(active,t)?'checked':''}><span><b>${esc(t.title)}</b><small>${t.classDate?fmt(t.classDate):'No class date'}</small></span></label>`).join('')||'<div class="empty">No topics yet. Add or import topics in Courses.</div>'}</div></div>`;
 }
 
-function renderNav(){renderMobileNav();$('.topright .pill').innerHTML=`${uiIcon(state.setupMode==='personal'?'courses':'sample',15)}<span>${esc(state.setupMode==='personal'?(state.semesterName||'My semester'):'Demo semester')}</span>${uiIcon('chevron',13)}`;$('#nav').innerHTML=navs.map(([id,icon,label])=>`<button class="${(page===id||(page==='mapping'&&id==='assessments')||(page==='setup'&&id===(featureCtx?.origin||'settings')))?'active':''}" data-page="${id}"><span class="i">${uiIcon(icon,21)}</span>${label}</button>`).join('');$('#subjectNav').innerHTML=state.courses.map(c=>`<button data-course="${esc(c.id)}"><span class="dot" style="background:${c.color}"></span>${esc(c.code)}</button>`).join('');$('#crumb').textContent='My workspace / '+(navs.find(n=>n[0]===(page==='setup'?featureCtx?.origin:page==='mapping'?'assessments':page))?.[2]||'Review changes')}
+function renderNav(){renderMobileNav();$('.topright .pill').innerHTML=`${uiIcon(state.setupMode==='personal'?'courses':'sample',15)}<span>${esc(state.setupMode==='personal'?(state.semesterName||'My semester'):'Sample semester')}</span>${uiIcon('chevron',13)}`;$('#nav').innerHTML=navs.map(([id,icon,label])=>`<button class="${(page===id||(page==='mapping'&&id==='assessments')||(page==='setup'&&id===(featureCtx?.origin||'settings')))?'active':''}" data-page="${id}"><span class="i">${uiIcon(icon,21)}</span>${label}</button>`).join('');$('#subjectNav').innerHTML=state.courses.map(c=>`<button data-course="${esc(c.id)}"><span class="dot" style="background:${c.color}"></span>${esc(c.code)}</button>`).join('');$('#crumb').textContent='My workspace / '+(navs.find(n=>n[0]===(page==='setup'?featureCtx?.origin:page==='mapping'?'assessments':page))?.[2]||'Review changes')}
 function taskRow(t,date=today){const c=course(t.course),exam=nextExam(t),late=t.due<today,planned=scheduled(t),moved=planned&&planned>effectiveDue(t);return `<div class="task"><div class="taskbar" style="background:${c.color}"></div><div class="taskcontent"><div class="subject" style="color:${c.color}">${esc(c.code)}</div><button class="topic-link" data-timeline="${esc(t.id)}">${esc(t.title)} <span>↗</span></button><div class="taskmeta">${modes[t.mode]} · ${t.minutes} min · Review ${t.reviews+1}</div>${targetLine(t)}${t.manualDate?`<div class="cal-pinned-label">${planned===t.manualDate?'Manually scheduled · '+fmt(planned):'Requested '+fmt(t.manualDate)+' · '+(planned?'rescheduled to '+fmt(planned):'waiting for study time')}</div>`:moved?`<div class="mini-reschedule">${uiIcon('refresh',12)} Recommended ${fmt(effectiveDue(t))} → scheduled ${fmt(planned)}</div>`:!planned?`<div class="mini-reschedule">Not scheduled yet · no available study block</div>`:''}</div>${late?'<span class="tag overdue">Moved</span>':exam&&dayDiff(exam.date,today)<=7?'<span class="tag overdue">Exam soon</span>':''}<div class="cal-day-review-controls"><button class="btn small" data-cal-move="${esc(t.id)}" aria-label="Move ${esc(t.title)}"><span class="cal-grip" aria-hidden="true"></span> Move</button>${t.manualDate?`<button class="text-btn" data-clear-cal-move="${esc(t.id)}">Auto</button>`:''}<button class="btn small" data-review="${esc(t.id)}">${date>today?'Review early':'Review →'}</button></div></div>`;}
 function majorPrepHTML(e,details=false){
  if(!majorExam(e)||!validDate(e.date))return '';
@@ -34,9 +34,37 @@ function majorPrepHTML(e,details=false){
  if(!details)return `<div class="major-prep-head"><small class="goal-progress-label">Prep starts ${fmt(p.start)}</small><span class="tag ${warning||fixedIssue?'overdue':''}">${label}</span></div><div class="goal-meter"><span style="width:${percent}%"></span></div><small class="goal-progress-label">${p.total?covered+'/'+p.total+' topics covered':'Select exam topics to plan study'}</small>`;
  return `<div class="major-prep-summary"><div class="major-prep-head"><b>Preparation plan</b><span class="tag ${warning||fixedIssue?'overdue':p.status==='Plan fits'||p.status==='All topics covered'?'done':''}">${label}</span></div><small>Start ${fmt(p.start)} · Up to ${prepTopicsPerBlock(e)} topics per block</small>${p.total?`<b>${covered}/${p.total} topics covered · ${percent}%</b><div class="goal-meter"><span style="width:${percent}%"></span></div><small>${p.groups.length} topic study block${p.groups.length===1?'':'s'} scheduled · practice and final review separate</small>`:''}${warning?`<p class="risk-note">${p.missing.length} topic${p.missing.length===1?' still needs':'s still need'} time. Adjust study limits or start earlier. Practice and final review dates stay fixed.</p>`:''}${details&&p.total?`<details><summary>See topic study plan</summary>${p.groups.map(g=>`<button class="goal-prep-step" data-prep="${esc(groupId(g))}" data-prep-date="${g.date}"><span><b>${fmt(g.date)} · ${g.minutes} min</b><small>${groupScope(g).map(t=>esc(t.title)).join(', ')}</small></span><span class="tag done">Scheduled</span></button>`).join('')||'<small>No remaining topic blocks.</small>'}</details><small>A topic counts as covered after recorded exam prep or a latest Good/Easy review during the preparation period. This is not a predicted exam score.</small><button class="text-btn" data-mobile-destination="calendar">Calendar →</button>`:''}</div>`;
 }
-function examRow(e,edit=false){
+// Keep the course hue while making event urgency readable, even with very pale course colors.
+function mixEventColor(a,b,amount){
+ const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+ const x=rgb(a),y=rgb(b);
+ return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*amount).toString(16).padStart(2,'0')).join('');
+}
+function eventLuminance(hex){
+ const channels=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+ return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
+}
+function eventPalette(c,type){
+ let color=cleanColor(c.color);
+ while(eventLuminance(color)>.65)color=mixEventColor(color,'#000000',.10);
+ if(type==='prep')return {bg:'#f9edd3',ink:'#795b20',edge:'#ac8544'};
+ if(type==='conflict'||type==='missed')return {bg:'#fae6db',ink:'#8a4230',edge:'#ab634b'};
+ if(type==='done')return {bg:'#edf0e9',ink:'#5b6959',edge:'#abb5a5'};
+ // Calendar-only hierarchy: three soft tints of the same course hue.
+ const tint=type==='exam'?.60:type==='deadline'?.72:.84;
+ const bg=mixEventColor(color,'#ffffff',tint);
+ const edge=mixEventColor(color,'#ffffff',type==='exam'?.08:.20);
+ let ink=mixEventColor(color,'#26372c',.60);
+ while((eventLuminance(bg)+.05)/(eventLuminance(ink)+.05)<4.5)ink=mixEventColor(ink,'#000000',.15);
+ return {bg,ink,edge};
+}
+function eventTone(c,type){
+ const p=eventPalette(c,type);
+ return '--event-bg:'+p.bg+';--event-ink:'+p.ink+';--event-edge:'+p.edge;
+}
+function examRow(e,edit=false,calendarTone=false){
  const c=course(e.course),d=dayDiff(e.date,today),a=assessmentStats(e);
- return `<div class="exam goal-exam"><div class="datebox" style="background:${c.pale};color:${c.color}"><b>${parse(e.date).getDate()}</b>${fmt(e.date,{month:'short'})}</div><div class="examinfo"><button class="topic-link" data-goal="${esc(e.id)}">${esc(e.name)} · ${esc(c.code)} ↗</button><p>${countdown(e.date)} · ${scopeKnown(e)?a.total+" topic"+(a.total===1?"":"s")+" assessed":"Exam topics not selected"}</p><small class="prep-dates">${examPrepDates(e)}</small>${majorExam(e)?majorPrepHTML(e,edit):`<div class="goal-meter"><span style="width:${a.total?a.independent/a.total*100:0}%"></span></div><small class="goal-progress-label">${scopeKnown(e)?a.independent+"/"+a.total+" topics last rated Good/Easy":"Select exam topics to see review progress"}</small>`}</div>${edit?`<button class="btn small" data-edit-exam="${esc(e.id)}">Edit</button>`:`<span class="tag ${d<=7?'overdue':''}">${d<=7?'Soon':'Upcoming'}</span>`}</div>`
+ return `<div class="exam goal-exam"><div class="datebox${calendarTone?' event-tone exam-tone':''}" style="${calendarTone?eventTone(c,'exam'):'background:'+c.pale+';color:'+c.color}"><b>${parse(e.date).getDate()}</b>${fmt(e.date,{month:'short'})}</div><div class="examinfo"><button class="topic-link" data-goal="${esc(e.id)}">${esc(e.name)} · ${esc(c.code)} ↗</button><p>${countdown(e.date)} · ${scopeKnown(e)?a.total+" topic"+(a.total===1?"":"s")+" assessed":"Exam topics not selected"}</p><small class="prep-dates">${examPrepDates(e)}</small>${majorExam(e)?majorPrepHTML(e,edit):`<div class="goal-meter"><span style="width:${a.total?a.independent/a.total*100:0}%"></span></div><small class="goal-progress-label">${scopeKnown(e)?a.independent+"/"+a.total+" topics last rated Good/Easy":"Select exam topics to see review progress"}</small>`}</div>${edit?`<button class="btn small" data-edit-exam="${esc(e.id)}">Edit</button>`:`<span class="tag ${d<=7?'overdue':''}">${d<=7?'Soon':'Upcoming'}</span>`}</div>`
 }
 const deadlineTypes={assignment:'Assignment',preclass:'Pre-class quiz',other:'Other deadline'};
 const deadlinesOn=d=>(state.deadlines||[]).filter(x=>x.date===d).sort(deadlineSort);
@@ -44,7 +72,7 @@ function deadlineSort(a,b){return a.date.localeCompare(b.date)||(a.time||'23:59'
 function deadlineLate(x){return !x.done&&(x.date<today||(x.date===today&&x.time&&new Date(x.date+'T'+x.time)<new Date()))}
 function deadlineStatus(x){return x.done?'Done':deadlineLate(x)?'Overdue':x.date===today?'Due today':countdown(x.date)}
 function deadlineDue(x){return fmt(x.date)+(x.time?' · '+x.time:'')}
-function deadlineRow(x,compact=false){const c=course(x.course);return `<div class="deadline-row ${x.done?'deadline-done':''}"><button type="button" class="deadline-check ${x.done?'checked':''}" data-toggle-deadline="${esc(x.id)}" aria-label="${x.done?'Mark incomplete':'Mark complete'}: ${esc(x.title)}" title="${x.done?'Undo completion':'Mark complete'}">${x.done?uiIcon('check',15):''}</button><button class="deadline-main" data-edit-deadline="${esc(x.id)}"><span class="deadline-kind" style="color:${c.color}">${esc(c.code)} · ${deadlineTypes[x.kind]||'Deadline'}</span><b>${esc(x.title)}</b><small>${deadlineDue(x)}</small></button><span class="deadline-status ${deadlineLate(x)?'late':x.done?'done':''}">${deadlineStatus(x)}</span>${compact?'':`<button class="btn small" data-edit-deadline="${esc(x.id)}" aria-label="Edit ${esc(x.title)}">Edit</button>`}</div>`;}
+function deadlineRow(x,compact=false,calendarTone=false){const c=course(x.course);return `<div class="deadline-row ${x.done?'deadline-done':''}${calendarTone?(x.done?' event-tone done-tone':'event-tone deadline-tone'):''}"${calendarTone?' style="'+eventTone(c,x.done?'done':'deadline')+'"':''}><button type="button" class="deadline-check ${x.done?'checked':''}" data-toggle-deadline="${esc(x.id)}" aria-label="${x.done?'Mark incomplete':'Mark complete'}: ${esc(x.title)}" title="${x.done?'Undo completion':'Mark complete'}">${x.done?uiIcon('check',15):''}</button><button class="deadline-main" data-edit-deadline="${esc(x.id)}"><span class="deadline-kind"${calendarTone?'':' style="color:'+c.color+'"'}>${esc(c.code)} · ${deadlineTypes[x.kind]||'Deadline'}</span><b>${esc(x.title)}</b><small>${deadlineDue(x)}</small></button><span class="deadline-status ${deadlineLate(x)?'late':x.done?'done':''}">${deadlineStatus(x)}</span>${compact?'':`<button class="btn small" data-edit-deadline="${esc(x.id)}" aria-label="Edit ${esc(x.title)}">Edit</button>`}</div>`;}
 function deadlineCourseHTML(c){const xs=(state.deadlines||[]).filter(x=>x.course===c.id&&!x.done).sort(deadlineSort);return `<div class="course-deadlines"><div class="course-goals-header"><span class="target-kicker">DEADLINES${xs.length?' · '+xs.length:''}</span><button class="btn small" data-add-deadline="${esc(c.id)}">+ Deadline</button></div>${xs.slice(0,3).map(x=>deadlineRow(x,true)).join('')}${xs.length>3?`<button class="text-btn" data-page="assessments">View all ${xs.length} deadlines →</button>`:''}</div>`;}
 function deadlineSection(){const xs=[...(state.deadlines||[])].sort((a,b)=>Number(a.done)-Number(b.done)||deadlineSort(a,b));return `<section class="panel panel-body deadline-panel"><div class="panel-head"><div><h2>Deadlines</h2><p>Assignments, pre-class quizzes and submissions.</p></div><button class="btn primary small" data-add-deadline="">+ Deadline</button></div>${xs.filter(x=>!x.done).map(x=>deadlineRow(x)).join('')||'<div class="empty">No pending deadlines.</div>'}${xs.some(x=>x.done)?`<details class="deadline-history"><summary>Completed (${xs.filter(x=>x.done).length})</summary>${xs.filter(x=>x.done).map(x=>deadlineRow(x)).join('')}</details>`:''}</section>`;}
 function todayDeadlinesHTML(){const xs=(state.deadlines||[]).filter(x=>!x.done&&x.date<=today).sort(deadlineSort);return xs.length?`<div class="today-deadlines"><div class="panel-head"><div><h3>Deadlines to finish</h3><p>Due today or overdue · separate from study blocks</p></div><button class="text-btn" data-page="assessments">All →</button></div>${xs.map(x=>deadlineRow(x,true)).join('')}</div>`:'';}
@@ -63,16 +91,24 @@ function courseGoalsHTML(c){
  return `<div class="course-goals course-goals-list"><div class="course-goals-header"><span class="target-kicker">ASSESSMENT GOALS</span><div class="course-goals-actions"><button class="btn small" type="button" data-add-exam="${esc(c.id)}">+ Exam</button><button class="text-btn" type="button" data-open-mapping="${esc(c.id)}">Select exam topics</button></div></div><div class="course-goals-rows">${es.map((e,i)=>{const a=assessmentStats(e);return `<button class="course-goal-button ${i===0?'next-goal':''}" data-goal="${esc(e.id)}"><span><b>${esc(e.name)} · ${fmt(e.date)}</b><small>${countdown(e.date)} · ${scopeKnown(e)?a.independent+'/'+a.total+' topics last rated Good/Easy':'Exam topics not selected'}</small></span><span>›</span></button>`}).join('')}</div></div>`
 }
 function renderEntryGate(){
- const show=storageScope==='guest'&&state.entryPending===true;
+ const show=!sampleContext&&(welcomeOpen||state.entryPending===true);
  $('#welcomeGate').hidden=!show;
  $('#workspaceApp').hidden=show;
  $('#mobileNav').hidden=show;
+ $('#sampleBanner').hidden=!sampleContext;
+ if(sampleContext)$('#sampleBack').textContent=sampleContext.returnToWelcome?'Back to welcome':'Back to my workspace';
  return show;
 }
 function renderAccountUI(){
  const info=window.BloomCloud?.accountInfo?.()||{name:'Guest workspace',status:'Account & cloud sync'};
- $('#accountName').textContent=info.name;
- $('#accountStatus').textContent=info.status;
+ $('#accountName').textContent=sampleContext?'Sample semester':info.name;
+ $('#accountStatus').textContent=sampleContext?'Not synced':info.status;
+ const signedIn=storageScope!=='guest',existing=!state.entryPending;
+ $('#entryGuestLabel').textContent=signedIn?'Continue to my workspace':existing?'Continue as guest':'Create my semester';
+ $('#entryGuestHint').textContent=signedIn?'Your saved study space':existing?'Resume your saved semester':'Continue as guest';
+ $('[data-welcome-google]').hidden=signedIn;
+ $('.entry-privacy').hidden=signedIn;
+ if(signedIn){$('#entryAccountNote').textContent='You are already signed in.';return;}
  if(window.BloomCloud)$('#entryAccountNote').textContent=window.BloomCloud.checking?'Checking Google login availability…':window.BloomCloud.configured?'Sign in to save progress to your account across devices.':'Google sign-in is not configured yet. You can use Bloom as a guest.';
 }
 function onboardingSteps(){
@@ -86,6 +122,7 @@ function onboardingSteps(){
  ];
 }
 function guideHTML(force=false){
+ if(sampleContext)return ''; // The persistent sample banner already explains the demo.
  if(state.setupMode==='personal'){
   const steps=onboardingSteps(),required=steps.filter(s=>!s.optional),count=required.filter(s=>s.done).length;
   if(!force&&(state.guideDismissed||steps.every(s=>s.done)))return '';

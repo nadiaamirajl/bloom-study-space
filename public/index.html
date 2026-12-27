@@ -23,8 +23,8 @@
   <div class="entry-actions">
     <h2>Welcome to Bloom</h2>
     <p>Start with one course. Add the rest whenever you're ready.</p>
-    <button class="btn primary entry-option" data-welcome-guest>Create my semester <small>Continue as guest</small></button>
-    <button class="btn entry-option entry-google" data-welcome-google>Continue with Google <small>Use your own account and cloud sync</small></button>
+    <button class="btn primary entry-option" data-welcome-guest><span id="entryGuestLabel">Create my semester</span><small id="entryGuestHint">Continue as guest</small></button>
+    <button class="btn google-button" data-welcome-google><img src="assets/google-g.svg" width="18" height="18" alt="">Continue with Google</button>
     <p class="entry-account-note" id="entryAccountNote">Google sign-in availability is checked when the app loads.</p>
     <div class="entry-divider"></div>
     <button class="text-btn entry-demo" data-welcome-demo>Explore a sample semester</button>
@@ -40,6 +40,7 @@
 </aside>
 <main class="main">
   <header class="topbar"><div class="crumb" id="crumb">My workspace / Overview</div><div class="topright"><button class="pill semester-switch" data-semester-menu aria-label="Choose semester">Demo semester</button><button class="btn primary" id="topAdd">+ Record learning</button></div></header>
+  <section class="welcome-strip sample-banner" id="sampleBanner" hidden><div class="welcome-copy"><b>Sample semester</b><span>Try the study features here. Changes are not saved to your workspace.</span></div><button class="btn small" type="button" data-sample-back id="sampleBack">Back to my workspace</button></section>
   <div id="view"></div>
 </main>
 </div>

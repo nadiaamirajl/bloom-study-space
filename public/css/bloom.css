@@ -715,3 +715,23 @@ html[data-visual="minimal"] .bloom-owl--hero { width:46px;height:46px; }
   margin: 4px 0;
   padding: 8px;
 }
+
+/* R10: course-colored events, isolated sample navigation and Google sign-in. */
+.sample-banner{flex-wrap:wrap;align-items:center}
+.sample-banner .welcome-copy{flex:1;min-width:180px}
+.sample-banner .btn{flex-shrink:0}
+.sample-menu-option{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin-top:16px;padding:12px;background:#f0f4ea;border:1px solid #dce4d6;border-radius:13px}
+.sample-menu-option small{color:var(--muted)}
+.btn.google-button{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:#fff;border:1px solid #747775;color:#1f1f1f;font-size:14px;font-weight:600;min-height:44px;box-shadow:0 2px 0 #e4e5df}
+.btn.google-button:hover{background:#f5f7f5;color:#1f1f1f}
+.google-button img{width:18px;height:18px;flex-shrink:0;object-fit:contain}
+.entry-actions .google-button{width:100%;min-height:48px}
+.event-tone{background:var(--event-bg);color:var(--event-ink)}
+.cal-event.event-tone{background:var(--event-bg);color:var(--event-ink)}
+.cal-event.deadline-tone,.cal-event.exam-tone,.cal-event.prep-tone{border-left:3px solid var(--event-edge);font-weight:700}
+.cal-event.cal-deadline{cursor:pointer;width:100%}
+.datebox.exam-tone{background:var(--event-bg);color:var(--event-ink);box-shadow:inset 0 0 0 1px var(--event-edge)}
+.deadline-row.deadline-tone,.deadline-row.done-tone{background:var(--event-bg);color:var(--event-ink);border:1px solid var(--event-edge);border-left-width:3px;border-radius:10px;padding:8px;margin:4px 0}
+.deadline-row .deadline-kind,.deadline-row .deadline-main,.deadline-row .deadline-main small{color:inherit}
+.deadline-row.done-tone{opacity:1}
+.cal-event.done-tone{opacity:1}

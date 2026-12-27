@@ -191,7 +191,7 @@ test('learning and review wording stays consistent across the dashboard and dial
 
 test('onboarding measures three required steps and keeps assessment setup optional', () => {
  const c=setup();
- c.run('state.entryPending=true;startPersonalWorkspace("Personal semester")');
+ c.run('leaveSample();startPersonalWorkspace("Personal semester")');
  assert.match(c.html(), /<b>1\/3<\/b><small>required steps<\/small>/);
  c.run('state.courses.push(makeSeed().courses[0]);state.topics.push({...makeSeed().topics[0],learned:null,due:null,reviews:0});render()');
  assert.match(c.html(), /<b>2\/3<\/b>/);
@@ -241,4 +241,79 @@ test('Grade settings retains the course table and treats blank credits as unknow
  assert.equal(c.run('featureIssues().fatal.some(x=>x.includes("credits must be"))'),false);
  c.run('updateDraftField({draftGroup:"courses",draftId:state.courses[0].id,draftKey:"credits"},"3")');
  assert.equal(c.run('featureIssues().fatal.some(x=>x.includes("credits must be"))'),false);
+});
+
+test('first-visit sample work is temporary and returns to welcome without importing progress', () => {
+ const c=setup();
+ const before=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ assert.equal(c.get('#sampleBanner').hidden,false);
+ assert.equal(c.get('#sampleBack').textContent,'Back to welcome');
+ c.run('state.courses[0].name="Sample-only edit";save();persistArchive()');
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),before);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.cache(null))'),before);
+ assert.equal(c.run('archiveCurrent()'),false);
+ c.run('leaveSample()');
+ assert.equal(c.get('#welcomeGate').hidden,false);
+ c.run('startPersonalWorkspace("My real semester")');
+ assert.equal(c.run('state.courses.length'),0);
+ assert.equal(c.run('semesterArchive.length'),0);
+ assert.equal(c.get('#sampleBanner').hidden,true);
+});
+
+test('guest and Google workspaces can explore samples without changing local or cloud data', () => {
+ const c=setup();
+ c.run('leaveSample();startPersonalWorkspace("Guest semester");state.courses.push(makeSeed().courses[0]);render();save()');
+ const guest=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ c.run('semesterMenu()');
+ assert.match(c.get('#modal').innerHTML,/Explore sample semester/);
+ c.run('startWelcomeDemo();state.courses=[];state.deadlines=[];save();leaveSample()');
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),guest);
+ c.run('window.BloomApp.switchWorkspace("account-test");state.semesterName="My account";state.courses.push(makeSeed().courses[1]);semesterArchive=[normalizeNew({...makeSeed(),semesterId:"archive-test",setupMode:"personal"})];persistArchive();render();save()');
+ const account=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ c.run('window.BloomCloud={onLocalSave:()=>{globalThis.saveCalls=(globalThis.saveCalls||0)+1}};globalThis.saveCalls=0;startWelcomeDemo()');
+ c.run('state.courses[0].name="Not my real course";save();state.history=[];save();persistArchive()');
+ assert.equal(c.run('saveCalls'),0);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),account);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.cache("account-test"))'),account);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.cache(null))'),guest);
+ assert.equal(c.get('#sampleBack').textContent,'Back to my workspace');
+ c.run('leaveSample()');
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),account);
+ c.run('backToWelcome()');
+ assert.equal(c.get('#welcomeGate').hidden,false);
+ assert.equal(c.get('#entryGuestLabel').textContent,'Continue to my workspace');
+ assert.equal(c.get('[data-welcome-google]').hidden,true);
+ c.run('welcomeGuest()');
+ assert.equal(c.get('#welcomeGate').hidden,true);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),account);
+ // Account/session hydration may exit the temporary view; it must not persist sample changes.
+ c.run('startWelcomeDemo();state.semesterName="Temporary";save();window.BloomApp.switchWorkspace(null)');
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),guest);
+ assert.equal(c.get('#sampleBanner').hidden,true);
+});
+
+test('same-course review, deadline, exam, and preparation have different readable colors', () => {
+ const c=setup();
+ for(const color of ['#8B66CA','#FFFFFF','#000000','#C29751','#FFF4A0']){
+  const p=JSON.parse(c.run('JSON.stringify(["review","deadline","exam","prep","done"].map(type=>eventPalette({color:'+JSON.stringify(color)+'},type)))'));
+  assert.notEqual(p[0].bg,p[1].bg);
+  assert.notEqual(p[1].bg,p[2].bg);
+  assert.ok(c.run('eventLuminance('+JSON.stringify(p[2].bg)+')')>.30,'Exam fill stays soft');
+  for(const tone of p){
+   const contrast=c.run('(()=>{const a=eventLuminance('+JSON.stringify(tone.bg)+'),b=eventLuminance('+JSON.stringify(tone.ink)+');return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)})()');
+   assert.ok(contrast>=4.5,'Contrast '+contrast+' for '+JSON.stringify(tone));
+  }
+ }
+ c.run('state.deadlines.push({id:"visual-test",title:"Assignment",course:"ddp",kind:"assignment",date:today,time:"",done:false});state.exams.push({id:"visual-exam",name:"Quiz",course:"ddp",date:today,kind:"quiz",scope:[],scopeMode:"unknown"});save();setPage("calendar")');
+ assert.match(c.html(),/cal-event cal-deadline event-tone deadline-tone/);
+ assert.match(c.html(),/cal-lock event-tone exam-tone/);
+ assert.match(c.html(),/datebox event-tone exam-tone/);
+ assert.match(c.html(),/deadline-row event-tone deadline-tone/);
+ assert.doesNotMatch(c.run('nextWeekHTML()'),/event-tone/);
+ assert.match(c.run('nextWeekHTML()'),/class="ahead-event exam-event"/);
+ assert.doesNotMatch(c.run('todayDeadlinesHTML()'),/event-tone/);
+ c.run('setPage("dashboard")');
+ assert.doesNotMatch(c.html(),/event-tone/);
+ c.run('setPage("calendar")');
+ assert.match(c.html(),/datebox event-tone exam-tone/);
 });
