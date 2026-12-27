@@ -1,5 +1,6 @@
 import { addDays, dateKey } from "./scheduler.js";
-import { dayPlan, reviewKey, reviewPaused, scheduledPrepItems, isExam, nextGoal } from "./assessment-planner.js";
+import { dayPlan, reviewKey, reviewPaused, scheduledPrepItems, isExam, nextGoal, examPreparationSchedule } from "./assessment-planner.js";
+import { isMajorExam, pendingExamTasks } from "./exam-preparation.js";
 import { dayLimits, defaultStudyLimits, completedUsage, validateLimits, exceedsLimits,
     reviewHistoryMinutes, prepHistoryMinutes } from "./study-capacity.js";
 
@@ -16,9 +17,10 @@ export function forecastRange(workspace, start, end, today = dateKey()) {
     if (start > end || end > addDays(today, PREVIEW_DAYS + 6) ||
         end > addDays(start, PREVIEW_DAYS + 6)) throw new Error("Choose a date within the calendar preview range.");
     const result = new Map(), allocated = new Set();
+    const examSchedule = examPreparationSchedule(workspace, today);
     const first = start < today ? start : today;
     for (let day = first; day <= end; day = addDays(day, 1)) {
-        const plan = dayPlan(workspace, day, dayLimits(workspace, day), allocated, today);
+        const plan = dayPlan(workspace, day, dayLimits(workspace, day), allocated, today, examSchedule);
         if (day >= today) {
             plan.reviews.forEach(r => allocated.add(r.topic.id));
             // A selected-date conflict stays visible rather than duplicating the pinned review.
@@ -45,10 +47,16 @@ export function calendarDay(workspace, plan, today = dateKey()) {
             idealDate:p.idealDate, moved:p.moved, assessment:p.assessmentId, stage:p.stage, mapped:p.mapped, examDate:p.examDate, minutes:p.minutes,
             status:done.has(p.key) ? "completed" : date < today ? "missed" : group.status });
     }
+    for (const item of plan.distributed || []) {
+        emit({type:"prep", id:item.key, course:item.course, title:item.assessmentName,
+            label:"Exam preparation", idealDate:item.idealDate, moved:item.moved,
+            assessment:item.assessmentId, stage:"distributed", mapped:true, examDate:item.examDate,
+            minutes:item.minutes, topics:item.topics, status:item.status});
+    }
     const activeKeys = new Set(events.filter(e => e.type === "prep").map(e => e.id));
     for (const h of workspace.prepHistory || []) {
         if (h.date === date && !activeKeys.has(h.key)) emit({ type:"history", id:h.key, course:h.course,
-            title:h.assessmentName || "Exam preparation", label:"Exam preparation", minutes:prepHistoryMinutes(h), status:"completed" });
+            title:h.assessmentName || "Exam preparation", label:"Exam preparation", minutes:prepHistoryMinutes(h), status:"completed", topics:h.topics });
     }
     for (const h of workspace.history || []) {
         const topic = workspace.topics.find(t => t.id === h.topic);
@@ -80,6 +88,7 @@ function activePrep(workspace, key) {
 function reservedKeys(plan) {
     return new Set([
         ...plan.prep.filter(g => g.status !== "conflict").flatMap(g => g.items.map(p => "prep:" + p.key)),
+        ...(plan.distributed || []).filter(p=>p.moved && p.status==="reserved").map(p=>"prep:"+p.key),
         ...plan.reviews.filter(r => r.move).map(r => "review:" + reviewKey(r.topic)),
         ...plan.extras.filter(s => s.status !== "conflict").map(s => "extra:" + s.id)
     ]);
@@ -113,6 +122,20 @@ export function resetReviewPlan(workspace, key) {
 export function movePrepPlan(workspace, key, date, today = dateKey(), reset = false) {
     availableDate(date, today);
     const item = activePrep(workspace, key);
+    if (!item) {
+        const assessment = workspace.assessments.find(a => isMajorExam(a) && pendingExamTasks(workspace,a,today).some(t=>t.key===key));
+        if (!assessment) throw new Error("Completed or outdated preparation cannot move.");
+        const task = pendingExamTasks(workspace, assessment, today).find(t=>t.key===key);
+        const finalDate = scheduledPrepItems(workspace,assessment).find(p=>p.stage==="review").date;
+        if (date < task.start || date >= finalDate || date > addDays(assessment.date,-2)) {
+            throw new Error("Choose a date inside the preparation period, before final review and the exam.");
+        }
+        const moves = (workspace.prepMoves || []).filter(m=>m.key!==key);
+        if (!reset) moves.push({key,assessment:assessment.id,date});
+        const next = {...workspace,prepMoves:moves};
+        if (!reset) assertReservation(workspace,next,date,"prep",key,today);
+        return next;
+    }
     if (!item || (workspace.prepHistory || []).some(h => h.key === key)) throw new Error("Completed or outdated preparation cannot move.");
     const assessment = workspace.assessments.find(a => a.id === item.assessmentId);
     const other = scheduledPrepItems(workspace, assessment).find(p => p.stage !== item.stage);

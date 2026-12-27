@@ -159,3 +159,17 @@
         width: 100%;
     }
 }
+
+.exam-plan-summary {
+    margin: 14px 0;
+    padding: 14px;
+    background: #f3f5ed;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    min-width: 0;
+}
+.exam-plan-progress {
+    display: grid;
+    gap: 8px;
+}
+.exam-plan-summary li { overflow-wrap: anywhere; }

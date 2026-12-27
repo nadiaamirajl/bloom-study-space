@@ -37,12 +37,13 @@ function escapeHTML(value) {
 function topicRow(topic, today, workspace, plan) {
     const baseStatus = topicStatus(topic, today);
     const planned = plan.reviews.some(item => item.topic.id === topic.id);
+    const examPlanned = plan.distributed.some(item=>item.status==="reserved" && item.topicIds.includes(topic.id));
     const deferred = plan.deferred.some(item => item.topic.id === topic.id);
     const paused = reviewPaused(workspace, topic, today);
     const goal = nextGoal(workspace, topic, today);
     const target = idealBeforeExam(workspace, topic, today);
     const move = reviewMove(workspace, topic);
-    const status = baseStatus === "unlearned" || baseStatus === "reviewed" ? baseStatus :
+    const status = examPlanned ? "exam-prep" : baseStatus === "unlearned" || baseStatus === "reviewed" ? baseStatus :
         paused ? "paused" : deferred ? "deferred" :
         move && move.date > today ? "scheduled" :
         planned && move ? "manual" : planned && baseStatus === "upcoming" ? "planned" : baseStatus;
@@ -50,7 +51,8 @@ function topicRow(topic, today, workspace, plan) {
         unlearned: "Not learned", due: "Due today", overdue: "Overdue",
         upcoming: "Upcoming", reviewed: "Reviewed today",
         paused: "Regular review paused", deferred: "Waiting for study capacity",
-        planned: "Exam-priority review", scheduled: "Rescheduled", manual: "Manual review"
+        planned: "Exam-priority review", scheduled: "Rescheduled", manual: "Manual review",
+        "exam-prep": "Exam preparation today"
     };
     const id = escapeHTML(topic.id);
     const title = escapeHTML(topic.title);
@@ -72,10 +74,10 @@ function topicRow(topic, today, workspace, plan) {
                 </div>
                 ${goal ? `<p class="topic-goal">Goal: ${escapeHTML(goal.name)} · ${formatStudyDate(goal.date)}</p>`
                     : '<p class="topic-goal muted">No upcoming mapped exam</p>'}
-                ${move ? '<a class="topic-goal" href="#calendar">Manage in calendar</a>' : ""}
+                ${move || examPlanned ? '<a class="topic-goal" href="#calendar">Manage in calendar</a>' : ""}
             </div>
             <div class="course-actions">
-                ${baseStatus === "unlearned"
+                ${baseStatus === "unlearned" && !examPlanned
                     ? `<button class="btn small primary" type="button"
                         data-action="mark-learned" data-id="${id}"
                         aria-label="Mark ${title} as learned">Mark learned</button>`
@@ -209,6 +211,39 @@ export function renderCourses(message = "") {
     }
 }
 
+// Keep the stored strategy keys unchanged; this is a clearer way to choose one.
+const strategyDescriptions = {
+    spaced: "Review regularly. Pause topics after a midterm or final if no upcoming exam needs them.",
+    longterm: "Review regularly, even after exams. Ideal for knowledge you will use in future courses.",
+    "exam-focused": "Skip regular reviews and study when an assessment approaches."
+};
+
+function strategyFields(course) {
+    const selected = STRATEGIES.some(option => option.key === course?.strategy)
+        ? course.strategy : "spaced";
+    const order = ["spaced", "longterm", "exam-focused"];
+    return `
+        <fieldset class="strategy-list" aria-describedby="strategy-guide">
+            <legend>Study strategy</legend>
+            <p class="strategy-guide" id="strategy-guide"><strong>Exam preparation is included in every strategy.</strong>
+                Add an exam and map its topics to get a preparation plan. Choose how often you want regular reviews.</p>
+            ${order.map(key => {
+                const option = STRATEGIES.find(item => item.key === key);
+                return `<label class="strategy-option">
+                    <input type="radio" name="strategy" value="${option.key}"
+                        aria-labelledby="strategy-${option.key}-label"
+                        aria-describedby="strategy-${option.key}-description"
+                        ${selected === option.key ? "checked" : ""} required>
+                    <span class="strategy-copy">
+                        <strong id="strategy-${option.key}-label">${escapeHTML(option.label)}</strong>
+                        <span id="strategy-${option.key}-description">${escapeHTML(strategyDescriptions[option.key])}</span>
+                    </span>
+                </label>`;
+            }).join("")}
+            <p class="strategy-note">You can change this anytime. Your completed study history stays saved.</p>
+        </fieldset>`;
+}
+
 function courseFields(course) {
     return `
         <div class="field">
@@ -234,16 +269,7 @@ function courseFields(course) {
                 ).join("")}
             </select>
         </div>
-        <div class="field">
-            <label for="course-strategy">Study strategy</label>
-            <select id="course-strategy" name="strategy">
-                ${STRATEGIES.map(option => `<option value="${option.key}"
-                    ${(course?.strategy || "spaced") === option.key ? "selected" : ""}>
-                    ${option.label}
-                </option>`).join("")}
-            </select>
-            <p class="topic-meta">Exam-focused reserves exam preparation only; Long-term keeps regular reviews after exams.</p>
-        </div>
+        ${strategyFields(course)}
     `;
 }
 

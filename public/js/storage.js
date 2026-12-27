@@ -4,6 +4,8 @@ import { STRATEGIES, assessmentType, isExam, dayPlan, prepItems, scheduledPrepIt
 import { availableDate, assertReservation, moveReviewPlan, resetReviewPlan, movePrepPlan, setDayLimitsPlan, resetDayLimitsPlan } from "./calendar-planner.js";
 import { defaultStudyLimits, dayLimits, topicMinutes, extraMinutes, reviewHistoryMinutes,
     prepHistoryMinutes, validateDuration, validateLimits, DEFAULT_REVIEW_MINUTES, DEFAULT_EXTRA_MINUTES } from "./study-capacity.js";
+import { isMajorExam, prepDaysFor, topicsPerBlockFor, preparationSettings, examTaskDefinitions,
+    pendingExamTasks } from "./exam-preparation.js";
 const STORAGE_KEY = "bloom-study-space.workspace.v1";
 
 export const COURSE_COLORS = [
@@ -237,7 +239,7 @@ export function recordReview(id, rating, reviewDate = dateKey()) {
 }
 
 // Assessments are independent goals. A scope contains explicitly selected topic IDs.
-export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) {
+export function saveAssessment({ id, course, name, kind, date, topicIds = [], prepDays, prepTopicsPerBlock }) {
     const workspace = readWorkspace();
     name = requiredText(name, "Assessment name", 100);
     if (!assessmentType(kind)) throw new Error("Select a valid assessment type.");
@@ -260,6 +262,13 @@ export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) 
         completed: existing && existing.kind === kind && existing.date === date &&
             existing.course === course ? Boolean(existing.completed) : false
     };
+    if (isMajorExam(assessment)) {
+        Object.assign(assessment, preparationSettings(prepDays ?? prepDaysFor(existing || {}),
+            prepTopicsPerBlock ?? topicsPerBlockFor(existing || {})));
+    } else {
+        delete assessment.prepDays;
+        delete assessment.prepTopicsPerBlock;
+    }
 
     if (existing) {
         workspace.assessments = workspace.assessments.map(a => a.id === id ? assessment : a);
@@ -274,7 +283,9 @@ export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) 
 }
 
 function prunePrepMoves(workspace) {
-    const keys = new Set(workspace.assessments.flatMap(prepItems).map(item => item.key));
+    const keys = new Set(workspace.assessments.flatMap(a => [
+        ...prepItems(a), ...examTaskDefinitions(workspace,a)
+    ]).map(item => item.key));
     workspace.prepMoves = workspace.prepMoves.filter(move => keys.has(move.key));
 }
 
@@ -313,6 +324,22 @@ export function recordPreparation(id, stage, day = dateKey()) {
     writeWorkspace(workspace);
 }
 
+export function recordExamPreparation(key, day = dateKey()) {
+    const workspace = readWorkspace();
+    const item = dayPlan(workspace,day).distributed.find(p=>p.key===key && p.status==="reserved");
+    if (!item) throw new Error("This preparation session is not available today.");
+    workspace.prepHistory.push({
+        key:item.key, assessment:item.assessmentId, stage:"distributed", course:item.course,
+        date:day, assessmentName:item.assessmentName, topicIds:[...item.topicIds],
+        topics:[...item.topics], minutes:item.minutes
+    });
+    workspace.topics = workspace.topics.map(t => item.topicIds.includes(t.id) && !t.learned
+        ? startLearning(t,day,day) : t);
+    workspace.prepMoves = workspace.prepMoves.filter(m=>m.key!==key);
+    writeWorkspace(workspace);
+    return item;
+}
+
 export function moveReview(key, date, today = dateKey()) {
     writeWorkspace(moveReviewPlan(readWorkspace(), key, date, today));
 }
@@ -328,6 +355,11 @@ export function movePreparation(key, date, today = dateKey()) {
 export function resetPreparation(key, today = dateKey()) {
     const workspace = readWorkspace();
     const item = workspace.assessments.flatMap(prepItems).find(p => p.key === key);
+    if (!item && workspace.assessments.some(a=>isMajorExam(a) && pendingExamTasks(workspace,a,today).some(t=>t.key===key))) {
+        workspace.prepMoves = workspace.prepMoves.filter(m=>m.key!==key);
+        writeWorkspace(workspace);
+        return;
+    }
     if (!item) throw new Error("Preparation no longer exists.");
     writeWorkspace(movePrepPlan(workspace, key, item.date, today, true));
 }

@@ -115,4 +115,24 @@ test("calendar wiring renders cards and saves a simulated drag/drop, extra sessi
     assert.equal(state().history[0].minutes,25);
     assert.equal(state().topics[0].due,addDays(today,8));
     assert.equal(state().reviewMoves.length,0);
+    const beforeExam=state();
+    beforeExam.topics.push({
+        id:"b",course:"A",title:"New exam topic",learned:null,due:null,
+        lastReview:null,reviews:0,interval:1,mastery:0
+    });
+    beforeExam.assessments.push({id:"mid",course:"A",name:"Midterm scope",
+        kind:"midterm",date:addDays(today,14),topicIds:["b"]});
+    beforeExam.studyLimits={blocks:3,minutes:null};
+    beforeExam.dayLimits=[];
+    raw=JSON.stringify(beforeExam);
+    renderCalendar();
+    const prepId=cardId("Midterm scope");
+    assert.match(view.innerHTML,/New exam topic/);
+    trigger(view,"click","button[data-event]",{event:prepId});
+    assert.match(fields.innerHTML,/New exam topic/);
+    trigger(form,"click","[data-editor]",{editor:"complete-prep"});
+    assert.equal(state().prepHistory.at(-1).stage,"distributed");
+    assert.equal(state().topics.find(t=>t.id==="b").learned,today);
+    assert.equal(state().history.length,1);
+
 });

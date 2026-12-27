@@ -1,6 +1,7 @@
 import { addDays, dateKey } from "./scheduler.js";
 
 import { dayLimits, completedUsage, topicMinutes, extraMinutes, preparationMinutes, exceedsLimits } from "./study-capacity.js";
+import { planExamPreparation, isMajorExam, prepDaysFor } from "./exam-preparation.js";
 export const STRATEGIES = [
     { key: "spaced", label: "Spaced repetition" },
     { key: "exam-focused", label: "Exam-focused" },
@@ -45,6 +46,10 @@ export function idealBeforeExam(workspace, topic, day = dateKey()) {
     if (!topic.learned || !topic.due) return null;
     const goal = nextGoal(workspace, topic, day);
     if (!goal) return topic.due;
+    if (isMajorExam(goal) && (workspace.prepHistory || []).some(h =>
+        h.stage==="distributed" && h.assessment===goal.id && h.course===topic.course &&
+        h.date>=addDays(goal.date,-prepDaysFor(goal)) && h.date<=day && h.date<goal.date &&
+        h.topicIds?.includes(topic.id))) return topic.due;
     const target = addDays(goal.date, -3);
     const latest = (workspace.history || []).filter(h => h.topic === topic.id && h.date <= day)
         .sort((a, b) => b.date.localeCompare(a.date))[0];
@@ -86,8 +91,8 @@ export const reviewMove = (workspace, topic) =>
 export function prepItems(assessment) {
     if (!isExam(assessment)) return [];
     return [
-        { stage: "study", label: "H−2 study", date: addDays(assessment.date, -2) },
-        { stage: "review", label: "H−1 review", date: addDays(assessment.date, -1) }
+        { stage: "study", label: isMajorExam(assessment) ? "H−2 practice" : "H−2 study", date: addDays(assessment.date, -2) },
+        { stage: "review", label: isMajorExam(assessment) ? "H−1 final review" : "H−1 review", date: addDays(assessment.date, -1) }
     ].map(item => ({
         ...item, minutes: preparationMinutes(item), course: assessment.course,
         assessmentId: assessment.id, assessmentName: assessment.name, examDate: assessment.date,
@@ -103,10 +108,20 @@ export function scheduledPrepItems(workspace, assessment) {
     });
 }
 
+export function examPreparationSchedule(workspace, today = dateKey()) {
+    const allocated = new Set();
+    return planExamPreparation(workspace, today, date => {
+        const plan = dayPlan(workspace, date, dayLimits(workspace, date), allocated, today, null, true);
+        plan.reviews.forEach(r => allocated.add(r.topic.id));
+        plan.deferred.filter(r => r.move).forEach(r => allocated.add(r.topic.id));
+        return plan;
+    }, assessment => scheduledPrepItems(workspace, assessment).find(p => p.stage === "review").date);
+}
+
 // One daily allocator is shared by Courses, Calendar, Assessments, and the future Dashboard.
 // Completed work consumes capacity first; no schedule is allowed to erase it.
 export function dayPlan(workspace, day = dateKey(), limits = dayLimits(workspace, day),
-    excluded = new Set(), asOf = day) {
+    excluded = new Set(), asOf = day, examSchedule = undefined, reservationsOnly = false) {
     const courses = new Map(workspace.courses.map(c => [c.id, c]));
     const doneKeys = new Set((workspace.prepHistory || []).map(h => h.key));
     const completed = completedUsage(workspace, day);
@@ -174,9 +189,20 @@ export function dayPlan(workspace, day = dateKey(), limits = dayLimits(workspace
     const take = item => (available(item.minutes) ? reviews : deferred).push(item);
     // Explicit calendar reservations precede the automatic priority queue.
     candidates.filter(item => item.move).forEach(take);
-    candidates.filter(item => !item.move).forEach(take);
+    const distribution = past || reservationsOnly ? [] :
+        (examSchedule === undefined ? examPreparationSchedule(workspace, asOf) : examSchedule)?.byDate.get(day) || [];
+    const distributed = distribution.map(item => ({
+        ...item, status: item.status === "reserved" && available(item.minutes) ? "reserved" : "conflict"
+    }));
+    const examTopicsToday = new Set([
+        ...distributed.filter(item => item.status === "reserved").flatMap(item => item.topicIds),
+        ...(workspace.prepHistory || []).filter(h=>h.stage==="distributed" && h.date===day).flatMap(h=>h.topicIds || [])
+    ]);
+    if (!reservationsOnly) {
+        candidates.filter(item => !item.move && !examTopicsToday.has(item.topic.id)).forEach(take);
+    }
     return {
-        date: day, limits, prep, extras, reviews, deferred, used,
+        date: day, limits, prep, distributed, extras, reviews, deferred, used,
         completed: { blocks: completed.blocks, minutes: completed.minutes },
         pending: { blocks: used.blocks - completed.blocks, minutes: used.minutes - completed.minutes },
         overLimit: exceedsLimits(used, limits)
@@ -186,6 +212,6 @@ export function dayPlan(workspace, day = dateKey(), limits = dayLimits(workspace
 export function prepStatus(workspace, item, today = dateKey()) {
     if ((workspace.prepHistory || []).some(h => h.key === item.key)) return "completed";
     if (item.date < today) return "missed";
-    const group = dayPlan(workspace, item.date).prep.find(group => group.course === item.course);
+    const group = dayPlan(workspace, item.date, dayLimits(workspace,item.date), new Set(), today, null, true).prep.find(group => group.course === item.course);
     return group?.status === "conflict" ? "conflict" : "reserved";
 }

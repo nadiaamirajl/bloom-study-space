@@ -175,6 +175,93 @@
     gap: var(--space-2);
 }
 
+/* Strategy choices: a single-column radio group stays readable on phones. */
+.strategy-list {
+    display: grid;
+    gap: var(--space-2);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.strategy-list legend {
+    margin-bottom: var(--space-2);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.strategy-guide {
+    padding: var(--space-3);
+    background: var(--accent-light);
+    border-radius: var(--radius-md);
+    color: var(--accent);
+    font-size: 13px;
+    margin-bottom: var(--space-1);
+}
+
+.strategy-guide strong {
+    display: block;
+    margin-bottom: var(--space-1);
+}
+
+.strategy-option {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+    min-width: 0;
+    min-height: 44px;
+    padding: var(--space-3);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.strategy-option:hover {
+    background: #f2f5ef;
+}
+
+.strategy-option:active,
+.strategy-option:has(input:checked) {
+    background: #edf3e8;
+    border-color: var(--primary);
+}
+
+.strategy-option:has(input:focus-visible) {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+}
+
+.strategy-option input {
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    margin: 3px 0 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.strategy-copy {
+    display: grid;
+    gap: var(--space-1);
+    min-width: 0;
+    flex: 1;
+}
+
+.strategy-copy span,
+.strategy-note {
+    color: #556254;
+    font-size: 12px;
+}
+
+.strategy-copy span {
+    overflow-wrap: anywhere;
+}
+
+.strategy-note {
+    margin-top: var(--space-1);
+}
+
 @media (max-width: 1020px) {
     .course-grid {
         grid-template-columns: minmax(0, 1fr);

@@ -60,7 +60,8 @@ test("exam target is distinct from ideal SRS date; strategies and unknown scope 
     const ws=w([c("A")],[topic],[a("exam","A","2027-01-06","midterm",["ta"])]);
     assert.equal(idealBeforeExam(ws,topic,"2027-01-03"),"2027-01-03");
     assert.equal(topic.due,"2027-01-20");
-    assert.equal(dayPlan(ws,"2027-01-03").reviews.length,1);
+    assert.equal(dayPlan(ws,"2027-01-03").distributed.length,1);
+    assert.equal(dayPlan(ws,"2027-01-03").reviews.length,0);
     assert.equal(idealBeforeExam(ws,topic,"2027-01-04"),"2027-01-03");
     assert.equal(reviewPaused(ws,topic,"2027-01-07"),true);
     ws.assessments.push(a("later","A","2027-02-01","final",[]));
@@ -99,7 +100,7 @@ test("storage migration, CRUD, scope validation, early review, prep completion, 
     const extra=saveCourse({name:"Course B",code:"B",colorKey:"blue"});
     const other=saveTopic({course:extra.id,title:"B topic"});
     assert.throws(()=>saveAssessment({course:"A",name:"Midterm",kind:"midterm",date:"2027-01-06",topicIds:[other.id]}),/chosen course/);
-    const exam=saveAssessment({course:"A",name:"Midterm",kind:"midterm",date:"2027-01-06",topicIds:["ta"]});
+    const exam=saveAssessment({course:"A",name:"Quiz",kind:"quiz",date:"2027-01-06",topicIds:["ta"]});
     const deadline=saveAssessment({course:"A",name:"Project",kind:"assignment",date:"2027-01-05"});
     setDeadlineCompleted(deadline.id,true);
     assert.equal(readWorkspace().assessments.find(a=>a.id===deadline.id).completed,true);

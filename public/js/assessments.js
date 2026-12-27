@@ -1,15 +1,16 @@
 // Bloom | Assessment CRUD, explicit topic mapping, and preparation preview.
 import {
     courseColor, readWorkspace, saveAssessment, deleteAssessment,
-    setDeadlineCompleted, recordPreparation
+    setDeadlineCompleted, recordPreparation, recordExamPreparation
 } from "./storage.js";
 import { dateKey, formatStudyDate, addDays } from "./scheduler.js";
 import {
     ASSESSMENT_TYPES, assessmentType, isExam, mappedTopics,
-    scheduledPrepItems, prepStatus
+    scheduledPrepItems, prepStatus, examPreparationSchedule
 } from "./assessment-planner.js";
 import { forecastRange, PREVIEW_DAYS } from "./calendar-planner.js";
 import { formatBudgetMinutes } from "./study-capacity.js";
+import { isMajorExam, prepDaysFor, topicsPerBlockFor } from "./exam-preparation.js";
 
 const view = document.getElementById("assessment-view");
 const editor = document.getElementById("assessment-editor");
@@ -72,6 +73,13 @@ function dayPanel(workspace, today) {
                         }).join("")}</div>
                     </div>`
                 ).join("") : "<p>No required exam preparation on this date.</p>"}
+                ${plan.distributed.length ? `<h3>Distributed exam preparation</h3>
+                    ${plan.distributed.map(item=>`<div class="assessment-plan-row">
+                        <strong>${code(item.course)}</strong><div>
+                            <div class="prep-line"><span>${escapeHTML(item.assessmentName)} · ${escapeHTML(item.topics.join(", "))} · ${item.minutes} min</span>
+                                <span class="tag prep-status ${item.status}">${statusText[item.status]}</span></div>
+                            ${planDate===today && item.status==="reserved" ? `<button class="btn small" type="button" data-action="complete-distributed" data-key="${escapeHTML(item.key)}">Mark done</button>` : ""}
+                        </div></div>`).join("")}` : ""}
                 <h3>Regular review allocation</h3>
                 ${planDate < today ? "<p>Past regular reviews are recorded in study history.</p>"
                     : regular.size ? [...regular].map(([id, { count, minutes }]) => `
@@ -94,7 +102,35 @@ function dayPanel(workspace, today) {
     `;
 }
 
-function assessmentCard(assessment, workspace, today) {
+function examPlanDetails(assessment, summary, workspace, today) {
+    if (!summary) return "";
+    if (!summary.totalTopics) return '<p class="plan-warning">Map tested topics to generate a distributed preparation plan.</p>';
+    const missing = summary.unscheduled.length;
+    const fixed = scheduledPrepItems(workspace,assessment);
+    const fixedProblems = fixed.filter(p=>["conflict","missed"].includes(prepStatus(workspace,p,today))).length;
+    const progress = Math.round(summary.covered / summary.totalTopics * 100);
+    return `<section class="exam-plan-summary stack">
+        <div class="assessment-heading">
+            <div><h3>Preparation plan</h3>
+                <p>Start ${formatStudyDate(summary.start)} · ${topicsPerBlockFor(assessment)} topics per session (max)</p></div>
+            <span class="tag prep-status ${!summary.past && !summary.outsidePreview && (missing || fixedProblems) ? "conflict" : "reserved"}">${summary.past ? "Exam date reached" : summary.outsidePreview ? "Outside preview" : missing || fixedProblems ? "Needs attention" : "Plan fits"}</span>
+        </div>
+        <div class="exam-plan-progress"><strong>${summary.covered}/${summary.totalTopics} topics covered</strong>
+            <progress value="${progress}" max="100" aria-label="Topics covered"></progress>
+        </div>
+        ${summary.outsidePreview ? "<p>Distributed sessions appear when the exam is within the one-year calendar preview.</p>" : summary.past ? "" : `
+            <p>${summary.scheduled.length} of ${summary.needed} remaining topic-preparation sessions scheduled · H−2 / H−1 separately</p>
+            ${missing || fixedProblems ? `<p class="plan-warning">${missing ? `${missing} topic-preparation session(s) still need a slot before final review. ` : ""}${fixedProblems ? `${fixedProblems} final preparation block(s) missed or in conflict. ` : ""}Start earlier, increase study capacity, or move sessions in Calendar.</p>` : ""}
+            ${summary.scheduled.length ? `<details class="scope-details"><summary>See scheduled topic preparation</summary><ul>
+                ${summary.scheduled.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(item=>`<li>${formatStudyDate(item.date)} · ${escapeHTML(item.topics.join(", "))} · ${item.minutes} min</li>`).join("")}
+            </ul></details>` : ""}
+            ${missing ? `<details class="scope-details"><summary>Topics waiting for a slot</summary><ul>${summary.unscheduled.map(item=>`<li>${escapeHTML(item.topics.join(", "))}</li>`).join("")}</ul></details>` : ""}
+            <a href="#calendar" class="topic-goal">Manage preparation in Calendar</a>`}
+        <p>Covered means completed topic preparation or a recent Good/Easy review in the preparation period, not guaranteed mastery.</p>
+    </section>`;
+}
+
+function assessmentCard(assessment, workspace, today, examSchedule) {
     const course = workspace.courses.find(c => c.id === assessment.course);
     const palette = courseColor(course?.colorKey);
     const type = assessmentType(assessment.kind);
@@ -127,6 +163,7 @@ function assessmentCard(assessment, workspace, today) {
                         <summary>${scope.length} mapped topic${scope.length === 1 ? "" : "s"} · ${scope.filter(t => [2,3].includes(t.mastery) && t.reviews > 0).length}/${scope.length} latest review Good or Easy</summary>
                         <ul>${scope.map(t => `<li>${escapeHTML(t.title)}</li>`).join("")}</ul>
                     </details>` : '<p class="plan-warning">Assessment scope not mapped yet. Select the tested topics before marking preparation complete.</p>'}
+                    ${isMajorExam(assessment) ? examPlanDetails(assessment,examSchedule.summaries.get(assessment.id),workspace,today) : ""}
                     <div class="prep-items">
                         ${scheduledPrepItems(workspace, assessment).map(item => {
                             const status = prepStatus(workspace, item, today);
@@ -151,6 +188,7 @@ export function renderAssessments(message = "") {
     try {
         const workspace = readWorkspace();
         const today = dateKey();
+        const examSchedule = examPreparationSchedule(workspace,today);
         const assessments = [...workspace.assessments].sort((a,b) =>
             Number(a.date < today) - Number(b.date < today) || a.date.localeCompare(b.date));
 
@@ -163,7 +201,7 @@ export function renderAssessments(message = "") {
             ${workspace.courses.length ? `
                 ${dayPanel(workspace, today)}
                 <div class="assessment-list stack">
-                    ${assessments.length ? assessments.map(a => assessmentCard(a, workspace, today)).join("")
+                    ${assessments.length ? assessments.map(a => assessmentCard(a, workspace, today, examSchedule)).join("")
                         : '<section class="panel stack"><h2>Add your first assessment</h2><p>Choose a course, date and tested topics using the button above.</p></section>'}
                 </div>`
                 : '<section class="panel stack"><h2>Add a course first</h2><p>Assessments belong to a course.</p><div><a class="btn primary" href="#courses">Go to courses</a></div></section>'}
@@ -220,6 +258,15 @@ function openEditor(assessment) {
         <div class="field"><label for="assessment-date">Date</label>
             <input id="assessment-date" name="date" type="date" required value="${escapeHTML(assessment?.date || dateKey())}">
         </div>
+        <div class="stack" id="major-exam-preferences" ${isMajorExam(assessment) ? "" : "hidden"}>
+            <div class="field"><label for="prep-days">Start preparing (days before exam)</label>
+                <input id="prep-days" name="prepDays" type="number" min="3" max="60" step="1" value="${prepDaysFor(assessment || {})}" required ${isMajorExam(assessment) ? "" : "disabled"}>
+            </div>
+            <div class="field"><label for="prep-topics">Topics per preparation session (maximum)</label>
+                <select id="prep-topics" name="prepTopicsPerBlock" ${isMajorExam(assessment) ? "" : "disabled"}>${[1,2,3].map(n=>`<option value="${n}" ${topicsPerBlockFor(assessment || {})===n?"selected":""}>${n} topic${n===1?"":"s"}</option>`).join("")}</select>
+            </div>
+            <p>Bloom spreads mapped topics across available days and reserves H−2 practice and H−1 final review.</p>
+        </div>
         <fieldset class="scope-fieldset stack" id="assessment-scope"></fieldset>
     `;
     renderScope(workspace, assessment?.topicIds || []);
@@ -257,6 +304,12 @@ view.addEventListener("click", event => {
                     renderAssessments("Deadline updated.");
                 }
                 break;
+            case "complete-distributed":
+                if (confirm("Confirm you studied all listed topics. New topics will be marked learned.")) {
+                    recordExamPreparation(button.dataset.key);
+                    renderAssessments("Topic preparation recorded. Your plan has been recalculated.");
+                }
+                break;
             case "complete-prep":
                 if (assessment && confirm("Confirm that you completed the mapped preparation for today.")) {
                     recordPreparation(assessment.id, button.dataset.stage);
@@ -273,6 +326,10 @@ form.addEventListener("change", event => {
     if (event.target.name === "course" || event.target.name === "kind") {
         const selected = event.target.name === "kind" ? new FormData(form).getAll("topicIds") : [];
         renderScope(readWorkspace(), selected);
+        const isMajor = isMajorExam({kind:form.elements.kind.value});
+        document.getElementById("major-exam-preferences").hidden = !isMajor;
+        document.getElementById("prep-days").disabled = !isMajor;
+        document.getElementById("prep-topics").disabled = !isMajor;
     }
 });
 
@@ -294,7 +351,9 @@ form.addEventListener("submit", event => {
             name: data.get("name"),
             kind: data.get("kind"),
             date: data.get("date"),
-            topicIds: data.getAll("topicIds")
+            topicIds: data.getAll("topicIds"),
+            prepDays: Number(data.get("prepDays")),
+            prepTopicsPerBlock: Number(data.get("prepTopicsPerBlock"))
         });
         editor.close();
         renderAssessments("Assessment saved. Preparation plan recalculated.");

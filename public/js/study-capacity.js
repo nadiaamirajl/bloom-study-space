@@ -62,9 +62,10 @@ export function completedUsage(workspace, day) {
     const reviews = (workspace.history || []).filter(h => h.date === day);
     const prep = (workspace.prepHistory || []).filter(h => h.date === day);
     const extras = (workspace.extraSessions || []).filter(x => x.date === day && x.completed);
-    const prepCourses = new Set(prep.map(h => h.course));
+    const prepCourses = new Set(prep.filter(h => h.stage !== "distributed").map(h => h.course));
+    const distributed = prep.filter(h => h.stage === "distributed");
     return {
-        blocks: reviews.length + prepCourses.size + extras.length,
+        blocks: reviews.length + prepCourses.size + distributed.length + extras.length,
         minutes: reviews.reduce((sum, h) => sum + reviewHistoryMinutes(h), 0) +
             prep.reduce((sum, h) => sum + prepHistoryMinutes(h), 0) +
             extras.reduce((sum, x) => sum + extraMinutes(x), 0),

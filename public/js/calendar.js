@@ -1,6 +1,6 @@
 import {
     courseColor, readWorkspace, moveReview, resetReview, movePreparation, resetPreparation,
-    saveExtraSession, deleteExtraSession, recordExtraSession, recordReview, recordPreparation, setDayLimit, resetDayLimit, setDefaultLimits
+    saveExtraSession, deleteExtraSession, recordExtraSession, recordReview, recordPreparation, recordExamPreparation, setDayLimit, resetDayLimit, setDefaultLimits
 } from "./storage.js";
 import { dateKey, addDays, formatStudyDate, reviewOptions } from "./scheduler.js";
 import { weekStart, forecastRange, calendarDay, PREVIEW_DAYS, reviewMoveWarning } from "./calendar-planner.js";
@@ -37,6 +37,7 @@ function card(event, index, workspace) {
     const contents = `<span class="calendar-event-meta"><span>${escapeHTML(course?.code || "")}</span>
         <span>${escapeHTML(event.label)}${event.minutes ? ` · ${event.minutes} min` : ""}</span></span>
         <strong>${escapeHTML(event.title)}</strong>
+        ${event.topics?.length ? `<span class="calendar-event-note">${escapeHTML(event.topics.join(" · "))}</span>` : ""}
         ${statusLabel[event.status] ? `<span class="calendar-event-status">${statusLabel[event.status]}</span>` : ""}
         ${event.type === "prep" && !event.mapped && event.status !== "completed" ? '<span class="calendar-event-status">Map topics first</span>' : ""}
         ${event.moved ? `<span class="calendar-event-note">Original: ${shortDate(event.idealDate)}</span>` : ""}`;
@@ -103,7 +104,7 @@ export function renderCalendar(message = "") {
                     </div>
                 </section>`).join("")}
             </div>
-            <p class="calendar-footnote">Counts include completed and reserved blocks; minutes are planned estimates. Same-course exam preparation on one day shares a block and adds up its minutes. Future reviews are a preview of one pending review per topic. Bloom recalculates them after each completed review. Extra sessions do not change spaced repetition.</p>`;
+            <p class="calendar-footnote">Counts include completed and reserved blocks; minutes are estimates. H−2/H−1 preparation for the same course can share a block. Each distributed exam session uses one block. Future schedules are previews and update as you study.</p>`;
         if (message) view.querySelector(".calendar-feedback").focus({preventScroll:true});
     } catch (error) {
         view.innerHTML = `<section class="panel stack"><h2>Unable to show calendar</h2><p>${escapeHTML(error.message)}</p>
@@ -150,13 +151,15 @@ function openEvent(event, date = null) {
     if (event.type === "extra") return openExtra(workspace, event, date);
     if (!canMove(event)) return;
     const isReview = event.type === "review";
+    const isDistributed = event.stage === "distributed";
     const dateValue = date || (event.date < today ? today : event.date);
     begin("move", event, isReview ? "Review session" : "Exam preparation", "Save date", `
         <div class="calendar-dialog-summary"><strong>${escapeHTML(event.title)}</strong>
             <p>${escapeHTML(event.label)} · ${formatStudyDate(event.date)} · ${event.minutes} min</p>
-            <p>${isReview ? "Ideal spaced review" : "Original preparation date"}: ${formatStudyDate(event.idealDate)}</p></div>
+            <p>${isReview ? "Ideal spaced review" : isDistributed ? "Suggested preparation date" : "Original preparation date"}: ${formatStudyDate(event.idealDate)}</p>
+            ${isDistributed ? `<p>Topics: ${escapeHTML(event.topics.join(", "))}</p>` : ""}</div>
         ${dateField(dateValue)}
-        <p>${isReview ? "Moving changes only this pending review. The next interval starts when you actually complete and rate it." :
+        <p>${isDistributed ? "Move within the preparation period, before final review. Mark done after studying these topics. New topics will be marked learned; existing review intervals stay unchanged." : isReview ? "Moving changes only this pending review. The next interval starts when you actually complete and rate it." :
             "The exam date stays fixed. Study must be before exam review, and both must be before the exam."}</p>
         ${event.status === "conflict" ? '<p class="plan-warning">This session exceeds the available study blocks or minutes, or required preparation conflicts. Move it or increase the daily limit in the calendar.</p>' : ""}
         ${!isReview && !event.mapped ? '<a class="topic-goal" href="#assessments">Map tested topics in Assessments</a>' : ""}
@@ -320,8 +323,9 @@ form.addEventListener("click", event => {
         switch (button.dataset.editor) {
             case "rate": openRating(value); break;
             case "complete-prep":
-                if (confirm("Confirm that you completed the mapped exam preparation.")) {
-                    recordPreparation(value.assessment, value.stage);
+                if (confirm(value.stage==="distributed" ? "Confirm you studied all listed topics. New topics will be marked learned." : "Confirm that you completed the mapped exam preparation.")) {
+                    if (value.stage==="distributed") recordExamPreparation(value.id);
+                    else recordPreparation(value.assessment, value.stage);
                     done("Exam preparation completed.", dateKey());
                 }
                 break;
