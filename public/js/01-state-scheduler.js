@@ -110,7 +110,16 @@ function targetLine(t){if(topicReviewPaused(t)&&!examFocused(t))return '<span cl
 function targetBlock(t){if(topicReviewPaused(t)&&!examFocused(t))return `<div class="target-block no-goal"><div><b>Review paused</b><small>Mapped exam goals have passed. History is kept.</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Mapping</button></div>`;const goals=targetsFor(t),e=goals[0];if(!e)return `<div class="target-block no-goal"><div><span class="target-kicker">TARGET ASSESSMENT</span><b>No confirmed assessment link</b><small>${examFocused(t)?'Regular reviews are off. Map an assessment to see its exam preparation.':'Map which assessment tests this topic.'}</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Map topics</button></div>`;
 return `<div class="target-block"><div class="target-date"><b>${parse(e.date).getDate()}</b><span>${fmt(e.date,{month:'short'})}</span></div><div class="target-main"><span class="target-kicker">NEXT TARGET</span><b>${esc(e.name)} · ${esc(course(e.course).code)}</b><small>${countdown(e.date)} · ${targetStatus(t,e)}</small><small>H−2 study: ${fmt(addDays(e.date,-2))} · H−1 review: ${fmt(addDays(e.date,-1))}</small>${goals.length>1?`<small>Also assessed in ${goals.slice(1).map(x=>esc(x.name)+' · '+fmt(x.date)).join(', ')}</small>`:''}</div><button class="text-btn" data-goal="${esc(e.id)}">View goal →</button></div>`}
 
-const priority=(t,day)=>{const exam=nextExam(t,day),until=exam?dayDiff(exam.date,day):999;return Math.max(0,dayDiff(day,effectiveDue(t)))*8+Math.max(0,30-until)+(until<=2?100:0)+(4-t.mastery)*3;};
+// Score eligible reviews; do not alter their ideal SRS dates or intervals.
+const priority=(t,day)=>{
+ const ideal=effectiveDue(t);
+ if(!ideal)return 0;
+ const exam=nextExam(t,day),until=exam?dayDiff(exam.date,day):999;
+ const overdue=Math.max(0,dayDiff(day,ideal))*8;
+ const examUrgency=Math.max(0,30-until)+Math.max(0,15-until)*4+(until<=2?100:0);
+ const mastery=Number.isFinite(t.mastery)?Math.max(0,Math.min(3,t.mastery)):0;
+ return overdue+examUrgency+(4-mastery)*3;
+};
 const dueSort=(a,b)=>priority(b,today)-priority(a,today)||effectiveDue(a).localeCompare(effectiveDue(b))||a.id.localeCompare(b.id);
 const actualDue=()=>state.topics.filter(t=>t.learned&&t.due&&!topicReviewPaused(t)&&effectiveDue(t)<=today).sort(dueSort);
 const completed=d=>state.history.filter(h=>h.date===d);
