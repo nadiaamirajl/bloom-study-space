@@ -1,237 +1,171 @@
-import test from "node:test";
-import assert from "node:assert/strict";
-import { dayPlan, idealBeforeExam, reviewKey } from "../public/js/assessment-planner.js";
-import { forecastRange, calendarDay, moveReviewPlan, setDayLimitsPlan, resetDayLimitsPlan } from "../public/js/calendar-planner.js";
-import { dayLimits, completedUsage, defaultStudyLimits, formatBudgetMinutes } from "../public/js/study-capacity.js";
-import { readWorkspace, saveTopic, saveExtraSession, recordReview, recordPreparation,
-    setDefaultLimits, setDayLimit, resetDayLimit } from "../public/js/storage.js";
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync} from 'node:fs';
+import vm from 'node:vm';
 
-const today = "2027-01-01";
-const c = id => ({ id, code:id, name:id, colorKey:"green", strategy:"longterm" });
-const t = (id, course="A", minutes=25, due=today) => ({
-    id, course, title:id, minutes, due, learned:"2026-12-25",
-    interval:4, mastery:2, reviews:1, lastReview:"2026-12-28", lastRating:"good"
-});
-const a = (id, date, topicIds=["a"], course="A") => ({id, course, name:id, date, kind:"quiz", topicIds});
-const w = (extra={}) => ({
-    courses:[c("A"),c("B")], topics:[t("a"),t("b"),t("c")], assessments:[],
-    history:[], prepHistory:[], extraSessions:[], dayLimits:[], reviewMoves:[], prepMoves:[], ...extra
-});
-function mockStorage(workspace) {
-    let raw = JSON.stringify(workspace);
-    Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
-        getItem:()=>raw, setItem:(_key,value)=>{raw=value;}
-    }});
-    return ()=>JSON.parse(raw);
+const sources=readdirSync(new URL('../public/js/',import.meta.url))
+ .filter(name=>/^0[1-7]-/.test(name)).sort().map(name=>readFileSync(new URL('../public/js/'+name,import.meta.url),'utf8'));
+const TODAY='2026-12-27';
+const course={id:'md',code:'MD2',name:'Discrete Math',method:'math',color:'#D16A91',pale:'#f8e4ed',reviewRetention:'exam'};
+const topic=(id,minutes=25,due=TODAY)=>({id,course:'md',title:id,mode:'math',minutes,learned:'2026-12-26',due,interval:1,mastery:0,reviews:0});
+const extra=(id,minutes=25,date=TODAY)=>({id,title:id,course:'md',minutes,date,done:false});
+const fixture=()=>({courses:[course],topics:[topic('Relations'),topic('Functions'),topic('Recursion')],exams:[],history:[],prepHistory:[],extraSessions:[],deadlines:[],dayOverrides:{},dailyTopicLimit:2,dailyLimit:30,timeBudgetEnabled:false,prepStudyMinutes:45,prepReviewMinutes:30,goalPlannerVersion:1,setupMode:'personal',semesterName:'Semester 2',guideDismissed:true});
+function setup(workspace=fixture()){
+ const els=new Map();
+ const element=()=>({innerHTML:'',textContent:'',dataset:{},style:{},classList:{add(){},remove(){},contains(){return false},toggle(){}},addEventListener(){},querySelectorAll(){return []},querySelector(){return element()},setAttribute(){},removeAttribute(){},focus(){}});
+ const doc={documentElement:element(),querySelector(s){if(!els.has(s))els.set(s,element());return els.get(s)},querySelectorAll(){return []},addEventListener(){}};
+ const storage=new Map(),ctx=vm.createContext({document:doc,window:{addEventListener(){}},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)},setTimeout:()=>0,setInterval:()=>0,clearTimeout(){},console,Date,Math,confirm:()=>true});
+ for(const source of sources)vm.runInContext(source,ctx);
+ ctx.input=structuredClone(workspace);
+ const run=code=>vm.runInContext(code,ctx);
+ run(`today='${TODAY}';state=normalizeNew(input);selectedDate=today;calendarMonth=parse(today);planCache=null;render();`);
+ return {run,html:()=>els.get('#view').innerHTML,json:code=>JSON.parse(JSON.stringify(run(code))),els};
 }
 
-test("three topics of the same course are three separate blocks; default is two blocks without a time budget",()=>{
-    const ws=w();
-    const plan=dayPlan(ws,today);
-    assert.deepEqual(plan.limits,{blocks:2,minutes:null});
-    assert.deepEqual(plan.used,{blocks:2,minutes:50});
-    assert.deepEqual(plan.deferred.map(r=>r.topic.id),["c"]);
-    const next=forecastRange(ws,today,"2027-01-02",today);
-    assert.deepEqual(next.get("2027-01-02").reviews.map(r=>r.topic.id),["c"]);
+test('new workspace has optional budget off; old settings and overrides retain their constraints',()=>{
+ const w=fixture();delete w.timeBudgetEnabled;w.dayOverrides[TODAY]={slots:3,minutes:50};
+ const c=setup(w);
+ assert.equal(c.run('makeSeed().timeBudgetEnabled'),false);
+ assert.equal(c.run('blankWorkspace().state.timeBudgetEnabled'),false);
+ assert.equal(c.run('state.timeBudgetEnabled'),true);
+ assert.equal(c.run('dayLimits(today).minutes'),50);
+ assert.equal(c.run('state.dayOverrides[today].timeBudgetEnabled'),true);
+ assert.equal(c.run('dayLimits(addDays(today,1)).minutes'),30);
 });
-
-test("minutes can limit reviews even when a block remains; smaller eligible sessions can fit",()=>{
-    const ws=w({topics:[t("a","A",60),t("b","A",45),t("c","B",25)],studyLimits:{blocks:2,minutes:90}});
-    const plan=dayPlan(ws,today);
-    assert.deepEqual(plan.reviews.map(r=>r.topic.id),["a","c"]);
-    assert.deepEqual(plan.used,{blocks:2,minutes:85});
-    assert.deepEqual(plan.deferred.map(r=>r.topic.id),["b"]);
-    const capped=setDayLimitsPlan(ws,today,3,60,today);
-    assert.deepEqual(dayPlan(capped,today).used,{blocks:1,minutes:60});
-    assert.equal(dayPlan(capped,today).deferred.length,2);
+test('budget off allows two 25-minute reviews, not three; original intervals stay unchanged',()=>{
+ const c=setup();
+ const before=c.run('JSON.stringify(state.topics)');
+ assert.equal(c.run('dayLimits(today).minutes'),Infinity);
+ assert.equal(c.run('forDate(today).length'),2);
+ assert.equal(c.run('forDate(addDays(today,1)).length'),1);
+ assert.equal(c.run('JSON.stringify(state.topics)'),before);
+ assert.equal(c.run('JSON.parse(JSON.stringify(state)).dailyLimit'),30);
 });
-
-test("H-2 requires a 45-minute reservation and H-1 requires 30; deadlines do not consume budget",()=>{
-    const ws=w({assessments:[a("quiz","2027-01-03"),{...a("assignment",today),kind:"assignment"}]});
-    const first=dayPlan(ws,today);
-    assert.equal(first.prep[0].items[0].minutes,45);
-    assert.deepEqual(first.used,{blocks:2,minutes:70});
-    assert.equal(first.reviews.length,1);
-    const next=dayPlan(ws,"2027-01-02");
-    assert.equal(next.prep[0].items[0].minutes,30);
-    assert.equal(calendarDay(ws,first,today).events.filter(e=>e.type==="assessment").length,1);
+test('budget on limits two 25-minute reviews to one at a 30-minute budget',()=>{
+ const w=fixture();w.timeBudgetEnabled=true;
+ const c=setup(w);
+ assert.equal(c.run('forDate(today).length'),1);
+ assert.equal(c.run('forDate(addDays(today,1)).length'),1);
+ assert.equal(c.run('forDate(addDays(today,2)).length'),1);
 });
-
-test("required prep conflict is visible and blocks ordinary allocation even with unused minutes",()=>{
-    const ws=w({assessments:[a("quiz","2027-01-03")], studyLimits:{blocks:2,minutes:30}});
-    const plan=dayPlan(ws,today);
-    assert.equal(plan.prep[0].status,"conflict");
-    assert.deepEqual(plan.used,{blocks:0,minutes:0});
-    assert.deepEqual(plan.reviews,[]);
-    assert.equal(plan.deferred.length,3);
+test('per-date budget off/on is independent; deleting override restores default',()=>{
+ const c=setup();
+ c.run('state.dayOverrides[today]={slots:3,minutes:30,timeBudgetEnabled:true};planCache=null');
+ assert.equal(c.run('forDate(today).length'),1);
+ c.run('state.dayOverrides[today].timeBudgetEnabled=false;planCache=null');
+ assert.equal(c.run('forDate(today).length'),3);
+ c.run('delete state.dayOverrides[today];planCache=null');
+ assert.equal(c.run('forDate(today).length'),2); // default two blocks
 });
-
-test("same-course prep group sums minutes, and individually completing members never double-counts a block",()=>{
-    const ws=w({topics:[t("a","A",15),t("b","B",15)],
-        assessments:[a("quiz1","2027-01-02"),a("quiz2","2027-01-03")]});
-    mockStorage(ws);
-    assert.deepEqual(dayPlan(readWorkspace(),today).used,{blocks:2,minutes:90});
-    recordPreparation("quiz1","review",today);
-    const half=dayPlan(readWorkspace(),today);
-    assert.deepEqual(half.completed,{blocks:1,minutes:30});
-    assert.deepEqual(half.used,{blocks:2,minutes:90});
-    assert.equal(half.prep[0].pendingMinutes,45);
-    recordPreparation("quiz2","study",today);
-    const all=dayPlan(readWorkspace(),today);
-    assert.deepEqual(all.completed,{blocks:1,minutes:75});
-    assert.deepEqual(all.used,{blocks:2,minutes:90});
-    assert.equal(all.prep[0].status,"completed");
-    assert.equal(readWorkspace().prepHistory.length,2);
+test('required exam preparation ignores minutes only when budget is off',()=>{
+ const w=fixture();w.exams=[{id:'quiz',course:'md',name:'Quiz 1',date:'2026-12-29',scope:['Relations']}];
+ const c=setup(w);
+ assert.equal(c.run('prepPlanFor(today).booked.length'),1);
+ assert.equal(c.run('forDate(today).length'),1);
+ c.run('state.timeBudgetEnabled=true;planCache=null');
+ assert.equal(c.run('prepPlanFor(today).conflicts.length'),1);
+ assert.equal(c.run('forDate(today).length'),0);
+ assert.match(c.run('dailyFocusState({done:0,remaining:0,conflicts:1,learned:1}).status'),/Resolve conflict/);
 });
-
-test("completed history consumes snapshot minutes, not edited duration; completed work remains visible above a new default",()=>{
-    const ws=w({topics:[t("a","A",35),t("b","A",60)]});
-    mockStorage(ws);
-    const updated=recordReview("a","good",today);
-    assert.equal(updated.due,"2027-01-09");
-    saveTopic({id:"a",course:"A",title:"Rename",minutes:10});
-    const snapshot=readWorkspace().history[0];
-    assert.equal(snapshot.minutes,35);
-    assert.deepEqual(dayPlan(readWorkspace(),today).completed,{blocks:1,minutes:35});
-    setDefaultLimits(1,25);
-    const plan=dayPlan(readWorkspace(),today);
-    assert.equal(plan.overLimit,true);
-    assert.equal(plan.reviews.length,0);
-    assert.deepEqual(plan.used,{blocks:1,minutes:35});
-    assert.throws(()=>setDayLimit(today,1,30,today),/already exceed/);
-    assert.throws(()=>resetDayLimit(today,today),/already exceeds/);
+test('extra study uses blocks, minutes only when enabled, and does not print Infinity',()=>{
+ const w=fixture();w.topics=[];const c=setup(w);
+ assert.equal(c.run('checkExtraRoom(today,120).ok'),true);
+ assert.doesNotMatch(c.run('checkExtraRoom(today,120).text'),/Infinity/);
+ c.run('state.timeBudgetEnabled=true;planCache=null');
+ assert.equal(c.run('checkExtraRoom(today,120).ok'),false);
+ c.run('state.timeBudgetEnabled=false;state.extraSessions=[{id:"a",title:"a",course:"md",date:today,minutes:120,done:false},{id:"b",title:"b",course:"md",date:today,minutes:120,done:false}];planCache=null');
+ assert.equal(c.run('checkExtraRoom(today,5).ok'),false);
 });
-
-test("default and dated limits persist independently; reset falls back to defaults",()=>{
-    const ws=w();
-    mockStorage(ws);
-    setDefaultLimits(3,100);
-    setDayLimit(today,1,45,today);
-    assert.deepEqual(dayLimits(readWorkspace(),today),{blocks:1,minutes:45});
-    assert.deepEqual(dayLimits(readWorkspace(),"2027-01-02"),{blocks:3,minutes:100});
-    resetDayLimit(today,today);
-    assert.deepEqual(dayLimits(readWorkspace(),today),{blocks:3,minutes:100});
-    assert.throws(()=>setDefaultLimits(0,90),/1 and 10/);
-    assert.throws(()=>setDayLimit(today,2,601,today),/5 and 600/);
+test('manual moves enforce optional minutes and preserve original review dates',()=>{
+ const w=fixture();w.topics=[topic('Long topic',60,'2026-12-29')];
+ const c=setup(w);
+ assert.equal(c.run('checkCalendarMove(state.topics[0],today).ok'),true);
+ c.run('state.timeBudgetEnabled=true;planCache=null;');
+ assert.equal(c.run('checkCalendarMove(state.topics[0],today).ok'),false);
+ assert.equal(c.run('state.topics[0].due'),'2026-12-29');
 });
-
-test("legacy workspace migration keeps IDs, review dates, intervals and history; estimates missing minutes",()=>{
-    const original=w({topics:[{...t("a"),minutes:undefined}], history:[{topic:"a",date:"2026-12-30",rating:"good"}],
-        prepHistory:[{key:"old",course:"B",date:"2026-12-31",stage:"study"}],
-        extraSessions:[{id:"extra",course:"B",title:"Old session",date:"2026-12-31",completed:true}],
-        dayLimits:[{date:today,limit:4}]});
-    const raw=mockStorage(original);
-    const migrated=readWorkspace();
-    assert.equal(migrated.topics[0].id,"a");
-    assert.equal(migrated.topics[0].due,today);
-    assert.equal(migrated.topics[0].interval,4);
-    assert.equal(migrated.topics[0].minutes,25);
-    assert.equal(migrated.history[0].minutes,25);
-    assert.equal(migrated.prepHistory[0].minutes,45);
-    assert.equal(migrated.extraSessions[0].minutes,25);
-    assert.deepEqual(migrated.dayLimits,[{date:today,blocks:4,minutes:null}]);
-    assert.equal(raw().topics[0].minutes,undefined); // reading never overwrites the stored workspace
-    const usage=completedUsage(migrated,"2026-12-31");
-    assert.equal(usage.blocks,2);
-    assert.equal(usage.minutes,70);
+test('one planned block completes as 1/1 and 100%, not 1/2',()=>{
+ const w=fixture();w.topics=[topic('Relations')];
+ const c=setup(w);
+ assert.match(c.html(),/0<span> \/ 1<\/span>/);
+ c.run('rate("Relations","good")');
+ assert.match(c.html(),/1<span> \/ 1<\/span>/);
+ assert.match(c.html(),/width:100%/);
+ assert.match(c.html(),/All done/);
+ assert.match(c.html(),/Max 2 blocks\/day/);
+ assert.equal(c.run('state.dailyTopicLimit'),2);
+ assert.match(c.html(),/1\/1 done/);
 });
-
-test("manual reallocation respects both budgets and a new extra cannot displace a manual reservation",()=>{
-    const ws=w({topics:[t("a","A",60),t("b","B",45)],studyLimits:{blocks:2,minutes:90}});
-    const moved=moveReviewPlan(ws,reviewKey(ws.topics[0]),today,today);
-    assert.throws(()=>moveReviewPlan(moved,reviewKey(ws.topics[1]),today,today),/day is full/);
-    mockStorage(moved);
-    assert.throws(()=>saveExtraSession({course:"A",title:"Too long",date:today,minutes:35},today),/day is full/);
-    const extra=saveExtraSession({course:"A",title:"Fits",date:today,minutes:30},today);
-    const plan=dayPlan(readWorkspace(),today);
-    assert.equal(extra.minutes,30);
-    assert.deepEqual(plan.used,{blocks:2,minutes:90});
-    assert.equal(plan.reviews[0].topic.id,"a");
-    assert.equal(plan.extras[0].status,"reserved");
+test('two planned blocks with one done stay 1/2, then 2/2 including extra study',()=>{
+ const w=fixture();w.topics=[topic('Relations')];w.extraSessions=[extra('Practice')];
+ const c=setup(w);c.run('rate("Relations","good")');
+ assert.match(c.html(),/1<span> \/ 2<\/span>/);
+ assert.match(c.html(),/width:50%/);
+ c.run('completeExtra("Practice")');
+ assert.match(c.html(),/2<span> \/ 2<\/span>/);
+ assert.match(c.html(),/2\/2 done/);
+ assert.equal(c.run('usedSlots(today)'),2);
 });
-
-test("a deferred H-3 exam target stays eligible until the exam; recent Good or Easy keeps the ordinary due date",()=>{
-    const ws=w({topics:[t("a","A",25,"2027-01-20")],assessments:[a("quiz","2027-01-04")]});
-    assert.equal(idealBeforeExam(ws,ws.topics[0],today),today);
-    assert.equal(idealBeforeExam(ws,ws.topics[0],"2027-01-02"),today);
-    const limited=setDayLimitsPlan(ws,today,1,20,today);
-    const forecast=forecastRange(limited,today,"2027-01-03",today);
-    assert.equal(forecast.get(today).reviews.length,0);
-    assert.equal(forecast.get("2027-01-02").reviews[0].topic.id,"a");
-    assert.equal(ws.topics[0].due,"2027-01-20");
-    const recent={...ws.topics[0],lastReview:today,lastRating:"easy"};
-    assert.equal(idealBeforeExam(ws,recent,"2027-01-02"),"2027-01-20");
+test('rest day shows no fake progress or garden 0/0, and keeps history',()=>{
+ const w=fixture();w.topics=[topic('Relations',25,'2026-12-29')];w.history=[{topic:'Relations',date:'2026-12-26',rating:'good',minutes:25}];
+ const c=setup(w);assert.match(c.html(),/Rest day/);
+ assert.match(c.html(),/No study blocks scheduled today\./);
+ assert.match(c.html(),/Take a little break\./);
+ assert.match(c.html(),/Check What’s ahead for your next study sessions\./);
+ assert.doesNotMatch(c.html(),/Daily study limit: \d+ blocks \(maximum\)/);
+ assert.doesNotMatch(c.html(),/class="focus-meter"|0\/0 done/);
+ assert.match(c.html(),/No study planned/);
+ assert.equal(c.run('state.history.length'),1);
+ assert.equal(c.run('gardenEntries().length'),1);
 });
-
-test("past calendars show only completed capacity, not unfinished prep or reviews as booked",()=>{
-    const ws=w({assessments:[a("quiz","2027-01-01")], history:[{topic:"b",course:"A",date:"2026-12-30",minutes:40}]});
-    const historical=forecastRange(ws,"2026-12-30","2026-12-30",today).get("2026-12-30");
-    assert.equal(historical.prep[0].status,"missed");
-    assert.deepEqual(historical.used,{blocks:1,minutes:40});
-    assert.equal(historical.reviews.length,0);
+test('first learning empty state has one action and changes to rest day after recording learning',()=>{
+ const w=fixture();w.topics=[{...topic('Relations'),learned:null,due:null}];
+ const c=setup(w);
+ const focusPanel=()=>c.html().match(/<section class="panel today-panel">[\s\S]*?<\/section>/)[0];
+ assert.match(focusPanel(),/Start learning/);
+ assert.match(focusPanel(),/No topics recorded as learned yet\./);
+ assert.equal((focusPanel().match(/data-first-learn/g)||[]).length,1);
+ assert.match(focusPanel(),/data-day-limit=/);
+ assert.match(focusPanel(),/data-add-extra=/);
+ assert.doesNotMatch(focusPanel(),/Daily study limit:|class="focus-meter"/);
+ c.run('firstLearn();$("#logTopic").value="Relations";$("#logDate").value=today;$("#logForm").onsubmit({preventDefault(){}})');
+ assert.equal(c.run('state.topics[0].learned'),TODAY);
+ assert.equal(c.run('state.topics[0].due'),'2026-12-28');
+ assert.match(focusPanel(),/Rest day/);
+ assert.match(focusPanel(),/Take a little break\./);
+ assert.doesNotMatch(focusPanel(),/Start learning|Daily study limit:|class="focus-meter"/);
 });
-
-test("legacy history prevents scheduling a second review for a topic already reviewed today",()=>{
-    const ws=w({topics:[t("a")],history:[{topic:"a",course:"A",date:today,minutes:25}]});
-    const plan=dayPlan(ws,today);
-    assert.deepEqual(plan.reviews,[]);
-    assert.deepEqual(plan.used,{blocks:1,minutes:25});
+test('no false rest day if deadline, missed prep, exam, conflict or unlearned workspace',()=>{
+ const w=fixture();w.topics=[topic('Relations',25,'2026-12-29')];
+ for(const change of [
+  s=>s.deadlines=[{id:'d',title:'Lab',course:'md',date:TODAY,kind:'assignment',done:false}],
+  s=>s.exams=[{id:'exam',course:'md',name:'Exam',date:TODAY,scope:['Relations']}],
+  s=>s.extraSessions=[extra('Missed',25,'2026-12-26')],
+  s=>{s.timeBudgetEnabled=true;s.extraSessions=[extra('Conflict',60)];},
+  s=>s.topics=[{...topic('Relations'),learned:null,due:null}]
+ ]){
+  const candidate=structuredClone(w);change(candidate);
+  assert.doesNotMatch(setup(candidate).html(),/class="today-chip">Rest day/);
+ }
 });
-
-test("optional minutes allow long reviews but still enforce block limits and display an estimate",()=>{
-    const ws=w({topics:[t("a","A",60),t("b","A",45),t("c","B",25)]});
-    const flexible=dayPlan(ws,today);
-    assert.deepEqual(flexible.used,{blocks:2,minutes:105});
-    assert.equal(flexible.deferred.length,1);
-    assert.equal(flexible.overLimit,false);
-    assert.equal(formatBudgetMinutes(flexible.used,flexible.limits),"105 min planned");
-    const capped=dayPlan(setDayLimitsPlan(ws,today,2,90,today),today);
-    assert.deepEqual(capped.used,{blocks:2,minutes:85});
-    assert.equal(formatBudgetMinutes(capped.used,capped.limits),"85/90 min");
+test('a completed block remains recorded when limits change; conflicts stay visible',()=>{
+ const w=fixture();w.topics=[topic('Relations')];
+ const c=setup(w);c.run('rate("Relations","good");state.dailyLimit=10;state.timeBudgetEnabled=true;render()');
+ assert.equal(c.run('usedSlots(today)'),1);
+ assert.equal(c.run('usedMinutes(today)'),25);
+ assert.match(c.html(),/1<span> \/ 1<\/span>/);
+ assert.match(c.html(),/25\/10 min/);
+ c.run('state.extraSessions=[{id:"must-move",title:"Extra",date:today,minutes:30,done:false}];render()');
+ assert.match(c.html(),/Resolve conflict/);
+ assert.match(c.html(),/Plan needs attention/);
+ assert.doesNotMatch(c.html(),/class="today-chip">All done/);
 });
-
-test("existing numeric budgets stay enabled; explicit null overrides and default resets persist",()=>{
-    mockStorage(w({studyLimits:{blocks:2,minutes:90},dayLimits:[{date:today,blocks:3,minutes:60}]}));
-    assert.deepEqual(defaultStudyLimits(readWorkspace()),{blocks:2,minutes:90});
-    assert.deepEqual(dayLimits(readWorkspace(),today),{blocks:3,minutes:60});
-    setDayLimit(today,3,null,today);
-    assert.deepEqual(dayLimits(readWorkspace(),today),{blocks:3,minutes:null});
-    assert.equal(dayLimits(readWorkspace(),"2027-01-02").minutes,90);
-    resetDayLimit(today,today);
-    assert.equal(dayLimits(readWorkspace(),today).minutes,90);
-    setDefaultLimits(2,null);
-    assert.equal(dayLimits(readWorkspace(),today).minutes,null);
-    setDayLimit(today,3,60,today);
-    assert.equal(dayLimits(readWorkspace(),today).minutes,60);
-    assert.equal(dayLimits(readWorkspace(),"2027-01-02").minutes,null);
-    resetDayLimit(today,today);
-    assert.equal(dayLimits(readWorkspace(),today).minutes,null);
-    assert.throws(()=>setDefaultLimits(2,0),/5 and 600/);
-});
-
-test("completed minutes do not prevent flexible daily limits or resetting to flexible defaults",()=>{
-    mockStorage(w({topics:[t("a","A",120),t("b","B",60)]}));
-    recordReview("a","good",today);
-    setDayLimit(today,2,null,today);
-    assert.deepEqual(dayPlan(readWorkspace(),today).used,{blocks:2,minutes:180});
-    assert.throws(()=>setDayLimit(today,2,90,today),/already exceed/);
-    resetDayLimit(today,today);
-    assert.equal(dayPlan(readWorkspace(),today).overLimit,false);
-    assert.equal(readWorkspace().history[0].minutes,120);
-});
-
-test("flexible budgets still reserve exam preparation and protect manual reservations and extra sessions",()=>{
-    const ws=w({topics:[t("a","A",100),t("b","B",60)],
-        assessments:[a("quiz","2027-01-03")]});
-    const plan=dayPlan(ws,today);
-    assert.equal(plan.prep[0].status,"reserved");
-    assert.deepEqual(plan.used,{blocks:2,minutes:145});
-    const manual=moveReviewPlan(ws,reviewKey(ws.topics[0]),today,today);
-    mockStorage(manual);
-    assert.throws(()=>saveExtraSession({course:"B",title:"No third block",date:today,minutes:5},today),/day is full/);
-    assert.equal(dayPlan(readWorkspace(),today).reviews[0].topic.id,"a");
-    mockStorage(w({topics:[]}));
-    saveExtraSession({course:"A",title:"Long study",date:today,minutes:100},today);
-    assert.deepEqual(dayPlan(readWorkspace(),today).used,{blocks:1,minutes:100});
-    assert.equal(dayPlan(readWorkspace(),today).overLimit,false);
+test('budget setting and daily override forms persist on/off and preserve finite stored minutes',()=>{
+ const c=setup();c.run('setPage("settings")');
+ assert.match(c.html(),/id="defaultBudget"/);assert.match(c.html(),/id="defaultMinuteField" hidden/);
+ c.run('$("#defaultBudget").checked=true;$("#defaultBudget").onchange();$("#defaultMinutes").value="45";$("#dailyTopics").value="3";$("#prepStudy").value="45";$("#prepReview").value="30";$("#settingsForm").onsubmit({preventDefault(){}})');
+ assert.equal(c.run('state.timeBudgetEnabled'),true);assert.equal(c.run('state.dailyLimit'),45);
+ c.run('dayLimitModal(today);$("#dayBudget").checked=false;$("#dayBudget").onchange();$("#daySlots").value="2";$("#dayLimitForm").onsubmit({preventDefault(){}})');
+ assert.equal(c.run('dayLimits(today).minutes'),Infinity);assert.equal(c.run('state.dayOverrides[today].minutes'),45);
+ assert.equal(c.run('dayLimits(addDays(today,1)).minutes'),45);
 });

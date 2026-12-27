@@ -1,0 +1,181 @@
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import {
+  randomToken,tokenHash,SESSION_SECONDS,ATTEMPT_SECONDS,SESSION_COOKIE,ATTEMPT_COOKIE,
+  readCookie,cookieOptions,isSameOrigin,googleAuthorizationUrl,googleIdentity,
+  validRevision,validateWorkspace
+} from './security.mjs';
+
+const publicDir = fileURLToPath(new URL('../public/', import.meta.url));
+const attemptPath = '/api/auth/google';
+const publicUser = row => ({id:row.id,email:row.email,displayName:row.display_name});
+const err = (res, status, code, message) => res.status(status).json({code,message});
+const expiry = seconds => new Date(Date.now() + seconds * 1000);
+
+export function createApp({config,repo,googleClient,app=express()}) {
+  app.disable('x-powered-by');
+  app.use((req,res,next) => {
+    res.set({
+      'X-Content-Type-Options':'nosniff',
+      'Referrer-Policy':'no-referrer',
+      'X-Frame-Options':'DENY',
+      'Cache-Control':'no-store'
+    });
+    next();
+  });
+  app.use('/api', express.json({limit:'2mb',strict:true}));
+
+  const googleConfigured = Boolean(config.googleClientId && config.googleClientSecret && googleClient);
+  const allowedAccount = email => !config.allowedGoogleEmails?.length ||
+    config.allowedGoogleEmails.includes(String(email).trim().toLowerCase());
+  async function dbReady() {
+    if (!repo) return false;
+    try { return await repo.ready(); } catch { return false; }
+  }
+  // The cookie alone determines ownership. The expected account header is a
+  // safety check against stale tabs, never a way to select a user's workspace.
+  const accountChanged = res => err(res,409,'ACCOUNT_CHANGED',
+    'Account changed in another tab. Local data is kept. Export a backup if needed, then reload this tab.');
+  function checkExpectedAccount(req,res,next) {
+    const expected=req.get('X-Bloom-Account');
+    if (!expected && req.method==='PUT') {
+      return err(res,400,'ACCOUNT_REQUIRED','Reload Bloom before saving your workspace.');
+    }
+    if (expected && expected!==req.bloomUser.id) return accountChanged(res);
+    next();
+  }
+  async function requireUser(req,res,next) {
+    const raw = readCookie(req,SESSION_COOKIE);
+    if (!raw) return err(res,401,'LOGIN_REQUIRED','Sign in to access your workspace.');
+    if (!repo) return err(res,503,'DATABASE_OFFLINE','PostgreSQL is not configured.');
+    try {
+      const user = await repo.sessionUser(tokenHash(raw));
+      if (!user) return err(res,401,'SESSION_EXPIRED','Sign in again to continue syncing.');
+      if (!allowedAccount(user.email)) return err(res,403,'ACCESS_RESTRICTED','This account is not approved for the hosted preview.');
+      req.bloomUser=user;
+      next();
+    } catch {return err(res,503,'DATABASE_OFFLINE','Database temporarily unavailable. Local changes are kept.');}
+  }
+  function sameOrigin(req,res,next) {
+    if (!isSameOrigin(req,config.origin)) return err(res,403,'ORIGIN_MISMATCH','Open Bloom using its configured URL.');
+    next();
+  }
+
+  app.get('/api/health',(_req,res) => res.json({status:'ok'}));
+
+  app.get('/api/config',async (_req,res) => {
+    const databaseReady = await dbReady();
+    res.json({googleConfigured,databaseReady,configured:googleConfigured&&databaseReady,
+      loginUrl:config.origin+'/api/auth/google'});
+  });
+
+  app.get('/api/auth/session',async (req,res) => {
+    const token=readCookie(req,SESSION_COOKIE);
+    if (!token) return res.json({user:null});
+    if (!repo) return err(res,503,'DATABASE_OFFLINE','Database not configured.');
+    try {
+      const user=await repo.sessionUser(tokenHash(token));
+      if (!user || !allowedAccount(user.email)) {
+        res.clearCookie(SESSION_COOKIE,cookieOptions(config));
+        return res.json({user:null});
+      }
+      res.json({user:publicUser(user)});
+    } catch {err(res,503,'DATABASE_OFFLINE','Cannot check your account right now.');}
+  });
+
+  const loginResult=(res,state)=>res.redirect(303,config.origin+'/?auth='+state);
+  app.get('/api/auth/google',async (req,res) => {
+    if (!googleConfigured || !(await dbReady())) return loginResult(res,'unavailable');
+    // Use the exact canonical origin so the callback reads the same host's cookie.
+    if (req.get('host') !== new URL(config.origin).host) return res.redirect(303,config.origin+'/api/auth/google');
+    try {
+      const browser=randomToken(), state=randomToken(), verifier=randomToken(), nonce=randomToken();
+      await repo.cleanup();
+      await repo.createAttempt({
+        stateHash:tokenHash(state),browserHash:tokenHash(browser),verifier,nonce,
+        expiresAt:expiry(ATTEMPT_SECONDS)
+      });
+      res.cookie(ATTEMPT_COOKIE,browser,{...cookieOptions(config,attemptPath),maxAge:ATTEMPT_SECONDS*1000});
+      return res.redirect(302,googleAuthorizationUrl(config,{state,verifier,nonce}));
+    } catch {return loginResult(res,'unavailable');}
+  });
+
+  app.get('/api/auth/google/callback',async (req,res) => {
+    const browser=readCookie(req,ATTEMPT_COOKIE);
+    res.clearCookie(ATTEMPT_COOKIE,cookieOptions(config,attemptPath));
+    const state=req.query.state;
+    if (!repo || !googleConfigured || !browser ||
+        typeof state !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(state)) {
+      return loginResult(res,'invalid');
+    }
+    try {
+      // Consume once, before exchanging the code. A replay or another browser is rejected.
+      const attempt=await repo.consumeAttempt(tokenHash(state),tokenHash(browser));
+      if (!attempt) return loginResult(res,'invalid');
+      if (req.query.error) return loginResult(res,'cancelled');
+      if (typeof req.query.code !== 'string' || !req.query.code || req.query.code.length>4000) return loginResult(res,'invalid');
+      const {tokens}=await googleClient.getToken({code:req.query.code,codeVerifier:attempt.code_verifier,redirect_uri:config.callback});
+      if (!tokens.id_token) return loginResult(res,'invalid');
+      const ticket=await googleClient.verifyIdToken({idToken:tokens.id_token,audience:config.googleClientId});
+      const identity=googleIdentity(ticket.getPayload(),attempt.nonce);
+      if (!allowedAccount(identity.email)) return loginResult(res,'restricted');
+      const user=await repo.upsertUser(identity);
+      // Rotate the session. Google access/refresh tokens are never sent to the browser or stored.
+      const old=readCookie(req,SESSION_COOKIE);
+      if (old) await repo.deleteSession(tokenHash(old));
+      const raw=randomToken();
+      await repo.createSession(tokenHash(raw),user.id,expiry(SESSION_SECONDS));
+      res.cookie(SESSION_COOKIE,raw,{...cookieOptions(config),maxAge:SESSION_SECONDS*1000});
+      return loginResult(res,'success');
+    } catch {
+      // Do not log OAuth codes, ID tokens, connection strings, or client secrets.
+      console.warn('Bloom Google login could not complete.');
+      return loginResult(res,'failed');
+    }
+  });
+
+  app.post('/api/auth/logout',sameOrigin,async (req,res) => {
+    const token=readCookie(req,SESSION_COOKIE);
+    try {
+      if (token) {
+        if (!repo) return err(res,503,'DATABASE_OFFLINE','Could not sign out. Try again.');
+        const expected=req.get('X-Bloom-Account');
+        if (expected) {
+          const current=await repo.sessionUser(tokenHash(token));
+          if (current && current.id!==expected) return accountChanged(res);
+        }
+        await repo.deleteSession(tokenHash(token));
+      }
+      res.clearCookie(SESSION_COOKIE,cookieOptions(config));
+      res.json({ok:true});
+    } catch {err(res,503,'DATABASE_OFFLINE','Could not sign out. Try again.');}
+  });
+
+  app.get('/api/workspace',requireUser,checkExpectedAccount,async (req,res) => {
+    try {res.json(await repo.readWorkspace(req.bloomUser.id));}
+    catch {err(res,503,'DATABASE_OFFLINE','Cloud workspace unavailable. Local changes are kept.');}
+  });
+  app.put('/api/workspace',sameOrigin,requireUser,checkExpectedAccount,async (req,res) => {
+    const {revision,workspace}=req.body||{};
+    if (!validRevision(revision)||!validateWorkspace(workspace)) {
+      return err(res,400,'INVALID_WORKSPACE','Invalid or oversized workspace. Export a local backup.');
+    }
+    try {
+      const result=await repo.writeWorkspace(req.bloomUser.id,revision,workspace);
+      if (!result) return err(res,409,'REVISION_CONFLICT','Another device saved a newer workspace. Local changes are preserved.');
+      res.json(result);
+    } catch {err(res,503,'DATABASE_OFFLINE','Could not save to PostgreSQL. Local changes are kept.');}
+  });
+
+  app.use('/api',(_req,res)=>err(res,404,'NOT_FOUND','API endpoint not found.'));
+  // Static files are restricted to public/. The .env file, schema and source backend are never served.
+  app.use(express.static(publicDir,{dotfiles:'deny',index:'index.html',maxAge:0}));
+  app.use((_req,res)=>res.status(404).type('text/plain').send('Not found'));
+  app.use((error,_req,res,_next)=>{
+    if (error.type==='entity.too.large') return err(res,413,'TOO_LARGE','Workspace is too large. Export a backup.');
+    if (error instanceof SyntaxError && error.status===400) return err(res,400,'INVALID_JSON','Invalid request.');
+    console.error('Bloom request failed.');
+    err(res,500,'SERVER_ERROR','Something went wrong on the server.');
+  });
+  return app;
+}

@@ -5,12 +5,23 @@ import {createReadStream} from 'node:fs';
 import {stat} from 'node:fs/promises';
 
 const root=fileURLToPath(new URL('../public/',import.meta.url));
-const port=Number(process.env.PORT)||5173;
+const port=process.env.PORT===undefined ? 5173 : Number(process.env.PORT);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.png':'image/png','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.woff2':'font/woff2'};
-http.createServer(async(req,res)=>{
+const server=http.createServer(async(req,res)=>{
   if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);res.end();return;}
   try {
-    const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname).replace(/^\/+/, '')||'index.html';
+    const pathname=new URL(req.url,'http://localhost').pathname;
+    // The standalone guest build has no backend, but the UI still checks account status.
+    // Return the same JSON shape as an unconfigured Express instance.
+    const guestStatus=pathname==='/api/config'
+      ? {configured:false,databaseReady:false,googleConfigured:false,loginUrl:''}
+      : pathname==='/api/auth/session' ? {user:null} : null;
+    if(guestStatus){
+      res.writeHead(200,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      res.end(req.method==='HEAD'?undefined:JSON.stringify(guestStatus));
+      return;
+    }
+    const rel=decodeURIComponent(pathname).replace(/^\/+/, '')||'index.html';
     const file=path.resolve(root,rel);
     if(!file.startsWith(path.resolve(root)+path.sep)){res.writeHead(403);res.end('Forbidden');return;}
     const info=await stat(file);
@@ -18,4 +29,5 @@ http.createServer(async(req,res)=>{
     res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Content-Length':info.size,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
     if(req.method==='HEAD')res.end();else createReadStream(file).pipe(res);
   } catch {res.writeHead(404,{'Content-Type':'text/plain'});res.end('Not found');}
-}).listen(port,'127.0.0.1',()=>console.log('Bloom is running at http://localhost:'+port));
+});
+server.listen(port,'127.0.0.1',()=>console.log('Bloom is running at http://localhost:'+server.address().port));

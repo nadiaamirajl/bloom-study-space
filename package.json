@@ -1,10 +1,27 @@
 {
-  "name": "bloom-study-space",
-  "version": "0.1.0",
+  "name": "bloom-study-planner",
+  "version": "2.0.0",
   "private": true,
-  "description": "A personalized study space for students",
   "type": "module",
+  "description": "Local-first study planner with Express, PostgreSQL and Google OAuth",
   "scripts": {
-    "start": "node scripts/dev-server.mjs"
+    "start": "node server/index.mjs",
+    "dev": "node --watch server/index.mjs",
+    "guest": "node scripts/dev-server.mjs",
+    "db:init": "node server/init-db.mjs",
+    "test": "node tests/smoke.cjs && node --test tests/backend.test.mjs tests/review-priority.test.mjs tests/study-capacity.test.mjs tests/exam-preparation.test.mjs tests/responsive-ui.test.mjs",
+    "test:db": "node --test tests/database.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.1.0",
+    "google-auth-library": "^10.3.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4"
   }
 }
