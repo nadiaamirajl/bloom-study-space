@@ -1,6 +1,60 @@
 // Bloom | 05-study-actions.js
-function openModal(title,body){$('#modal').innerHTML=`<div class="modal-head"><h2 id="modalTitle">${title}</h2><button class="close" data-close aria-label="Close">×</button></div>${body}`;$('#modalWrap').classList.add('open');applyLotusPalettes();setTimeout(()=>$('#modal input, #modal select, #modal button')?.focus(),10)}
-function closeModal(){$('#modalWrap').classList.remove('open')}
+let modalReturnFocus = null;
+
+function modalIsOpen() {
+ return $('#modalWrap').classList.contains('open');
+}
+
+function setModalBackground(inactive) {
+ // The modal is outside these containers, so their controls cannot receive focus while it is open.
+ for (const selector of ['#workspaceApp', '#welcomeGate', '#mobileNav']) {
+  $(selector).inert = inactive;
+ }
+ document.documentElement.classList.toggle('modal-open', inactive);
+}
+
+function openModal(title, body) {
+ const modal = $('#modal');
+ if (!modalIsOpen()) modalReturnFocus = document.activeElement;
+ modal.innerHTML = `<div class="modal-head"><h2 id="modalTitle">${title}</h2><button type="button" class="close" data-close aria-label="Close">×</button></div>${body}`;
+ $('#modalWrap').classList.add('open');
+ setModalBackground(true);
+ modal.scrollTop = 0;
+ applyLotusPalettes();
+ // Focus a button rather than an input so a phone's keyboard doesn't open before the user is ready.
+ (modal.querySelector('.modal-head .close') || modal).focus({preventScroll: true});
+}
+
+function closeModal() {
+ if (!modalIsOpen()) return;
+ $('#modalWrap').classList.remove('open');
+ setModalBackground(false);
+ const trigger = modalReturnFocus;
+ modalReturnFocus = null;
+ if (trigger?.isConnected) trigger.focus({preventScroll: true});
+}
+
+function handleModalKey(event) {
+ if (!modalIsOpen()) return;
+ if (event.key === 'Escape') {
+  event.preventDefault();
+  closeModal();
+  return;
+ }
+ if (event.key !== 'Tab') return;
+ const modal = $('#modal');
+ const focusable = [...modal.querySelectorAll('button, input:not([type="hidden"]), select, textarea, a[href], summary, [tabindex]')]
+  .filter(el => el.tabIndex >= 0 && !el.matches(':disabled') && el.getClientRects().length);
+ const first = focusable[0], last = focusable[focusable.length - 1];
+ if (!first) {
+  event.preventDefault();
+  modal.focus();
+ } else if (!focusable.includes(document.activeElement) ||
+   (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+  event.preventDefault();
+  (event.shiftKey ? last : first).focus();
+ }
+}
 const courseOptions=c=>state.courses.map(x=>`<option value="${esc(x.id)}" ${x.id===c?'selected':''}>${esc(x.code)}</option>`).join('');
 const modeOptions=m=>Object.entries(modes).map(([k,v])=>`<option value="${k}" ${k===m?'selected':''}>${v}</option>`).join('');
 function checkExtraRoom(date,minutes,id=null,allowReplan=false){

@@ -175,7 +175,7 @@ document.addEventListener('drop',e=>{
  calDragging=false;calHoverDay=null;cell.classList.remove('drop-hover','drop-denied');if(!moveCalendarTopic(t.id,cell.dataset.calDrop))refreshCalendarMove();
 });
 document.addEventListener('dragend',()=>{if(calDragging)cancelCalendarMove();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&page==='calendar'&&calendarMoveTopic())cancelCalendarMove();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!modalIsOpen()&&page==='calendar'&&calendarMoveTopic())cancelCalendarMove();});
 function calendarEventHTML(e){
  if(e.type==='deadline'){const x=e.deadline,c=course(x.course);return `<button type="button" class="cal-event cal-deadline ${x.done?'deadline-done':''}" data-edit-deadline="${esc(x.id)}" style="color:${c.color};background:${c.pale}" title="${esc(c.code+' · '+x.title+' · '+deadlineDue(x))}">${uiIcon(x.done?'check':'clock',11)}<span class="event-title">${x.done?'Done · ':'Due · '}${esc(x.title)}</span></button>`;}
  if(e.type.startsWith('extra')){const c=extraCourse(e),status=e.type==='extra-done'?'Done':e.type==='extra-missed'?'Missed':e.type==='extra-conflict'?'Conflict':'Extra';return `<button type="button" class="cal-event cal-extra ${e.type==='extra-conflict'||e.type==='extra-missed'?'extra-alert':''}" data-edit-extra="${esc(e.id)}" title="${esc(c.code)} · ${esc(e.title)} · ${status}"><span class="event-title">${uiIcon(e.type==='extra-done'?'check':'plus',11)} ${status} · ${esc(e.title)}</span></button>`;}

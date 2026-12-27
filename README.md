@@ -211,6 +211,13 @@ responsive layouts, and pixel art illustrations.
 The interface is designed to support a calm and
 approachable learning experience.
 
+The interface adapts to desktop, tablet, and mobile
+screen sizes while preserving Bloom's visual identity.
+
+Responsive layouts, accessible dialogs, keyboard
+navigation, and touch-friendly controls support a
+consistent experience across devices.
+
 ## Testing
 
 Run the automated test suite:
@@ -263,7 +270,7 @@ The test suite covers:
 - [x] Distributed midterm and final exam preparation
 - [x] Early preparation scheduling and flexible buffer days
 - [x] Personalized study strategy refinement
-- [ ] Responsive UI/UX validation
+- [x] Responsive UI/UX validation
 
 ### Backend & Deployment
 
