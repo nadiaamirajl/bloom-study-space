@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {spawn} from 'node:child_process';
+import {spawn,spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {once} from 'node:events';
 import {PGlite} from '@electric-sql/pglite';
@@ -17,6 +17,39 @@ const workspace = name => ({
     exams:[{id:'exam',course:'math',name:'Midterm'}],history:[],
     gradeItems:[{id:'g1',score:90}],gardenPlants:{math:'lotus'}},
   archive:[{semesterName:'Previous semester',courses:[],topics:[],exams:[],history:[]}]
+});
+function readConfig(env) {
+  const url=new URL('../server/config.mjs',import.meta.url).href;
+  return spawnSync(process.execPath,['--input-type=module','-e',
+    `import {config} from ${JSON.stringify(url)}; console.log(JSON.stringify(config));`],
+    {encoding:'utf8',env:{DOTENV_CONFIG_PATH:fileURLToPath(new URL('./nonexistent-config.env',import.meta.url)),DOTENV_CONFIG_QUIET:'true',...env}});
+}
+test('local and Render deployments use their own canonical origins and ports',()=>{
+  const local=readConfig({});
+  assert.equal(local.status,0,local.stderr);
+  const localConfig=JSON.parse(local.stdout);
+  assert.equal(localConfig.host,'127.0.0.1');
+  assert.equal(localConfig.origin,'http://localhost:5173');
+  assert.equal(localConfig.secureCookie,false);
+  assert.deepEqual(localConfig.allowedGoogleEmails,[]);
+  const render=readConfig({NODE_ENV:'production',RENDER:'true',PORT:'10000',
+    RENDER_EXTERNAL_URL:'https://example.onrender.com',BLOOM_ALLOWED_GOOGLE_EMAILS:' Alice@example.com, bob@example.com '});
+  assert.equal(render.status,0,render.stderr);
+  const cfg=JSON.parse(render.stdout);
+  assert.equal(cfg.host,'0.0.0.0');
+  assert.equal(cfg.port,10000);
+  assert.equal(cfg.origin,'https://example.onrender.com');
+  assert.equal(cfg.callback,'https://example.onrender.com/api/auth/google/callback');
+  assert.equal(cfg.secureCookie,true);
+  assert.deepEqual(cfg.allowedGoogleEmails,['alice@example.com','bob@example.com']);
+});
+test('production rejects a non-HTTPS origin and accepts an explicit HTTPS override',()=>{
+  const invalid=readConfig({NODE_ENV:'production',APP_ORIGIN:'http://localhost:5173'});
+  assert.notEqual(invalid.status,0);
+  const custom=readConfig({NODE_ENV:'production',RENDER:'true',RENDER_EXTERNAL_URL:'https://example.onrender.com',
+    APP_ORIGIN:'https://bloom.example.com'});
+  assert.equal(custom.status,0,custom.stderr);
+  assert.equal(JSON.parse(custom.stdout).callback,'https://bloom.example.com/api/auth/google/callback');
 });
 test('workspace validation, opaque cookie, stable Google sub and nonce',()=>{
   const a=randomToken();assert.equal(a.length,43);assert.equal(tokenHash(a).length,64);
@@ -76,7 +109,7 @@ test('HTTP and PostgreSQL schema: verified login flow, isolated accounts, atomic
   assert.equal((await call('/api/workspace')).status,401);
   assert.equal((await call('/')).status,200);
   assert.equal((await call('/.env')).status,404);
-  const login=async code=>{
+  const login=async (code,allowed=true)=>{
     const start=await call('/api/auth/google');
     assert.equal(start.status,302);
     const oauth=new URL(start.headers.get('location'));
@@ -90,6 +123,12 @@ test('HTTP and PostgreSQL schema: verified login flow, isolated accounts, atomic
     // No browser cookie, no account/session.
     assert.match((await call(callback)).headers.get('location'),/auth=invalid$/);
     const done=await call(callback,{headers:{cookie:browserCookie}});
+    if(!allowed){
+      assert.equal(done.status,303);
+      assert.match(done.headers.get('location'),/auth=restricted$/);
+      assert.doesNotMatch(done.headers.get('set-cookie')||'',/bloom_session=/);
+      return;
+    }
     assert.equal(done.status,303);assert.match(done.headers.get('location'),/auth=success$/);
     const pairs=done.headers.get('set-cookie');
     assert.match(pairs,/HttpOnly/i);assert.match(pairs,/SameSite=Lax/i);
@@ -141,6 +180,12 @@ test('HTTP and PostgreSQL schema: verified login flow, isolated accounts, atomic
   const aAgain=await login('Jofia');
   assert.equal((await (await call('/api/auth/session',{headers:{cookie:aAgain}})).json()).user.id,meA.user.id);
   assert.equal((await (await call('/api/workspace',{headers:{cookie:aAgain}})).json()).revision,2);
+  config.allowedGoogleEmails=['jofia@example.com'];
+  await login('Unapproved',false);
+  assert.equal((await db.query("SELECT count(*)::int AS n FROM bloom_users WHERE email=$1",['Unapproved@example.com'])).rows[0].n,0);
+  assert.equal((await call('/api/workspace',{headers:{cookie:b}})).status,403);
+  assert.equal((await (await call('/api/auth/session',{headers:{cookie:b}})).json()).user,null);
+  assert.equal((await call('/api/workspace',{headers:{cookie:aAgain}})).status,200);
 });
 test('guest build still works without a database or Google credentials',async t=>{
   const config={origin:'http://localhost',secureCookie:false,googleClientId:'',googleClientSecret:''};
@@ -151,6 +196,9 @@ test('guest build still works without a database or Google credentials',async t=
   const c=await(await fetch(config.origin+'/api/config')).json();assert(!c.configured);
   assert.equal((await fetch(config.origin+'/api/auth/session').then(r=>r.json())).user,null);
   assert.equal((await fetch(config.origin+'/')).status,200);
+  const health=await fetch(config.origin+'/api/health');
+  assert.equal(health.status,200);
+  assert.deepEqual(await health.json(),{status:'ok'});
 });
 
 

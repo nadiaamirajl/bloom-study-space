@@ -27,6 +27,8 @@ export function createApp({config,repo,googleClient}) {
   app.use('/api', express.json({limit:'2mb',strict:true}));
 
   const googleConfigured = Boolean(config.googleClientId && config.googleClientSecret && googleClient);
+  const allowedAccount = email => !config.allowedGoogleEmails?.length ||
+    config.allowedGoogleEmails.includes(String(email).trim().toLowerCase());
   async function dbReady() {
     if (!repo) return false;
     try { return await repo.ready(); } catch { return false; }
@@ -50,6 +52,7 @@ export function createApp({config,repo,googleClient}) {
     try {
       const user = await repo.sessionUser(tokenHash(raw));
       if (!user) return err(res,401,'SESSION_EXPIRED','Sign in again to continue syncing.');
+      if (!allowedAccount(user.email)) return err(res,403,'ACCESS_RESTRICTED','This account is not approved for the hosted preview.');
       req.bloomUser=user;
       next();
     } catch {return err(res,503,'DATABASE_OFFLINE','Database temporarily unavailable. Local changes are kept.');}
@@ -58,6 +61,8 @@ export function createApp({config,repo,googleClient}) {
     if (!isSameOrigin(req,config.origin)) return err(res,403,'ORIGIN_MISMATCH','Open Bloom using its configured URL.');
     next();
   }
+
+  app.get('/api/health',(_req,res) => res.json({status:'ok'}));
 
   app.get('/api/config',async (_req,res) => {
     const databaseReady = await dbReady();
@@ -71,7 +76,7 @@ export function createApp({config,repo,googleClient}) {
     if (!repo) return err(res,503,'DATABASE_OFFLINE','Database not configured.');
     try {
       const user=await repo.sessionUser(tokenHash(token));
-      if (!user) {
+      if (!user || !allowedAccount(user.email)) {
         res.clearCookie(SESSION_COOKIE,cookieOptions(config));
         return res.json({user:null});
       }
@@ -114,6 +119,7 @@ export function createApp({config,repo,googleClient}) {
       if (!tokens.id_token) return loginResult(res,'invalid');
       const ticket=await googleClient.verifyIdToken({idToken:tokens.id_token,audience:config.googleClientId});
       const identity=googleIdentity(ticket.getPayload(),attempt.nonce);
+      if (!allowedAccount(identity.email)) return loginResult(res,'restricted');
       const user=await repo.upsertUser(identity);
       // Rotate the session. Google access/refresh tokens are never sent to the browser or stored.
       const old=readCookie(req,SESSION_COOKIE);

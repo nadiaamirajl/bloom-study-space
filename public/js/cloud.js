@@ -262,7 +262,7 @@ async function initialize(){
   if(result){
     url.searchParams.delete('auth');history.replaceState(null,'',url.pathname+url.search+url.hash);
     if(result!=='success'){
-      const messages={cancelled:'Google login cancelled.',unavailable:'Google login is not configured or the database is offline.',invalid:'Login expired or could not be verified. Try signing in again.',failed:'Google login failed. Check the OAuth settings and try again.'};
+      const messages={cancelled:'Google login cancelled.',unavailable:'Google login is not configured or the database is offline.',invalid:'Login expired or could not be verified. Try signing in again.',failed:'Google login failed. Check the OAuth settings and try again.',restricted:'This Google account is not approved for the hosted preview. Use an approved account or continue in guest mode.'};
       update(messages[result]||'Google login could not complete.');open();
     }
   }
