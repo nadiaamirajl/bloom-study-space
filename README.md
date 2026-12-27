@@ -131,7 +131,7 @@ node --test tests/*.test.mjs
 - [x] Assessment-aware scheduling
 - [x] Interactive calendar
 - [ ] Scheduling engine refinement
-  - [ ] Assessment priority scoring
+  - [x] Assessment priority scoring
   - [ ] Study block and duration limits
 - [ ] Application UI/UX refinement
 - [ ] Study dashboard

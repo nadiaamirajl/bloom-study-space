@@ -51,6 +51,25 @@ export function idealBeforeExam(workspace, topic, day = dateKey()) {
     return topic.due;
 }
 
+// Calendar day difference, independent of the local timezone and DST.
+const daysBetween = (later, earlier) =>
+    Math.round((Date.parse(later + "T00:00:00Z") - Date.parse(earlier + "T00:00:00Z")) / 86400000);
+
+// Bloom's assessment-aware priority heuristic. Scores decide the order of
+// eligible reviews; they never change the ideal SRS interval or due date.
+export function reviewPriority(workspace, topic, day = dateKey()) {
+    const ideal = idealBeforeExam(workspace, topic, day);
+    if (!ideal) return 0;
+    const goal = nextGoal(workspace, topic, day);
+    const until = goal ? daysBetween(goal.date, day) : 999;
+    const overdue = Math.max(0, daysBetween(day, ideal)) * 8;
+    const examUrgency = Math.max(0, 30 - until) +
+        Math.max(0, 15 - until) * 4 + (until <= 2 ? 100 : 0);
+    const mastery = Number.isFinite(topic.mastery)
+        ? Math.max(0, Math.min(3, topic.mastery)) : 0;
+    return overdue + examUrgency + (4 - mastery) * 3;
+}
+
 // A manual move belongs to one pending review, never to the next rating cycle.
 export const reviewKey = topic => JSON.stringify([topic.id, topic.learned, topic.lastReview || null, topic.due]);
 export const reviewMove = (workspace, topic) =>
@@ -124,11 +143,13 @@ export function dayPlan(workspace, day = dateKey(), limit = courseLimit(workspac
         .map(topic => {
             const move = reviewMove(workspace, topic);
             return { topic, move, target: move?.date || idealBeforeExam(workspace, topic, day),
-                goal: nextGoal(workspace, topic, day) };
+                goal: nextGoal(workspace, topic, day),
+                ideal: idealBeforeExam(workspace, topic, day),
+                priority: reviewPriority(workspace, topic, day) };
         })
         .filter(item => item.target && item.target <= day)
-        .sort((a, b) => (a.goal?.date || "9999-12-31").localeCompare(b.goal?.date || "9999-12-31") ||
-            a.target.localeCompare(b.target) || a.topic.id.localeCompare(b.topic.id));
+        .sort((a, b) => b.priority - a.priority ||
+            a.ideal.localeCompare(b.ideal) || a.topic.id.localeCompare(b.topic.id));
 
     const reviews = [], deferred = [];
     const take = item => (reserve(item.topic.course) ? reviews : deferred).push(item);
@@ -140,9 +161,10 @@ export function dayPlan(workspace, day = dateKey(), limit = courseLimit(workspac
         .sort((a,b) => a.id.localeCompare(b.id))
         .map(item => ({ ...item, status: item.completed ? "completed" : reserve(item.course) ? "reserved" : "conflict" }));
 
+    // Preserve the Phase 7 course-capacity rule for now, but allocate in score
+    // order. An occupied course can still share its slot, without jumping the queue.
     const automatic = candidates.filter(item => !item.move);
-    automatic.filter(item => occupied.has(item.topic.course)).forEach(take);
-    automatic.filter(item => !reviews.includes(item)).forEach(take);
+    automatic.forEach(take);
     return { date: day, limit, prep, reviews, deferred, extras, courses: [...occupied] };
 }
 
