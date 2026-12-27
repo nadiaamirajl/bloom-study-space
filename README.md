@@ -126,6 +126,23 @@ their completed study history.
 - Personal semester management and archives.
 - Browser-based guest workspace.
 
+### Google Authentication & Cloud Synchronization
+
+- Sign in securely using a Google account.
+- Automatically synchronize workspace changes
+  with PostgreSQL.
+- Restore study progress across browser sessions
+  and devices.
+- Maintain separate guest and authenticated workspaces.
+- Allow users to transfer their personal guest
+  workspace to a Google account.
+- Preserve local changes when cloud synchronization fails.
+- Detect conflicting workspace revisions to prevent
+  accidental data overwrites.
+- Protect account workspaces when switching accounts
+  across browser tabs.
+- Export workspace data as a JSON backup.
+
 ## Tech Stack
 
 | Layer | Technology |

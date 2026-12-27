@@ -36,10 +36,14 @@ function scheduleSync(){
   if(!user||!ready||conflict||!dirty)return;
   timer=setTimeout(()=>{timer=null;void syncNow();},850);
 }
-async function request(path,{method='GET',body}={}){
+async function request(path,{method='GET',body,accountId}={}){
+  // Cookies are shared between tabs; bind requests to the account this tab displays.
+  const headers={};
+  if(body!==undefined)headers['Content-Type']='application/json';
+  if(accountId)headers['X-Bloom-Account']=accountId;
   const response=await fetch(path,{
-    method,credentials:'same-origin',cache:'no-store',
-    ...(body!==undefined?{headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
+    method,credentials:'same-origin',cache:'no-store',headers,
+    ...(body!==undefined?{body:JSON.stringify(body)}:{})
   });
   let data;
   try{data=await response.json();}catch{throw Error('Bloom API is unavailable. Start the Express server using npm start.');}
@@ -54,7 +58,7 @@ function validateRemote(data){
     (data.revision===0?data.workspace!==null:!app().valid(data.workspace)))throw Error('Unsupported workspace data.');
   return data;
 }
-const cloudWorkspace=async()=>validateRemote(await request('/api/workspace'));
+const cloudWorkspace=async()=>validateRemote(await request('/api/workspace',{accountId:user.id}));
 
 function onLocalSave(){
   if(!user||hydrating||app().currentScope()!==user.id)return;
@@ -124,7 +128,7 @@ async function syncNow(){
   update('Saving to PostgreSQL…');
   const pending=(async()=>{
     try{
-      const result=await request('/api/workspace',{method:'PUT',body:{revision:expected,workspace:data}});
+      const result=await request('/api/workspace',{method:'PUT',accountId:account,body:{revision:expected,workspace:data}});
       if(user?.id!==account)return false;
       if(result.revision!==expected+1)throw Error('Unexpected server revision.');
       revision=result.revision;
@@ -136,7 +140,8 @@ async function syncNow(){
     }catch(error){
       if(user?.id!==account)return false;
       dirty=true;persistMeta();
-      if(error.status===409){conflict=true;ready=false;update('Newer progress exists on another device. Local edits are kept; resolve in Account.');}
+      if(error.code==='ACCOUNT_CHANGED'){ready=false;update(error.message);}
+      else if(error.status===409){conflict=true;ready=false;update('Newer progress exists on another device. Local edits are kept; resolve in Account.');}
       else if(error.status===401){ready=false;update('Session ended. Your progress is saved locally. Sign out and sign in again to sync.');}
       else update('Cloud save failed. Progress is saved locally. Use Sync now to retry.');
       return false;
@@ -206,7 +211,7 @@ async function logout(){
   clearTimer();if(inFlight)await inFlight;
   if(ready&&dirty)await syncNow();
   if(dirty&&!confirm('Some changes are only on this browser. Sign out anyway? The local account copy will be kept.'))return;
-  await request('/api/auth/logout',{method:'POST',body:{}});
+  await request('/api/auth/logout',{method:'POST',accountId:user.id,body:{}});
   clearTimer();user=null;ready=false;conflict=false;revision=null;dirty=false;
   app().switchWorkspace(null);
   update('Signed out. Guest data stays on this browser.');

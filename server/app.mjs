@@ -31,7 +31,18 @@ export function createApp({config,repo,googleClient}) {
     if (!repo) return false;
     try { return await repo.ready(); } catch { return false; }
   }
-  // Never accept account IDs from browser requests. Session cookie determines ownership.
+  // The cookie alone determines ownership. The expected account header is a
+  // safety check against stale tabs, never a way to select a user's workspace.
+  const accountChanged = res => err(res,409,'ACCOUNT_CHANGED',
+    'Account changed in another tab. Local data is kept. Export a backup if needed, then reload this tab.');
+  function checkExpectedAccount(req,res,next) {
+    const expected=req.get('X-Bloom-Account');
+    if (!expected && req.method==='PUT') {
+      return err(res,400,'ACCOUNT_REQUIRED','Reload Bloom before saving your workspace.');
+    }
+    if (expected && expected!==req.bloomUser.id) return accountChanged(res);
+    next();
+  }
   async function requireUser(req,res,next) {
     const raw = readCookie(req,SESSION_COOKIE);
     if (!raw) return err(res,401,'LOGIN_REQUIRED','Sign in to access your workspace.');
@@ -123,6 +134,11 @@ export function createApp({config,repo,googleClient}) {
     try {
       if (token) {
         if (!repo) return err(res,503,'DATABASE_OFFLINE','Could not sign out. Try again.');
+        const expected=req.get('X-Bloom-Account');
+        if (expected) {
+          const current=await repo.sessionUser(tokenHash(token));
+          if (current && current.id!==expected) return accountChanged(res);
+        }
         await repo.deleteSession(tokenHash(token));
       }
       res.clearCookie(SESSION_COOKIE,cookieOptions(config));
@@ -130,11 +146,11 @@ export function createApp({config,repo,googleClient}) {
     } catch {err(res,503,'DATABASE_OFFLINE','Could not sign out. Try again.');}
   });
 
-  app.get('/api/workspace',requireUser,async (req,res) => {
+  app.get('/api/workspace',requireUser,checkExpectedAccount,async (req,res) => {
     try {res.json(await repo.readWorkspace(req.bloomUser.id));}
     catch {err(res,503,'DATABASE_OFFLINE','Cloud workspace unavailable. Local changes are kept.');}
   });
-  app.put('/api/workspace',sameOrigin,requireUser,async (req,res) => {
+  app.put('/api/workspace',sameOrigin,requireUser,checkExpectedAccount,async (req,res) => {
     const {revision,workspace}=req.body||{};
     if (!validRevision(revision)||!validateWorkspace(workspace)) {
       return err(res,400,'INVALID_WORKSPACE','Invalid or oversized workspace. Export a local backup.');
