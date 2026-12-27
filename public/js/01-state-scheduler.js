@@ -38,7 +38,7 @@ const makeSeed=()=>{
  {id:'e2',course:'md',name:'Quiz 1',date:addDays(today,7),scope:['md-0','md-1']},
  {id:'e3',course:'ddp',name:'Midterm exam',date:addDays(today,42),scope:topics.filter(t=>t.course==='ddp').slice(0,6).map(t=>t.id)}, {id:'e4',course:'ddp',name:'Quiz 1',date:addDays(today,17),scope:['ddp-0','ddp-1']}, {id:'e5',course:'ddp',name:'Final exam',date:addDays(today,84),scope:topics.filter(t=>t.course==='ddp').slice(6).map(t=>t.id)}];
  const history=topics.filter(t=>t.reviews).map(t=>({topic:t.id,date:addDays(t.due,-3),rating:'good',minutes:t.minutes,dueBefore:addDays(t.due,-3),demo:true}));
- return {courses:cs,topics,exams,history,prepHistory:[],visualStyle:'studio',dayOverrides:{},prepStudyMinutes:45,prepReviewMinutes:30,dailyLimit:90,dailyTopicLimit:2,setupMode:null,goalPlannerVersion:1};
+ return {courses:cs,topics,exams,history,prepHistory:[],visualStyle:'studio',dayOverrides:{},prepStudyMinutes:45,prepReviewMinutes:30,dailyLimit:90,timeBudgetEnabled:false,dailyTopicLimit:2,setupMode:null,goalPlannerVersion:1};
 };
 let storageScope = "guest";
 const scopedKey = base => storageScope === "guest" ? base : "bloom.account."+storageScope+"."+base;
@@ -127,7 +127,28 @@ const completedPrep=d=>state.prepHistory.filter(h=>h.date===d);
 const extraSessionsFor=d=>(state.extraSessions||[]).filter(x=>x.date===d);
 const completedExtra=d=>extraSessionsFor(d).filter(x=>x.done);
 const extraCourse=e=>state.courses.find(c=>c.id===e.course)||{code:'General study',color:'#78628f',pale:'#eee7f4'};
-const dayLimits=d=>({slots:state.dayOverrides[d]?.slots||state.dailyTopicLimit,minutes:state.dayOverrides[d]?.minutes||state.dailyLimit});
+// Blocks always constrain the plan. The time budget is an optional second constraint.
+const validBudget=n=>Number.isInteger(n)&&n>=10&&n<=600;
+function normalizeStudyLimits(s){
+ s.dailyTopicLimit=Number.isInteger(s.dailyTopicLimit)&&s.dailyTopicLimit>=1?Math.min(10,s.dailyTopicLimit):2;
+ s.dailyLimit=validBudget(s.dailyLimit)?s.dailyLimit:90;
+ if(typeof s.timeBudgetEnabled!=='boolean')s.timeBudgetEnabled=true;
+ if(!s.dayOverrides||typeof s.dayOverrides!=='object'||Array.isArray(s.dayOverrides))s.dayOverrides={};
+ for(const [day,o] of Object.entries(s.dayOverrides)){
+  if(!o||typeof o!=='object'||Array.isArray(o)){delete s.dayOverrides[day];continue;}
+  if(typeof o.timeBudgetEnabled!=='boolean')o.timeBudgetEnabled=true;
+  o.slots=Number.isInteger(o.slots)&&o.slots>=1?Math.min(10,o.slots):s.dailyTopicLimit;
+  o.minutes=validBudget(o.minutes)?o.minutes:s.dailyLimit;
+ }
+ return s;
+}
+function studyLimits(s,d){
+ const o=s.dayOverrides?.[d],enabled=o?.timeBudgetEnabled??(o?true:s.timeBudgetEnabled!==false);
+ const storedMinutes=validBudget(o?.minutes)?o.minutes:validBudget(s.dailyLimit)?s.dailyLimit:90;
+ return {slots:o?.slots??s.dailyTopicLimit,timeBudgetEnabled:enabled,storedMinutes,minutes:enabled?storedMinutes:Infinity};
+}
+const dayLimits=d=>studyLimits(state,d);
+const capacityText=(slots,minutes)=>Math.max(0,slots)+' free block'+(slots===1?'':'s')+(Number.isFinite(minutes)?' · '+Math.max(0,minutes)+' min available':' · No time budget');
 const usedSlots=d=>completed(d).length+completedPrep(d).length+completedExtra(d).length;
 const usedMinutes=d=>completed(d).reduce((n,h)=>n+h.minutes,0)+completedPrep(d).reduce((n,h)=>n+h.minutes,0)+completedExtra(d).reduce((n,h)=>n+h.minutes,0);
 const prepKey=(e,stage,day)=>e.id+'|'+stage+'|'+day;

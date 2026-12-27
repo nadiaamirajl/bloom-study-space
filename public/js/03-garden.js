@@ -176,8 +176,8 @@ function garden(){
  paintGardenPage(d);
 }
 function gardenWidget(done,remaining,conflicts=0){
- const rows=gardenToday(),total=done+remaining+conflicts,n=gardenEntries().length;
- return `<aside class="mini-garden-widget" aria-label="Today's garden"><div class="mini-garden-head"><b>Today's garden</b><span>${done}/${total} done</span></div><canvas id="miniGarden" width="336" height="150" aria-label="${done} flowers bloomed, ${remaining} scheduled buds"></canvas><div class="mini-garden-foot"><span>${total?done===total?'All today’s flowers are in bloom.':conflicts?'Resolve study conflicts to grow more.':'Finish a study block to grow a flower.':'A quiet day in your garden.'}</span><button class="pond-collection" data-page="garden">My garden · ${n} bloom${n===1?'':'s'} ${uiIcon('arrow',12)}</button></div></aside>`;
+ const total=done+remaining,n=gardenEntries().length;
+ return `<aside class="mini-garden-widget" aria-label="Today's garden"><div class="mini-garden-head"><b>Today's garden</b><span>${conflicts?'Plan needs attention':total?done+'/'+total+' done':'No study planned'}</span></div><canvas id="miniGarden" width="336" height="150" aria-label="${done} flowers bloomed, ${remaining} scheduled buds"></canvas><div class="mini-garden-foot"><span>${conflicts?'Resolve study conflicts to grow more.':total?done===total?'All today’s flowers are in bloom.':'Finish a study block to grow a flower.':'A quiet day in your garden.'}</span><button class="pond-collection" data-page="garden">My garden · ${n} bloom${n===1?'':'s'} ${uiIcon('arrow',12)}</button></div></aside>`;
 }
 function openPond(){setPage('garden');}
 

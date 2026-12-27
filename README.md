@@ -80,6 +80,16 @@ All three strategies support exam preparation.
 - Monitor academic performance.
 - Calculate target scores.
 
+### Flexible Study Capacity
+
+- Customize daily study block limits and optional time budgets.
+- Adjust study capacity for individual dates.
+- Automatically replan reviews around available study capacity.
+- Track daily progress based on scheduled study blocks rather
+  than maximum daily capacity.
+- Recognize rest days without penalizing learning progress.
+- Preserve completed study history when capacity changes.
+
 ### Botanical Garden
 
 - Grow a personal garden through completed study sessions.
@@ -210,7 +220,7 @@ mocked Google responses, and synchronization conflicts.
 
 - [x] Overview layout refinement
 - [x] Assessment-aware review prioritization
-- [ ] Flexible study capacity and optional time budgets
+- [x] Flexible study capacity and optional time budgets
 - [ ] Distributed midterm and final exam preparation
 - [ ] Responsive UI/UX validation
 
