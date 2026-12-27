@@ -3,11 +3,12 @@ import {
     courseColor, readWorkspace, saveAssessment, deleteAssessment,
     setDeadlineCompleted, recordPreparation
 } from "./storage.js";
-import { dateKey, formatStudyDate } from "./scheduler.js";
+import { dateKey, formatStudyDate, addDays } from "./scheduler.js";
 import {
     ASSESSMENT_TYPES, assessmentType, isExam, mappedTopics,
-    prepItems, prepStatus, dayPlan, COURSE_LIMIT
+    scheduledPrepItems, prepStatus
 } from "./assessment-planner.js";
+import { forecastRange, PREVIEW_DAYS } from "./calendar-planner.js";
 
 const view = document.getElementById("assessment-view");
 const editor = document.getElementById("assessment-editor");
@@ -26,7 +27,7 @@ const statusText = {
 };
 
 function dayPanel(workspace, today) {
-    const plan = dayPlan(workspace, planDate);
+    const plan = forecastRange(workspace, planDate, planDate, today).get(planDate);
     const code = id => escapeHTML(workspace.courses.find(c => c.id === id)?.code || "");
     const regular = new Map();
     for (const item of plan.reviews) {
@@ -40,14 +41,14 @@ function dayPanel(workspace, today) {
                 <div>
                     <h2>Daily preparation plan</h2>
                     <p>${escapeHTML(planDate === today ? "Today's plan" : "Preview for selected date")}
-                        · ${plan.courses.length}/${COURSE_LIMIT} courses</p>
+                        · ${plan.courses.length}/${plan.limit} courses</p>
                 </div>
                 <div class="field plan-date-field">
                     <label for="plan-date">Plan date</label>
-                    <input id="plan-date" type="date" value="${planDate}">
+                    <input id="plan-date" type="date" value="${planDate}" max="${addDays(today, PREVIEW_DAYS)}">
                 </div>
             </div>
-            ${conflicts || plan.courses.length > COURSE_LIMIT ? `
+            ${conflicts || plan.courses.length > plan.limit ? `
                 <p class="plan-warning">
                     ${conflicts ? `${conflicts} required preparation course(s) conflict with the daily limit. ` : ""}
                     Required dates remain visible. Existing completed work is not erased.
@@ -60,7 +61,7 @@ function dayPanel(workspace, today) {
                         <div>${group.items.map(item => {
                             const status = prepStatus(workspace, item, today);
                             return `<div class="prep-line">
-                                <span>${item.label} · ${escapeHTML(item.assessmentName)}
+                                <span>${item.moved ? (item.stage === "study" ? "Exam study (moved)" : "Exam review (moved)") : item.label} · ${escapeHTML(item.assessmentName)}
                                     ${!item.mapped ? " · scope missing" : ""}</span>
                                 <span class="tag prep-status ${status}">${statusText[status]}</span>
                             </div>`;
@@ -79,6 +80,10 @@ function dayPanel(workspace, today) {
                         ${[...new Set(plan.deferred.map(item => item.topic.course))].map(code).join(", ")}.
                         Their original review dates are unchanged.</p>` : ""}
                 ${planDate >= today && regular.size ? '<div><a href="#courses" class="btn small">View courses</a></div>' : ""}
+                ${plan.extras.length ? `<h3>Extra study sessions</h3>
+                    ${plan.extras.map(s => `<div class="assessment-plan-row"><strong>${code(s.course)}</strong>
+                        <span>${escapeHTML(s.title)} · ${s.completed ? "Completed" : planDate < today ? "Missed" : statusText[s.status]}</span></div>`).join("")}` : ""}
+                <div><a href="#calendar" class="btn small">Manage schedule in calendar</a></div>
             </div>
             ${planDate > today ? '<p>Future preview uses current review progress; the plan will be recalculated after study sessions.</p>' : ""}
         </section>
@@ -119,12 +124,13 @@ function assessmentCard(assessment, workspace, today) {
                         <ul>${scope.map(t => `<li>${escapeHTML(t.title)}</li>`).join("")}</ul>
                     </details>` : '<p class="plan-warning">Assessment scope not mapped yet. Select the tested topics before marking preparation complete.</p>'}
                     <div class="prep-items">
-                        ${prepItems(assessment).map(item => {
+                        ${scheduledPrepItems(workspace, assessment).map(item => {
                             const status = prepStatus(workspace, item, today);
                             return `<div class="prep-line">
                                 <div>
-                                    <strong>${item.label}</strong>
+                                    <strong>${item.moved ? (item.stage === "study" ? "Exam study (moved)" : "Exam review (moved)") : item.label}</strong>
                                     <p>${formatStudyDate(item.date)} · ${item.stage === "study" ? "Practice and fill gaps" : "Recall and check understanding"}</p>
+                                    ${item.moved ? `<p>Originally ${item.label} · ${formatStudyDate(item.idealDate)}</p>` : ""}
                                 </div>
                                 <span class="tag prep-status ${status}">${statusText[status]}</span>
                                 ${item.date === today && status === "reserved" && item.mapped

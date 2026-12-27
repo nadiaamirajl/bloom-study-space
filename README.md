@@ -47,6 +47,14 @@ manageable without overwhelming students.
 - Detect scheduling conflicts based on daily course capacity.
 - Track assignment and pre-class quiz deadlines.
 
+### Interactive Calendar
+
+- View weekly study sessions, assessments, and deadlines.
+- Reschedule study sessions through drag-and-drop or date controls.
+- Preserve ideal spaced repetition dates during manual rescheduling.
+- Add and complete independent extra study sessions.
+- Adjust daily course capacity and resolve scheduling conflicts.
+
 ## Tech Stack
 
 - HTML
@@ -121,4 +129,15 @@ node --test tests/*.test.mjs
 - [x] Course and topic management
 - [x] Adaptive spaced repetition
 - [x] Assessment-aware scheduling
-- [ ] Interactive calendar
+- [x] Interactive calendar
+- [ ] Scheduling engine refinement
+  - [ ] Assessment priority scoring
+  - [ ] Study block and duration limits
+- [ ] Application UI/UX refinement
+- [ ] Study dashboard
+- [ ] Grade tracker
+- [ ] Botanical garden and gamification
+- [ ] Onboarding and semester management
+- [ ] Backend and database
+- [ ] Google authentication and cloud sync
+- [ ] Testing and deployment

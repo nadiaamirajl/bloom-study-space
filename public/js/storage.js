@@ -1,7 +1,7 @@
 // Bloom | local workspace, CRUD operations and review persistence.
 import { dateKey, addDays, emptyStudyState, startLearning, completeReview } from "./scheduler.js";
-import { STRATEGIES, assessmentType, isExam, dayPlan, prepItems } from "./assessment-planner.js";
-// One key, two related collections, no database connection yet.
+import { STRATEGIES, assessmentType, isExam, dayPlan, prepItems, scheduledPrepItems, reviewKey } from "./assessment-planner.js";
+import { availableDate, assertReservation, moveReviewPlan, resetReviewPlan, movePrepPlan, setCourseLimitPlan } from "./calendar-planner.js";
 const STORAGE_KEY = "bloom-study-space.workspace.v1";
 
 export const COURSE_COLORS = [
@@ -21,7 +21,8 @@ export function readWorkspace() {
     const raw = localStorage.getItem(STORAGE_KEY);
 
     if (raw === null) {
-        return { courses: [], topics: [], history: [], assessments: [], prepHistory: [] };
+        return { courses: [], topics: [], history: [], assessments: [], prepHistory: [],
+            reviewMoves: [], prepMoves: [], extraSessions: [], dayLimits: [] };
     }
 
     const workspace = JSON.parse(raw);
@@ -30,7 +31,7 @@ export function readWorkspace() {
         throw new Error("The saved workspace could not be read.");
     }
 
-    for (const key of ["history", "assessments", "prepHistory"]) {
+    for (const key of ["history", "assessments", "prepHistory", "reviewMoves", "prepMoves", "extraSessions", "dayLimits"]) {
         if (workspace[key] != null && !Array.isArray(workspace[key])) {
             throw new Error("The saved workspace could not be read.");
         }
@@ -47,7 +48,11 @@ export function readWorkspace() {
         })),
         history: workspace.history || [],
         assessments: workspace.assessments || [],
-        prepHistory: workspace.prepHistory || []
+        prepHistory: workspace.prepHistory || [],
+        reviewMoves: workspace.reviewMoves || [],
+        prepMoves: workspace.prepMoves || [],
+        extraSessions: workspace.extraSessions || [],
+        dayLimits: workspace.dayLimits || []
     };
 }
 
@@ -115,6 +120,9 @@ export function deleteCourse(id) {
     workspace.history = workspace.history.filter(entry => !removedTopics.has(entry.topic));
     workspace.assessments = workspace.assessments.filter(a => a.course !== id);
     workspace.prepHistory = workspace.prepHistory.filter(h => h.course !== id);
+    workspace.reviewMoves = workspace.reviewMoves.filter(m => !removedTopics.has(m.topic));
+    workspace.prepMoves = workspace.prepMoves.filter(m => workspace.assessments.some(a => a.id === m.assessment));
+    workspace.extraSessions = workspace.extraSessions.filter(s => s.course !== id);
 
     writeWorkspace(workspace);
 }
@@ -167,6 +175,8 @@ export function deleteTopic(id) {
         ...a,
         topicIds: (a.topicIds || []).filter(topicId => topicId !== id)
     }));
+    workspace.reviewMoves = workspace.reviewMoves.filter(m => m.topic !== id);
+    prunePrepMoves(workspace);
     writeWorkspace(workspace);
 }
 
@@ -213,6 +223,7 @@ export function recordReview(id, rating, reviewDate = dateKey()) {
         dueBefore: topic.due,
         dueAfter: updated.due
     });
+    workspace.reviewMoves = workspace.reviewMoves.filter(m => m.key !== reviewKey(topic));
 
     writeWorkspace(workspace);
     return updated;
@@ -247,8 +258,17 @@ export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) 
         workspace.assessments = workspace.assessments.map(a => a.id === id ? assessment : a);
     } else workspace.assessments.push(assessment);
 
+    if (existing && existing.course !== course) {
+        workspace.prepMoves = workspace.prepMoves.filter(move => move.assessment !== id);
+    }
+    prunePrepMoves(workspace);
     writeWorkspace(workspace);
     return assessment;
+}
+
+function prunePrepMoves(workspace) {
+    const keys = new Set(workspace.assessments.flatMap(prepItems).map(item => item.key));
+    workspace.prepMoves = workspace.prepMoves.filter(move => keys.has(move.key));
 }
 
 // Keep past completed preparation history on assessment deletion. An already
@@ -256,6 +276,7 @@ export function saveAssessment({ id, course, name, kind, date, topicIds = [] }) 
 export function deleteAssessment(id) {
     const workspace = readWorkspace();
     workspace.assessments = workspace.assessments.filter(a => a.id !== id);
+    prunePrepMoves(workspace);
     writeWorkspace(workspace);
 }
 
@@ -271,7 +292,7 @@ export function recordPreparation(id, stage, day = dateKey()) {
     const workspace = readWorkspace();
     const assessment = workspace.assessments.find(a => a.id === id);
     if (!assessment || !isExam(assessment)) throw new Error("Exam not found.");
-    const item = prepItems(assessment).find(p => p.stage === stage && p.date === day);
+    const item = scheduledPrepItems(workspace, assessment).find(p => p.stage === stage && p.date === day);
     if (!item) throw new Error("This preparation is not scheduled today.");
     if (!item.mapped) throw new Error("Map the tested topics before completing preparation.");
     if (workspace.prepHistory.some(h => h.key === item.key)) throw new Error("Preparation already completed.");
@@ -282,5 +303,61 @@ export function recordPreparation(id, stage, day = dateKey()) {
         key: item.key, assessment: id, stage, course: assessment.course,
         date: day, assessmentName: assessment.name, topicIds: [...assessment.topicIds]
     });
+    writeWorkspace(workspace);
+}
+
+export function moveReview(key, date, today = dateKey()) {
+    writeWorkspace(moveReviewPlan(readWorkspace(), key, date, today));
+}
+
+export function resetReview(key) {
+    writeWorkspace(resetReviewPlan(readWorkspace(), key));
+}
+
+export function movePreparation(key, date, today = dateKey()) {
+    writeWorkspace(movePrepPlan(readWorkspace(), key, date, today));
+}
+
+export function resetPreparation(key, today = dateKey()) {
+    const workspace = readWorkspace();
+    const item = workspace.assessments.flatMap(prepItems).find(p => p.key === key);
+    if (!item) throw new Error("Preparation no longer exists.");
+    writeWorkspace(movePrepPlan(workspace, key, item.date, today, true));
+}
+
+export function setDayLimit(date, limit, today = dateKey()) {
+    writeWorkspace(setCourseLimitPlan(readWorkspace(), date, limit, today));
+}
+
+export function saveExtraSession({id, course, title, date}, today = dateKey()) {
+    const workspace = readWorkspace();
+    title = requiredText(title, "Session name", 100);
+    availableDate(date, today);
+    if (!workspace.courses.some(c => c.id === course)) throw new Error("Select an existing course.");
+    const existing = workspace.extraSessions.find(s => s.id === id);
+    if (id && (!existing || existing.completed)) throw new Error("Completed or missing sessions cannot be edited.");
+    const session = {id: existing?.id || crypto.randomUUID(), course, title, date, completed:false};
+    const next = { ...workspace, extraSessions:[...workspace.extraSessions.filter(s => s.id !== id), session] };
+    // Editing a session to a different course can intentionally release its former reservation.
+    assertReservation(workspace, next, date, "extra", session.id, today);
+    writeWorkspace(next);
+    return session;
+}
+
+export function deleteExtraSession(id) {
+    const workspace = readWorkspace();
+    const session = workspace.extraSessions.find(s => s.id === id);
+    if (!session || session.completed) throw new Error("Completed or missing sessions cannot be deleted.");
+    workspace.extraSessions = workspace.extraSessions.filter(s => s.id !== id);
+    writeWorkspace(workspace);
+}
+
+export function recordExtraSession(id, day = dateKey()) {
+    const workspace = readWorkspace();
+    const session = workspace.extraSessions.find(s => s.id === id);
+    if (!session || session.completed || session.date !== day) throw new Error("This extra session is not available today.");
+    const allocation = dayPlan(workspace, day).extras.find(s => s.id === id);
+    if (allocation?.status !== "reserved") throw new Error("This session conflicts with the daily course limit.");
+    session.completed = true;
     writeWorkspace(workspace);
 }

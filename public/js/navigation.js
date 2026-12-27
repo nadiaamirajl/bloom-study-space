@@ -1,5 +1,5 @@
 import { uiIcon } from "./icons.js";
-
+import { renderCalendar } from "./calendar.js";
 import { renderAssessments } from "./assessments.js";
 
 import {
@@ -34,7 +34,7 @@ const pages = [
         mobileTitle: "Courses",
         description: "Manage your courses and learning materials.",
         content: "Your courses",
-        detail: "Course management will be added in the next phase."
+        detail: "Manage your courses and topics."
     },
     {
         id: "assessments",
@@ -81,6 +81,7 @@ const moreMenu = document.getElementById("more-menu");
 
 
 function createNavLink(page, mobile = false) {
+
     const label = mobile
         ? page.mobileTitle
         : page.title;
@@ -122,6 +123,7 @@ function renderNavigation() {
 
 
 function closeMoreMenu() {
+
     moreMenu.hidden = true;
 
     moreButton.setAttribute(
@@ -138,6 +140,7 @@ function renderPage() {
     const currentPage = pages.find(
         page => page.id === pageId
     ) || pages[0];
+
 
     document.getElementById("page-title")
         .textContent = currentPage.title;
@@ -156,6 +159,7 @@ function renderPage() {
 
     document.title = `${currentPage.title} — Bloom`;
 
+
     document.querySelectorAll("[data-page]")
         .forEach(link => {
 
@@ -172,16 +176,20 @@ function renderPage() {
 
         });
 
+
     moreButton.classList.toggle(
         "active",
         !currentPage.mobileTitle
     );
-    const isCourses = currentPage.id === "courses";
 
+
+    const isCourses = currentPage.id === "courses";
     const isAssessments = currentPage.id === "assessments";
+    const isCalendar = currentPage.id === "calendar";
+
 
     document.getElementById("view").hidden =
-        isCourses || isAssessments;
+        isCourses || isAssessments || isCalendar;
 
     document.getElementById("course-view").hidden =
         !isCourses;
@@ -189,21 +197,57 @@ function renderPage() {
     document.getElementById("assessment-view").hidden =
         !isAssessments;
 
+    document.getElementById("calendar-view").hidden =
+        !isCalendar;
+
+
     if (isCourses) {
+
         renderCourses();
+
     } else {
+
         renderCourseSidebar();
 
         const editor = document.getElementById("course-editor");
-        if (editor.open) editor.close();
+
+        if (editor.open) {
+            editor.close();
+        }
+
     }
 
+
     if (isAssessments) {
+
         renderAssessments();
+
     } else {
+
         const editor = document.getElementById("assessment-editor");
-        if (editor.open) editor.close();
+
+        if (editor.open) {
+            editor.close();
+        }
+
     }
+
+
+    if (isCalendar) {
+
+        renderCalendar();
+
+    } else {
+
+        const editor = document.getElementById("calendar-editor");
+
+        if (editor.open) {
+            editor.close();
+        }
+
+    }
+
+
     closeMoreMenu();
 }
 
@@ -225,8 +269,10 @@ moreLinks.addEventListener("click", closeMoreMenu);
 document.addEventListener("keydown", function (event) {
 
     if (event.key === "Escape" && !moreMenu.hidden) {
+
         closeMoreMenu();
         moreButton.focus();
+
     }
 });
 

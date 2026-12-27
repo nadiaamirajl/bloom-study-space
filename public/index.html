@@ -113,6 +113,11 @@
                 aria-label="Assessment management" 
                 hidden>
             </section>
+            <section id="calendar-view"
+            aria-label="Study calendar"
+            hidden>
+            </section>
+            
         </main>
 
     </div>
@@ -178,6 +183,40 @@
             </button>
         </div>
 
+    </form>
+</dialog>
+<dialog id="calendar-editor"
+        class="editor-dialog"
+        aria-labelledby="calendar-editor-title">
+
+    <form id="calendar-editor-form" class="stack">
+
+        <h2 id="calendar-editor-title">
+            Edit study session
+        </h2>
+
+        <div id="calendar-fields" class="stack"></div>
+
+        <p id="calendar-error"
+           class="editor-error"
+           role="alert">
+        </p>
+
+        <div class="editor-actions">
+
+            <button id="cancel-calendar"
+                    class="btn"
+                    type="button">
+                Cancel
+            </button>
+
+            <button id="calendar-submit"
+                    class="btn primary"
+                    type="submit">
+                Save
+            </button>
+
+        </div>
     </form>
 </dialog>
     <!-- Mobile bottom navigation -->

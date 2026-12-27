@@ -3,6 +3,7 @@
 @import url("./layout.css");
 @import url("./courses.css");
 @import url("./assessments.css");
+@import url("./calendar.css");
 
 /* Global styles */
 * {

@@ -10,7 +10,7 @@ import {
     dateKey, formatStudyDate, topicStatus, reviewOptions
 } from "./scheduler.js";
 import {
-    STRATEGIES, nextGoal, idealBeforeExam, reviewPaused, dayPlan
+    STRATEGIES, nextGoal, idealBeforeExam, reviewPaused, dayPlan, reviewMove
 } from "./assessment-planner.js";
 
 const courseView = document.getElementById("course-view");
@@ -40,20 +40,23 @@ function topicRow(topic, today, workspace, plan) {
     const paused = reviewPaused(workspace, topic, today);
     const goal = nextGoal(workspace, topic, today);
     const target = idealBeforeExam(workspace, topic, today);
+    const move = reviewMove(workspace, topic);
     const status = baseStatus === "unlearned" || baseStatus === "reviewed" ? baseStatus :
         paused ? "paused" : deferred ? "deferred" :
-        planned && baseStatus === "upcoming" ? "planned" : baseStatus;
+        move && move.date > today ? "scheduled" :
+        planned && move ? "manual" : planned && baseStatus === "upcoming" ? "planned" : baseStatus;
     const labels = {
         unlearned: "Not learned", due: "Due today", overdue: "Overdue",
         upcoming: "Upcoming", reviewed: "Reviewed today",
         paused: "Regular review paused", deferred: "Waiting for a course slot",
-        planned: "Exam-priority review"
+        planned: "Exam-priority review", scheduled: "Rescheduled", manual: "Manual review"
     };
     const id = escapeHTML(topic.id);
     const title = escapeHTML(topic.title);
     const dates = topic.learned && topic.due
         ? `<span>Ideal review: ${formatStudyDate(topic.due)}</span>
            ${target && target !== topic.due ? `<span>Exam target: ${formatStudyDate(target)}</span>` : ""}
+           ${move ? `<span>Selected date: ${formatStudyDate(move.date)}</span>` : ""}
            <span>${topic.interval} day${topic.interval === 1 ? "" : "s"} · ${topic.reviews} review${topic.reviews === 1 ? "" : "s"}</span>`
         : "";
 
@@ -67,6 +70,7 @@ function topicRow(topic, today, workspace, plan) {
                 </div>
                 ${goal ? `<p class="topic-goal">Goal: ${escapeHTML(goal.name)} · ${formatStudyDate(goal.date)}</p>`
                     : '<p class="topic-goal muted">No upcoming mapped exam</p>'}
+                ${move ? '<a class="topic-goal" href="#calendar">Manage in calendar</a>' : ""}
             </div>
             <div class="course-actions">
                 ${baseStatus === "unlearned"
