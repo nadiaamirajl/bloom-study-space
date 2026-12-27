@@ -214,6 +214,31 @@ The Express backend provides the foundation for
 authenticated workspace storage and synchronization
 with PostgreSQL.
 
+### Google Authentication
+
+Create a Web application OAuth client using Google
+Auth Platform.
+
+Configure the following authorized redirect URI:
+
+`http://localhost:5173/api/auth/google/callback`
+
+Set the credentials in `.env`:
+
+```env
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Restart the Express server:
+
+```bash
+npm start
+```
+
+OAuth credentials must never be committed to
+version control.
+
 ## Design System
 
 Bloom uses a consistent visual language with reusable
@@ -305,6 +330,6 @@ persistence, and revision conflict handling.
 - [x] PostgreSQL schema and data access foundation
 - [x] Google OAuth implementation
 - [x] Local PostgreSQL configuration and validation
-- [ ] Live Google authentication and cloud sync testing
+- [x] Live Google authentication and cloud sync testing
 - [ ] Final testing
 - [ ] Production deployment
