@@ -135,8 +135,8 @@ test('study strategy cards show prior agreed labels, note, and actual radio choi
  c.run('editCourseModal("md")');
  const html=c.els.get('#modal').innerHTML;
  assert.match(html,/Exam preparation is included in every strategy/);
- assert.match(html,/Review regularly, even after exams/);
- assert.match(html,/Skip regular reviews and study when an assessment approaches/);
+ assert.match(html,/Keep reviewing even after exams/);
+ assert.match(html,/Skip regular reviews. Follow the preparation plan for upcoming exams/);
  assert.match(html,/value="exam" checked/);
  c.run('$("#editCourseStrategyChoices").onchange({target:{name:"editCourseStrategyOption",value:"longterm"}})');
  assert.equal(c.run('$("#editCourseStrategy").value'),'longterm');
@@ -218,4 +218,47 @@ test('when opening after H−7, remaining work can still fit into the buffer',()
  c.run('today="2027-01-08";render()');
  assert.equal(c.run('majorPreparation(state.exams[0]).status'),'Preparation window ended');
  assert.equal(c.run('majorPreparation(state.exams[0]).missing.length'),4);
+});
+
+test('exam status wording is clearer without changing internal status or dates',()=>{
+ const c=setup();
+ assert.deepEqual(c.json('examPrepItems(state.exams[0]).map(x=>[x.date,prepStatus(x)])'),[['2027-01-08','Reserved'],['2027-01-09','Reserved']]);
+ c.run('goalModal("uts")');
+ let html=c.els.get('#modal').innerHTML;
+ assert.match(html,/Practice \(H−2\)/);
+ assert.match(html,/Final review \(H−1\)/);
+ assert.match(html,/>Scheduled<\/span>/);
+ assert.doesNotMatch(html,/>Reserved<\/span>/);
+ c.run('state.timeBudgetEnabled=true;state.dailyLimit=10;render();goalModal("uts")');
+ assert.equal(c.run('prepStatus(examPrepItems(state.exams[0])[0])'),'Conflict');
+ html=c.els.get('#modal').innerHTML;
+ assert.match(html,/Over study limit/);
+ assert.match(html,/Not enough study time/);
+ assert.match(html,/not a predicted exam score/);
+});
+
+test('unknown exam topics stay unknown until the user saves their selection',()=>{
+ const w=majorFixture();w.exams[0].scopeMode='unknown';
+ const c=setup(w);
+ assert.match(c.html(),/Exam topics not selected/);
+ c.run('openAssessmentMapping("md")');
+ assert.match(c.html(),/<h1>Select exam topics<\/h1>/);
+ assert.match(c.html(),/Save exam topics/);
+ assert.match(c.html(),/Not selected/);
+ assert.equal(c.run('scopeMode(state.exams[0])'),'unknown');
+ c.run('mapChange("uts","all");saveMapping()');
+ assert.equal(c.run('scopeMode(state.exams[0])'),'all');
+ assert.equal(c.run('examTopics(state.exams[0]).length'),4);
+ assert.equal(c.run('state.history.length'),0);
+});
+
+test('quiz progress describes the last rating rather than exam mastery',()=>{
+ const w=majorFixture();w.exams[0].kind='quiz';
+ w.history=[{topic:'Modular Arithmetic',date:TODAY,rating:'good',minutes:25}];
+ const c=setup(w);
+ assert.match(c.html(),/1\/4 topics last rated Good\/Easy/);
+ c.run('setPage("courses")');
+ assert.match(c.html(),/1\/4 topics last rated Good\/Easy/);
+ assert.match(c.html(),/Select exam topics/);
+ assert.match(c.html(),/Import syllabus/);
 });

@@ -125,7 +125,7 @@ assert(r('state.topics.some(t=>t.course!=="ddp"&&scheduled(t))'));
 assert(r('examPrepItems(strategyExam).every(x=>prepStatus(x)==="Reserved")'));
 assert(r('manualDateReason(strategyTopic,addDays(today,1)).includes("Exam-focused")'));
 assert(r('targetLine(strategyTopic).includes("data-goal")'));
-assert(r('targetBlock(strategyTopic).includes("H−2 study")'));
+assert(r('targetBlock(strategyTopic).includes("Practice:") && targetBlock(strategyTopic).includes("Final review:")'));
 assert.equal(r('JSON.stringify(state.topics)'),oldTopics);
 assert.equal(r('JSON.stringify(state.history)'),oldReviews);
 assert.equal(r('gardenEntries().length'),oldFlowers);

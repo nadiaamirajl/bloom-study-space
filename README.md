@@ -271,6 +271,7 @@ The test suite covers:
 - [x] Early preparation scheduling and flexible buffer days
 - [x] Personalized study strategy refinement
 - [x] Responsive UI/UX validation
+- [x] User-friendly terminology and study guidance
 
 ### Backend & Deployment
 

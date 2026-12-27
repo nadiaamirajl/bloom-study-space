@@ -169,3 +169,22 @@ test('Escape closes a dialog before cancelling a pending calendar move', () => {
  c.key('Escape');
  assert.equal(c.run('cancelled'), 1);
 });
+
+test('learning and review wording stays consistent across the dashboard and dialogs', () => {
+ const c = setup();
+ assert.match(c.html(), /Daily study limit/);
+ assert.match(c.html(), /\+ Record learning/);
+ const before = c.run('JSON.stringify(state)');
+ c.run('learningChooser()');
+ assert.match(c.get('#modal').innerHTML, /Learned a new topic/);
+ assert.match(c.get('#modal').innerHTML, /Regular reviews follow your course strategy/);
+ c.run('closeModal();firstLearn()');
+ assert.match(c.get('#modal').innerHTML, /Record learning/);
+ assert.match(c.get('#modal').innerHTML, /Save learning/);
+ c.run('closeModal();setPage("calendar")');
+ assert.match(c.html(), /Daily study limit/);
+ c.run('setPage("settings")');
+ assert.match(c.html(), /maximum, not a daily goal/);
+ assert.match(c.html(), /Set a daily time budget \(optional\)/);
+ assert.equal(c.run('JSON.stringify(state)'), before);
+});
