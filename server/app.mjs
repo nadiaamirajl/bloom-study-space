@@ -12,8 +12,7 @@ const publicUser = row => ({id:row.id,email:row.email,displayName:row.display_na
 const err = (res, status, code, message) => res.status(status).json({code,message});
 const expiry = seconds => new Date(Date.now() + seconds * 1000);
 
-export function createApp({config,repo,googleClient}) {
-  const app = express();
+export function createApp({config,repo,googleClient,app=express()}) {
   app.disable('x-powered-by');
   app.use((req,res,next) => {
     res.set({

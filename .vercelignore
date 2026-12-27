@@ -1,0 +1,9 @@
+# Deploy source and public assets only; credentials are set in the dashboard.
+.env
+.env.*
+**/.env
+**/.env.*
+node_modules/
+tests/
+.git/
+.vercel/

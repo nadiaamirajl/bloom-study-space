@@ -51,6 +51,53 @@ test('production rejects a non-HTTPS origin and accepts an explicit HTTPS overri
   assert.equal(custom.status,0,custom.stderr);
   assert.equal(JSON.parse(custom.stdout).callback,'https://bloom.example.com/api/auth/google/callback');
 });
+test('Vercel uses an HTTPS production alias and keeps nonproduction deploys guest-only',()=>{
+  const base={NODE_ENV:'production',VERCEL:'1',
+    VERCEL_PROJECT_PRODUCTION_URL:'bloom-example.vercel.app',VERCEL_URL:'bloom-123.vercel.app',
+    DATABASE_URL:'postgresql://fake:fake@example.invalid/db',GOOGLE_CLIENT_ID:'fake-id',GOOGLE_CLIENT_SECRET:'fake-secret'};
+  const prod=readConfig({...base,VERCEL_ENV:'production',BLOOM_ALLOWED_GOOGLE_EMAILS:'tester@example.com'});
+  assert.equal(prod.status,0,prod.stderr);
+  const cfg=JSON.parse(prod.stdout);
+  assert.equal(cfg.origin,'https://bloom-example.vercel.app');
+  assert.equal(cfg.callback,'https://bloom-example.vercel.app/api/auth/google/callback');
+  assert.equal(cfg.secureCookie,true);
+  assert.equal(cfg.databaseUrl,base.DATABASE_URL);
+  assert.equal(cfg.googleClientId,'fake-id');
+  assert.deepEqual(cfg.allowedGoogleEmails,['tester@example.com']);
+  const preview=readConfig({...base,VERCEL_ENV:'preview',VERCEL_BRANCH_URL:'bloom-branch.vercel.app'});
+  assert.equal(preview.status,0,preview.stderr);
+  const p=JSON.parse(preview.stdout);
+  assert.equal(p.origin,'https://bloom-branch.vercel.app');
+  assert.equal(p.databaseUrl,'');
+  assert.equal(p.googleClientId,'');
+  assert.equal(p.googleClientSecret,'');
+  const override=readConfig({...base,VERCEL_ENV:'production',APP_ORIGIN:'https://custom.example.com'});
+  assert.equal(override.status,0,override.stderr);
+  assert.equal(JSON.parse(override.stdout).origin,'https://custom.example.com');
+});
+test('Vercel entry exports the same Express app without a listener, serving guest API and static files',()=>{
+  const url=new URL('../app.mjs',import.meta.url).href;
+  const code=`import assert from 'node:assert/strict';
+    import app from ${JSON.stringify(url)};
+    const server=app.listen(0,'127.0.0.1');
+    await new Promise(r=>server.once('listening',r));
+    try {
+      const base='http://127.0.0.1:'+server.address().port;
+      const health=await fetch(base+'/api/health');
+      assert.equal(health.status,200);
+      assert.deepEqual(await health.json(),{status:'ok'});
+      const config=await fetch(base+'/api/config').then(r=>r.json());
+      assert.equal(config.loginUrl,'https://bloom-example.vercel.app/api/auth/google');
+      assert.equal(config.configured,false);
+      assert.equal((await fetch(base+'/')).status,200);
+      assert.equal((await fetch(base+'/.env')).status,404);
+      assert.equal((await fetch(base+'/api/workspace')).status,401);
+    } finally { await new Promise(r=>server.close(r)); }`;
+  const result=spawnSync(process.execPath,['--input-type=module','-e',code],{encoding:'utf8',timeout:10000,
+    env:{NODE_ENV:'production',VERCEL:'1',VERCEL_ENV:'production',VERCEL_PROJECT_PRODUCTION_URL:'bloom-example.vercel.app',
+      DOTENV_CONFIG_PATH:fileURLToPath(new URL('./nonexistent-config.env',import.meta.url)),DOTENV_CONFIG_QUIET:'true'}});
+  assert.equal(result.status,0,result.stderr||String(result.error||''));
+});
 test('workspace validation, opaque cookie, stable Google sub and nonce',()=>{
   const a=randomToken();assert.equal(a.length,43);assert.equal(tokenHash(a).length,64);
   assert.equal(readCookie({headers:{cookie:'bloom_session='+a}},'bloom_session'),a);
