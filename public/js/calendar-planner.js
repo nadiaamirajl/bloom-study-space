@@ -1,6 +1,7 @@
 import { addDays, dateKey } from "./scheduler.js";
-import { dayPlan, courseLimit, completedCourses, reviewKey, reviewMove, reviewPaused,
-    scheduledPrepItems, isExam, nextGoal } from "./assessment-planner.js";
+import { dayPlan, reviewKey, reviewPaused, scheduledPrepItems, isExam, nextGoal } from "./assessment-planner.js";
+import { dayLimits, defaultStudyLimits, completedUsage, validateLimits, exceedsLimits,
+    reviewHistoryMinutes, prepHistoryMinutes } from "./study-capacity.js";
 
 export const PREVIEW_DAYS = 365;
 export function weekStart(day) {
@@ -17,14 +18,11 @@ export function forecastRange(workspace, start, end, today = dateKey()) {
     const result = new Map(), allocated = new Set();
     const first = start < today ? start : today;
     for (let day = first; day <= end; day = addDays(day, 1)) {
-        const plan = dayPlan(workspace, day, courseLimit(workspace, day), allocated);
-        if (day < today) {
-            plan.reviews = []; plan.deferred = [];
-            plan.courses = [...completedCourses(workspace, day)];
-        } else {
+        const plan = dayPlan(workspace, day, dayLimits(workspace, day), allocated, today);
+        if (day >= today) {
             plan.reviews.forEach(r => allocated.add(r.topic.id));
-            // A future pinned conflict stays visible on its selected date.
-            plan.deferred.filter(r => r.move?.date >= today).forEach(r => allocated.add(r.topic.id));
+            // A selected-date conflict stays visible rather than duplicating the pinned review.
+            plan.deferred.filter(r => r.move).forEach(r => allocated.add(r.topic.id));
         }
         if (day >= start) result.set(day, plan);
     }
@@ -44,28 +42,28 @@ export function calendarDay(workspace, plan, today = dateKey()) {
     for (const group of plan.prep) for (const p of group.items) {
         emit({ type:"prep", id:p.key, course:p.course, title:p.assessmentName,
             label:p.moved ? (p.stage === "study" ? "Exam study" : "Exam review") : p.label,
-            idealDate:p.idealDate, moved:p.moved, assessment:p.assessmentId, stage:p.stage, mapped:p.mapped, examDate:p.examDate,
+            idealDate:p.idealDate, moved:p.moved, assessment:p.assessmentId, stage:p.stage, mapped:p.mapped, examDate:p.examDate, minutes:p.minutes,
             status:done.has(p.key) ? "completed" : date < today ? "missed" : group.status });
     }
     const activeKeys = new Set(events.filter(e => e.type === "prep").map(e => e.id));
     for (const h of workspace.prepHistory || []) {
         if (h.date === date && !activeKeys.has(h.key)) emit({ type:"history", id:h.key, course:h.course,
-            title:h.assessmentName || "Exam preparation", label:"Exam preparation", status:"completed" });
+            title:h.assessmentName || "Exam preparation", label:"Exam preparation", minutes:prepHistoryMinutes(h), status:"completed" });
     }
     for (const h of workspace.history || []) {
         const topic = workspace.topics.find(t => t.id === h.topic);
         if (h.date === date && topic) emit({ type:"history", id:h.topic, course:topic.course,
-            title:topic.title, label:"Review · " + h.rating, status:"completed" });
+            title:topic.title, label:"Review · " + h.rating, minutes:reviewHistoryMinutes(h), status:"completed" });
     }
     for (const s of plan.extras) emit({ type:"extra", id:s.id, course:s.course, title:s.title,
-        label:"Extra study", status:s.completed ? "completed" : date < today ? "missed" : s.status });
+        label:"Extra study", minutes:s.minutes, status:s.completed ? "completed" : date < today ? "missed" : s.status });
     for (const r of plan.reviews) emit({ type:"review", id:reviewKey(r.topic), topic:r.topic.id, course:r.topic.course,
         title:r.topic.title, label:r.move ? "Manual review" : "Spaced review", status:"reserved",
-        idealDate:r.topic.due, moved:Boolean(r.move) });
+        idealDate:r.topic.due, moved:Boolean(r.move), minutes:r.minutes });
     const manualConflicts = plan.deferred.filter(r => r.move && (r.move.date === date || date === today));
     for (const r of manualConflicts) emit({ type:"review", id:reviewKey(r.topic), topic:r.topic.id,
         course:r.topic.course, title:r.topic.title, label:"Manual review", status:"conflict",
-        idealDate:r.topic.due, moved:true });
+        idealDate:r.topic.due, moved:true, minutes:r.minutes });
     return { ...plan, events, waiting:plan.deferred.length - manualConflicts.length };
 }
 
@@ -91,7 +89,7 @@ export function assertReservation(before, after, date, type, key, today = dateKe
     const oldKeys = reservedKeys(forecastRange(before, date, date, today).get(date));
     const newKeys = reservedKeys(forecastRange(after, date, date, today).get(date));
     if (!newKeys.has(type + ":" + key) || [...oldKeys].some(k => !newKeys.has(k))) {
-        throw new Error("That day is full for this course. Choose another date or change its course limit.");
+        throw new Error("That day is full (study blocks or minutes), or required preparation conflicts. Choose another date or change the daily limit.");
     }
 }
 
@@ -129,13 +127,26 @@ export function movePrepPlan(workspace, key, date, today = dateKey(), reset = fa
     return next;
 }
 
-export function setCourseLimitPlan(workspace, date, limit, today = dateKey()) {
+export function setDayLimitsPlan(workspace, date, blocks, minutes, today = dateKey()) {
     availableDate(date, today);
-    if (!Number.isInteger(limit) || limit < 1 || limit > 10) throw new Error("Choose a limit between 1 and 10 courses.");
-    if (completedCourses(workspace, date).size > limit) throw new Error("The completed courses already exceed that limit.");
+    const limits = validateLimits(blocks, minutes);
+    const completed = completedUsage(workspace, date);
+    if (exceedsLimits(completed, limits)) {
+        throw new Error("Completed study blocks or minutes already exceed that limit.");
+    }
     const dayLimits = (workspace.dayLimits || []).filter(d => d.date !== date);
-    if (limit !== 2) dayLimits.push({date, limit});
+    dayLimits.push({ date, ...limits });
     return { ...workspace, dayLimits };
+}
+
+export function resetDayLimitsPlan(workspace, date, today = dateKey()) {
+    availableDate(date, today);
+    const defaults = defaultStudyLimits(workspace);
+    const completed = completedUsage(workspace, date);
+    if (exceedsLimits(completed, defaults)) {
+        throw new Error("Completed study already exceeds your default budget. Keep a larger limit for this day.");
+    }
+    return { ...workspace, dayLimits: (workspace.dayLimits || []).filter(d => d.date !== date) };
 }
 
 export function reviewMoveWarning(workspace, topic, date, today = dateKey()) {

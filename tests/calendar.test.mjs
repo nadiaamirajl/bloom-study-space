@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { addDays } from "../public/js/scheduler.js";
 import { dayPlan, reviewKey, scheduledPrepItems, prepStatus } from "../public/js/assessment-planner.js";
-import { weekStart, forecastRange, calendarDay, moveReviewPlan, movePrepPlan, resetReviewPlan, setCourseLimitPlan } from "../public/js/calendar-planner.js";
+import { weekStart, forecastRange, calendarDay, moveReviewPlan, movePrepPlan, resetReviewPlan, setDayLimitsPlan } from "../public/js/calendar-planner.js";
 import { readWorkspace, saveExtraSession, recordExtraSession, deleteExtraSession, moveReview, recordReview, movePreparation, recordPreparation, saveAssessment, setDayLimit } from "../public/js/storage.js";
 
 const today = "2027-01-01";
@@ -65,17 +65,17 @@ test("mandatory prep conflict may be moved earlier without moving exam; impossib
 test("manual reservations cannot push another explicit reservation out of a full day",()=>{
     const ws=w({assessments:[a("a1","A","2027-01-04",["a"]),a("b1","B","2027-01-04",["b"])]});
     assert.throws(()=>moveReviewPlan(ws,reviewKey(ws.topics[2]),"2027-01-02",today),/day is full/);
-    const raised=setCourseLimitPlan(ws,"2027-01-02",3,today);
+    const raised=setDayLimitsPlan(ws,"2027-01-02",3,120,today);
     const moved=moveReviewPlan(raised,reviewKey(ws.topics[2]),"2027-01-02",today);
-    assert.equal(dayPlan(moved,"2027-01-02").limit,3);
-    assert.equal(dayPlan(moved,"2027-01-03").limit,2);
+    assert.equal(dayPlan(moved,"2027-01-02").limits.blocks,3);
+    assert.equal(dayPlan(moved,"2027-01-03").limits.blocks,2);
     assert.equal(dayPlan(moved,"2027-01-02").reviews.some(r=>r.topic.id==="c"),true);
 });
 
 test("future reservation validation does not double-count an earlier projected manual review",()=>{
     let ws=w({topics:[t("a","A"),t("b","B")]});
-    ws=setCourseLimitPlan(ws,today,1,today);
-    ws=setCourseLimitPlan(ws,"2027-01-02",1,today);
+    ws=setDayLimitsPlan(ws,today,1,90,today);
+    ws=setDayLimitsPlan(ws,"2027-01-02",1,90,today);
     ws=moveReviewPlan(ws,reviewKey(ws.topics[0]),today,today);
     ws=moveReviewPlan(ws,reviewKey(ws.topics[1]),"2027-01-02",today);
     const days=forecastRange(ws,today,"2027-01-02",today);
@@ -105,7 +105,7 @@ test("persisted manual early review advances from actual completion, then clears
     assert.throws(()=>recordReview("a","good",today),/already been reviewed/);
 });
 
-test("extra session consumes course capacity, persists, and cannot modify review history or interval",()=>{
+test("extra session consumes study capacity, persists, and cannot modify review history or interval",()=>{
     mockStorage(w({history:[{topic:"a",course:"A",date:today,rating:"good"}]}));
     const s=saveExtraSession({course:"B",title:"Practice",date:today},today);
     assert.equal(dayPlan(readWorkspace(),today).extras[0].status,"reserved");
@@ -116,11 +116,11 @@ test("extra session consumes course capacity, persists, and cannot modify review
     assert.equal(readWorkspace().history.length,1);
     assert.throws(()=>recordExtraSession(s.id,today),/not available/);
     assert.throws(()=>deleteExtraSession(s.id),/cannot be deleted/);
-    setDayLimit(today,3,today);
+    setDayLimit(today,3,90,today);
     const extra=saveExtraSession({course:"C",title:"Other",date:today},today);
     deleteExtraSession(extra.id);
     assert.equal(readWorkspace().extraSessions.length,1);
-    assert.throws(()=>setDayLimit(today,1,today),/already exceed/);
+    assert.throws(()=>setDayLimit(today,1,90,today),/already exceed/);
 });
 
 test("moved exam prep completion records actual date; changes to scope/date remove stale overrides",()=>{

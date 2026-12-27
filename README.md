@@ -54,6 +54,10 @@ manageable without overwhelming students.
 - Preserve ideal spaced repetition dates during manual rescheduling.
 - Add and complete independent extra study sessions.
 - Adjust daily course capacity and resolve scheduling conflicts.
+- Customize daily study block limits with optional time budgets.
+- Estimate study duration for individual review sessions.
+- Automatically defer reviews when available study capacity
+  is reached.
 
 ## Tech Stack
 
@@ -130,10 +134,10 @@ node --test tests/*.test.mjs
 - [x] Adaptive spaced repetition
 - [x] Assessment-aware scheduling
 - [x] Interactive calendar
-- [ ] Scheduling engine refinement
+- [x] Scheduling engine refinement
   - [x] Assessment priority scoring
-  - [ ] Study block and duration limits
-- [ ] Application UI/UX refinement
+  - [x] Flexible study capacity management
+- [ ] Core workspace UI/UX refinement
 - [ ] Study dashboard
 - [ ] Grade tracker
 - [ ] Botanical garden and gamification

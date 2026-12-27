@@ -31,24 +31,28 @@ test("required H-1/H-2 reservations precede regular reviews, conflict remains vi
         a("examC","C","2027-01-03","final",["tc"])
     ]);
     const plan=dayPlan(ws,"2027-01-01");
-    assert.deepEqual(plan.courses,["A","B"]);
+    assert.deepEqual(plan.used,{blocks:2,minutes:75});
     assert.deepEqual(plan.prep.map(g=>[g.course,g.status]),[["A","reserved"],["B","reserved"],["C","conflict"]]);
-    assert.deepEqual(plan.reviews.map(r=>r.topic.course).sort(),["A","B"]);
-    assert.deepEqual(plan.deferred.map(r=>r.topic.course).sort(),["C","D"]);
+    assert.deepEqual(plan.reviews,[]);
+    assert.deepEqual(plan.deferred.map(r=>r.topic.course).sort(),["A","B","C","D"]);
     assert.equal(prepStatus(ws,prepItems(ws.assessments[2])[0],"2027-01-01"),"conflict");
 });
 
-test("same-course exams use one course slot; unknown scope still reserves prep", () => {
+test("same-course exam prep shares one block but sums minutes; unknown scope still reserves prep", () => {
     const ws=w([c("A"),c("B"),c("C")],[t("a","A"),t("b","B")],[
         a("a1","A","2027-01-02","quiz",[]),
         a("a2","A","2027-01-03","quiz",["a"]),
         a("b1","B","2027-01-03","final",["b"])
-    ]);
+    ],{studyLimits:{blocks:2,minutes:90}});
     const plan=dayPlan(ws,"2027-01-01");
     assert.equal(plan.prep.length,2);
     assert.equal(plan.prep[0].items.length,2);
     assert.equal(plan.prep[0].items[0].mapped,false);
-    assert.equal(plan.courses.length,2);
+    assert.equal(plan.prep[0].minutes,75);
+    assert.equal(plan.prep[0].status,"reserved");
+    assert.equal(plan.prep[1].status,"conflict");
+    assert.deepEqual(plan.used,{blocks:1,minutes:75});
+    assert.equal(plan.reviews.length,0);
 });
 
 test("exam target is distinct from ideal SRS date; strategies and unknown scope preserve progress", () => {
@@ -57,7 +61,7 @@ test("exam target is distinct from ideal SRS date; strategies and unknown scope 
     assert.equal(idealBeforeExam(ws,topic,"2027-01-03"),"2027-01-03");
     assert.equal(topic.due,"2027-01-20");
     assert.equal(dayPlan(ws,"2027-01-03").reviews.length,1);
-    assert.equal(idealBeforeExam(ws,topic,"2027-01-04"),"2027-01-20");
+    assert.equal(idealBeforeExam(ws,topic,"2027-01-04"),"2027-01-03");
     assert.equal(reviewPaused(ws,topic,"2027-01-07"),true);
     ws.assessments.push(a("later","A","2027-02-01","final",[]));
     assert.equal(reviewPaused(ws,topic,"2027-01-07"),false);
@@ -68,13 +72,14 @@ test("exam target is distinct from ideal SRS date; strategies and unknown scope 
     assert.equal(reviewPaused(ws,topic,"2027-01-07"),false);
 });
 
-test("completed work counts toward today's course capacity", () => {
+test("completed work counts toward today's blocks and time budget", () => {
     const ws=w([c("A"),c("B"),c("C")],[t("a","A")],[
         a("examB","B","2027-01-03","quiz",[]),
         a("examC","C","2027-01-03","quiz",[])
     ],{history:[{topic:"a",date:"2027-01-01",course:"A"}]});
     const plan=dayPlan(ws,"2027-01-01");
-    assert.deepEqual(plan.courses,["A","B"]);
+    assert.deepEqual(plan.used,{blocks:2,minutes:70});
+    assert.deepEqual(plan.completed,{blocks:1,minutes:25});
     assert.equal(plan.prep[1].status,"conflict");
 });
 

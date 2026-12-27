@@ -127,3 +127,28 @@ button.calendar-event:hover, a.calendar-event:hover { border-color: var(--event-
     .calendar-jump { width: 100%; }
     .calendar-event { min-height: 52px; }
 }
+
+/* Phase 8B: compact, readable budget counts and default controls. */
+.calendar-toolbar-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.calendar-budget { display:grid; gap:2px; }
+.calendar-budget.over-budget { color:#815021; font-weight:700; }
+.calendar-budget-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    font-size: 14px;
+    font-weight: 650;
+    cursor: pointer;
+}
+.calendar-budget-toggle input {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    accent-color: var(--primary);
+}
+.calendar-budget-toggle small { font-weight: 400; }
+@container (max-width: 599px) {
+    .calendar-toolbar-actions { width:100%; }
+    .calendar-toolbar-actions > .btn { flex:1 1 140px; }
+}

@@ -9,6 +9,7 @@ import {
     scheduledPrepItems, prepStatus
 } from "./assessment-planner.js";
 import { forecastRange, PREVIEW_DAYS } from "./calendar-planner.js";
+import { formatBudgetMinutes } from "./study-capacity.js";
 
 const view = document.getElementById("assessment-view");
 const editor = document.getElementById("assessment-editor");
@@ -31,7 +32,10 @@ function dayPanel(workspace, today) {
     const code = id => escapeHTML(workspace.courses.find(c => c.id === id)?.code || "");
     const regular = new Map();
     for (const item of plan.reviews) {
-        regular.set(item.topic.course, (regular.get(item.topic.course) || 0) + 1);
+        const summary = regular.get(item.topic.course) || { count: 0, minutes: 0 };
+        summary.count++;
+        summary.minutes += item.minutes;
+        regular.set(item.topic.course, summary);
     }
     const conflicts = plan.prep.filter(g => g.status === "conflict").length;
 
@@ -41,16 +45,16 @@ function dayPanel(workspace, today) {
                 <div>
                     <h2>Daily preparation plan</h2>
                     <p>${escapeHTML(planDate === today ? "Today's plan" : "Preview for selected date")}
-                        · ${plan.courses.length}/${plan.limit} courses</p>
+                        · ${plan.used.blocks}/${plan.limits.blocks} blocks · ${formatBudgetMinutes(plan.used, plan.limits)}</p>
                 </div>
                 <div class="field plan-date-field">
                     <label for="plan-date">Plan date</label>
                     <input id="plan-date" type="date" value="${planDate}" max="${addDays(today, PREVIEW_DAYS)}">
                 </div>
             </div>
-            ${conflicts || plan.courses.length > plan.limit ? `
+            ${conflicts || plan.overLimit ? `
                 <p class="plan-warning">
-                    ${conflicts ? `${conflicts} required preparation course(s) conflict with the daily limit. ` : ""}
+                    ${conflicts ? `${conflicts} required preparation block(s) conflict with the daily study budget. ` : ""}
                     Required dates remain visible. Existing completed work is not erased.
                 </p>` : ""}
             <div class="stack assessment-plan-list">
@@ -61,7 +65,7 @@ function dayPanel(workspace, today) {
                         <div>${group.items.map(item => {
                             const status = prepStatus(workspace, item, today);
                             return `<div class="prep-line">
-                                <span>${item.moved ? (item.stage === "study" ? "Exam study (moved)" : "Exam review (moved)") : item.label} · ${escapeHTML(item.assessmentName)}
+                                <span>${item.moved ? (item.stage === "study" ? "Exam study (moved)" : "Exam review (moved)") : item.label} · ${escapeHTML(item.assessmentName)} · ${item.minutes} min
                                     ${!item.mapped ? " · scope missing" : ""}</span>
                                 <span class="tag prep-status ${status}">${statusText[status]}</span>
                             </div>`;
@@ -70,19 +74,19 @@ function dayPanel(workspace, today) {
                 ).join("") : "<p>No required exam preparation on this date.</p>"}
                 <h3>Regular review allocation</h3>
                 ${planDate < today ? "<p>Past regular reviews are recorded in study history.</p>"
-                    : regular.size ? [...regular].map(([id, count]) => `
+                    : regular.size ? [...regular].map(([id, { count, minutes }]) => `
                         <div class="assessment-plan-row">
                             <strong>${code(id)}</strong>
-                            <span>${count} topic${count === 1 ? "" : "s"} planned</span>
+                            <span>${count} topic${count === 1 ? "" : "s"} · ${minutes} min planned</span>
                         </div>`).join("") : "<p>No regular topics allocated for this date.</p>"}
                 ${planDate >= today && plan.deferred.length ? `
-                    <p class="plan-warning">${plan.deferred.length} regular review(s) waiting for course capacity:
+                    <p class="plan-warning">${plan.deferred.length} regular review(s) waiting for study capacity:
                         ${[...new Set(plan.deferred.map(item => item.topic.course))].map(code).join(", ")}.
                         Their original review dates are unchanged.</p>` : ""}
                 ${planDate >= today && regular.size ? '<div><a href="#courses" class="btn small">View courses</a></div>' : ""}
                 ${plan.extras.length ? `<h3>Extra study sessions</h3>
                     ${plan.extras.map(s => `<div class="assessment-plan-row"><strong>${code(s.course)}</strong>
-                        <span>${escapeHTML(s.title)} · ${s.completed ? "Completed" : planDate < today ? "Missed" : statusText[s.status]}</span></div>`).join("")}` : ""}
+                        <span>${escapeHTML(s.title)} · ${s.minutes} min · ${s.completed ? "Completed" : planDate < today ? "Missed" : statusText[s.status]}</span></div>`).join("")}` : ""}
                 <div><a href="#calendar" class="btn small">Manage schedule in calendar</a></div>
             </div>
             ${planDate > today ? '<p>Future preview uses current review progress; the plan will be recalculated after study sessions.</p>' : ""}
@@ -129,7 +133,7 @@ function assessmentCard(assessment, workspace, today) {
                             return `<div class="prep-line">
                                 <div>
                                     <strong>${item.moved ? (item.stage === "study" ? "Exam study (moved)" : "Exam review (moved)") : item.label}</strong>
-                                    <p>${formatStudyDate(item.date)} · ${item.stage === "study" ? "Practice and fill gaps" : "Recall and check understanding"}</p>
+                                    <p>${formatStudyDate(item.date)} · ${item.minutes} min · ${item.stage === "study" ? "Practice and fill gaps" : "Recall and check understanding"}</p>
                                     ${item.moved ? `<p>Originally ${item.label} · ${formatStudyDate(item.idealDate)}</p>` : ""}
                                 </div>
                                 <span class="tag prep-status ${status}">${statusText[status]}</span>

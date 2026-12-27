@@ -6,6 +6,7 @@ import {
 } from "./storage.js";
 
 import { uiIcon } from "./icons.js";
+import { DEFAULT_REVIEW_MINUTES } from "./study-capacity.js";
 import {
     dateKey, formatStudyDate, topicStatus, reviewOptions
 } from "./scheduler.js";
@@ -48,7 +49,7 @@ function topicRow(topic, today, workspace, plan) {
     const labels = {
         unlearned: "Not learned", due: "Due today", overdue: "Overdue",
         upcoming: "Upcoming", reviewed: "Reviewed today",
-        paused: "Regular review paused", deferred: "Waiting for a course slot",
+        paused: "Regular review paused", deferred: "Waiting for study capacity",
         planned: "Exam-priority review", scheduled: "Rescheduled", manual: "Manual review"
     };
     const id = escapeHTML(topic.id);
@@ -64,6 +65,7 @@ function topicRow(topic, today, workspace, plan) {
         <li class="topic-row">
             <div class="topic-details">
                 <strong>${title}</strong>
+                <span class="topic-meta">${topic.minutes} min / review</span>
                 <div class="topic-meta">
                     <span class="tag study-status ${status}">${labels[status]}</span>
                     ${dates}
@@ -185,7 +187,7 @@ export function renderCourses(message = "") {
                 </button>
             </div>` : ""}
             <p class="course-status" role="status">${escapeHTML(message)}</p>
-            ${plan.deferred.length ? `<p class="plan-warning">${plan.deferred.length} regular review(s) waiting for course capacity. Exam preparation takes priority. <a href="#assessments">See today's plan</a>.</p>` : ""}
+            ${plan.deferred.length ? `<p class="plan-warning">${plan.deferred.length} regular review(s) waiting for study capacity. Exam preparation takes priority. <a href="#assessments">See today's plan</a>.</p>` : ""}
 
             ${courses.length
                 ? `<div class="course-grid">${courses.map(course =>
@@ -253,6 +255,11 @@ function topicFields(topic) {
                    value="${escapeHTML(topic?.title)}" required
                    placeholder="e.g. Recursion">
         </div>
+        <div class="field">
+            <label for="topic-minutes">Review duration (minutes)</label>
+            <input id="topic-minutes" name="minutes" type="number" min="5" max="180" step="1"
+                   value="${topic?.minutes ?? DEFAULT_REVIEW_MINUTES}" required>
+        </div>
     `;
 }
 
@@ -302,14 +309,14 @@ function openLearningEditor(topic) {
 function openReviewEditor(topic) {
     const today = dateKey();
     if (!dayPlan(readWorkspace(), today).reviews.some(item => item.topic.id === topic.id)) {
-        throw new Error("This topic is not planned for an available course slot today.");
+        throw new Error("This topic is not planned for available study capacity today.");
     }
 
     editing = { type: "review", id: topic.id };
     document.getElementById("editor-title").textContent = "Review session";
 
     fields.innerHTML = `
-        <p><strong>${escapeHTML(topic.title)}</strong></p>
+        <p><strong>${escapeHTML(topic.title)}</strong> · ${topic.minutes} min</p>
         <div class="review-instructions">
             Close your notes. Explain the topic in your own words or solve a new problem.
             Then check your answer and rate how independently you did it.
@@ -437,7 +444,8 @@ form.addEventListener("submit", event => {
             saveTopic({
                 id: editing.id,
                 course: editing.course,
-                title: data.get("title")
+                title: data.get("title"),
+                minutes: Number(data.get("minutes"))
             });
         }
 

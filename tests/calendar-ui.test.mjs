@@ -24,7 +24,8 @@ test("calendar wiring renders cards and saves a simulated drag/drop, extra sessi
         close() { this.open=false; this.listeners.close?.(); }
     });
     const ids = ["calendar-view","calendar-editor","calendar-editor-form","calendar-fields",
-        "calendar-error","calendar-editor-title","calendar-submit","cancel-calendar"];
+        "calendar-error","calendar-editor-title","calendar-submit","cancel-calendar",
+        "calendar-minute-field","calendar-minutes"];
     const nodes = new Map(ids.map(id=>[id,stub()]));
     let formValues = {};
     const globals = {
@@ -67,11 +68,37 @@ test("calendar wiring renders cards and saves a simulated drag/drop, extra sessi
     assert.match(view.innerHTML,/Session rescheduled/);
 
     trigger(view,"click","[data-limit]",{limit:target});
-    submit({limit:"3"});
-    assert.equal(state().dayLimits[0].limit,3);
+    assert.match(fields.innerHTML,/Maximum study blocks/);
+    assert.match(fields.innerHTML,/Set a daily time budget/);
+    assert.match(fields.innerHTML,/calendar-minute-field" class="field" hidden/);
+    form.listeners.change({target:{id:"calendar-time-budget",checked:true}});
+    assert.equal(nodes.get("calendar-minute-field").hidden,false);
+    assert.equal(nodes.get("calendar-minutes").disabled,false);
+    submit({blocks:"3",minutes:"120",timeBudget:"yes"});
+    assert.equal(state().dayLimits[0].blocks,3);
+    assert.equal(state().dayLimits[0].minutes,120);
+    assert.match(view.innerHTML,/120 min/);
+    trigger(view,"click","[data-limit]",{limit:target});
+    trigger(form,"click","[data-editor]",{editor:"reset-limit"});
+    assert.equal(state().dayLimits.length,0);
+    trigger(view,"click","[data-nav]",{nav:"defaults"});
+    assert.match(fields.innerHTML,/Time budget/);
+    submit({blocks:"2",minutes:"100",timeBudget:"yes"});
+    assert.deepEqual(state().studyLimits,{blocks:2,minutes:100});
+    assert.match(view.innerHTML,/100 min/);
+    trigger(view,"click","[data-nav]",{nav:"defaults"});
+    form.listeners.change({target:{id:"calendar-time-budget",checked:false}});
+    assert.equal(nodes.get("calendar-minute-field").hidden,true);
+    assert.equal(nodes.get("calendar-minutes").disabled,true);
+    submit({blocks:"2"});
+    assert.deepEqual(state().studyLimits,{blocks:2,minutes:null});
+    assert.match(view.innerHTML,/min planned/);
+    assert.doesNotMatch(view.innerHTML,/\/null min/);
     trigger(view,"click","[data-nav]",{nav:"add"});
-    submit({title:"Extra practice",course:"A",date:today});
+    assert.match(fields.innerHTML,/Duration \(minutes\)/);
+    submit({title:"Extra practice",course:"A",date:today,minutes:"35"});
     assert.equal(state().extraSessions[0].date,today);
+    assert.equal(state().extraSessions[0].minutes,35);
     trigger(view,"click","button[data-event]",{event:cardId("Extra practice")});
     trigger(form,"click","[data-editor]",{editor:"complete-extra"});
     assert.equal(state().extraSessions[0].completed,true);
@@ -85,6 +112,7 @@ test("calendar wiring renders cards and saves a simulated drag/drop, extra sessi
     assert.match(fields.innerHTML,/How did the review go/);
     submit({rating:"good"});
     assert.equal(state().history.length,1);
+    assert.equal(state().history[0].minutes,25);
     assert.equal(state().topics[0].due,addDays(today,8));
     assert.equal(state().reviewMoves.length,0);
 });

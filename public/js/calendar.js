@@ -1,10 +1,11 @@
 import {
     courseColor, readWorkspace, moveReview, resetReview, movePreparation, resetPreparation,
-    saveExtraSession, deleteExtraSession, recordExtraSession, recordReview, recordPreparation, setDayLimit
+    saveExtraSession, deleteExtraSession, recordExtraSession, recordReview, recordPreparation, setDayLimit, resetDayLimit, setDefaultLimits
 } from "./storage.js";
 import { dateKey, addDays, formatStudyDate, reviewOptions } from "./scheduler.js";
 import { weekStart, forecastRange, calendarDay, PREVIEW_DAYS, reviewMoveWarning } from "./calendar-planner.js";
-import { courseLimit } from "./assessment-planner.js";
+import { dayLimits, defaultStudyLimits, DEFAULT_EXTRA_MINUTES, DEFAULT_TIME_BUDGET_MINUTES,
+    formatBudgetMinutes } from "./study-capacity.js";
 
 const view = document.getElementById("calendar-view");
 const editor = document.getElementById("calendar-editor");
@@ -34,7 +35,7 @@ function card(event, index, workspace) {
     events.set(id, event);
     const classes = "calendar-event " + event.status + (event.type === "assessment" ? " assessment-event" : "");
     const contents = `<span class="calendar-event-meta"><span>${escapeHTML(course?.code || "")}</span>
-        <span>${escapeHTML(event.label)}</span></span>
+        <span>${escapeHTML(event.label)}${event.minutes ? ` · ${event.minutes} min` : ""}</span></span>
         <strong>${escapeHTML(event.title)}</strong>
         ${statusLabel[event.status] ? `<span class="calendar-event-status">${statusLabel[event.status]}</span>` : ""}
         ${event.type === "prep" && !event.mapped && event.status !== "completed" ? '<span class="calendar-event-status">Map topics first</span>' : ""}
@@ -70,7 +71,10 @@ export function renderCalendar(message = "") {
                     <button class="btn calendar-nav" type="button" data-nav="next" aria-label="Next week" ${addDays(start,7)>todayMax() ? "disabled" : ""}>›</button>
                     <button class="btn" type="button" data-nav="today">Today</button>
                 </div>
-                <button class="btn primary" type="button" data-nav="add">+ Extra study session</button>
+                <div class="calendar-toolbar-actions">
+                    <button class="btn" type="button" data-nav="defaults">Default limits</button>
+                    <button class="btn primary" type="button" data-nav="add">+ Extra study session</button>
+                </div>
             </div>
             <div class="calendar-tools">
                 <p>Drag a study card to another day, or open it to choose a date. Exam dates are edited in Assessments.</p>
@@ -85,17 +89,21 @@ export function renderCalendar(message = "") {
                         <div class="calendar-date"><span>${weekday(day.date)}</span><strong>${Number(day.date.slice(-2))}</strong>
                             ${day.date === today ? '<span class="calendar-today-label">Today</span>' : ""}</div>
                         <div class="calendar-day-capacity">
-                            <span>${day.courses.length}/${day.limit} courses</span>
-                            ${day.date >= today && day.date <= todayMax() ? `<button class="calendar-limit" type="button" data-limit="${day.date}" aria-label="Change course limit for ${formatStudyDate(day.date)}">Limit</button>` : ""}
+                            <div class="calendar-budget ${day.overLimit ? "over-budget" : ""}">
+                                <span>${day.used.blocks}/${day.limits.blocks} blocks</span>
+                                <span>${formatBudgetMinutes(day.used, day.limits)}</span>
+                                ${day.overLimit ? '<span>Completed work exceeds limit</span>' : ""}
+                            </div>
+                            ${day.date >= today && day.date <= todayMax() ? `<button class="calendar-limit" type="button" data-limit="${day.date}" aria-label="Change study limits for ${formatStudyDate(day.date)}">Limit</button>` : ""}
                         </div>
                     </header>
                     <div class="calendar-events">${day.events.length ? day.events.map(e => card(e, index++, workspace)).join("") :
                         '<p class="calendar-empty">No sessions</p>'}
-                    ${day.waiting ? `<p class="calendar-waiting">${day.waiting} regular review(s) waiting for a course slot.</p>` : ""}
+                    ${day.waiting ? `<p class="calendar-waiting">${day.waiting} regular review(s) waiting for available study capacity.</p>` : ""}
                     </div>
                 </section>`).join("")}
             </div>
-            <p class="calendar-footnote">Future reviews are a preview of one pending review per topic. Bloom recalculates them after each completed review. Extra sessions do not change spaced repetition.</p>`;
+            <p class="calendar-footnote">Counts include completed and reserved blocks; minutes are planned estimates. Same-course exam preparation on one day shares a block and adds up its minutes. Future reviews are a preview of one pending review per topic. Bloom recalculates them after each completed review. Extra sessions do not change spaced repetition.</p>`;
         if (message) view.querySelector(".calendar-feedback").focus({preventScroll:true});
     } catch (error) {
         view.innerHTML = `<section class="panel stack"><h2>Unable to show calendar</h2><p>${escapeHTML(error.message)}</p>
@@ -129,6 +137,8 @@ function openExtra(workspace, event = null, date = null) {
             ${workspace.courses.map(c => `<option value="${escapeHTML(c.id)}" ${c.id === existing?.course ? "selected" : ""}>${escapeHTML(c.code + " · " + c.name)}</option>`).join("")}
         </select></div>
         ${dateField(defaultDate < today ? today : defaultDate)}
+        <div class="field"><label for="extra-minutes">Duration (minutes)</label>
+            <input id="extra-minutes" name="minutes" type="number" min="5" max="180" step="1" value="${existing?.minutes ?? DEFAULT_EXTRA_MINUTES}" required></div>
         <p>Extra study is independent of spaced repetition. Completing it records study activity without changing your review interval.</p>
         ${existing ? `<div class="calendar-dialog-actions">
             ${event?.date === today && event.status === "reserved" ? '<button type="button" class="btn primary" data-editor="complete-extra">Mark done</button>' : ""}
@@ -143,12 +153,12 @@ function openEvent(event, date = null) {
     const dateValue = date || (event.date < today ? today : event.date);
     begin("move", event, isReview ? "Review session" : "Exam preparation", "Save date", `
         <div class="calendar-dialog-summary"><strong>${escapeHTML(event.title)}</strong>
-            <p>${escapeHTML(event.label)} · ${formatStudyDate(event.date)}</p>
+            <p>${escapeHTML(event.label)} · ${formatStudyDate(event.date)} · ${event.minutes} min</p>
             <p>${isReview ? "Ideal spaced review" : "Original preparation date"}: ${formatStudyDate(event.idealDate)}</p></div>
         ${dateField(dateValue)}
         <p>${isReview ? "Moving changes only this pending review. The next interval starts when you actually complete and rate it." :
             "The exam date stays fixed. Study must be before exam review, and both must be before the exam."}</p>
-        ${event.status === "conflict" ? '<p class="plan-warning">This course has no available slot on its selected day. Move it or increase the daily limit in the calendar.</p>' : ""}
+        ${event.status === "conflict" ? '<p class="plan-warning">This session exceeds the available study blocks or minutes, or required preparation conflicts. Move it or increase the daily limit in the calendar.</p>' : ""}
         ${!isReview && !event.mapped ? '<a class="topic-goal" href="#assessments">Map tested topics in Assessments</a>' : ""}
         <div class="calendar-dialog-actions">
             ${event.date === today && event.status === "reserved" && (isReview || event.mapped) ?
@@ -162,7 +172,7 @@ function openRating(event) {
     const topic = workspace.topics.find(t => t.id === event.topic);
     if (!topic) throw new Error("Topic not found.");
     begin("rating", event, "Review session", "Complete review", `
-        <strong>${escapeHTML(topic.title)}</strong><p>Try recalling or solving the topic without notes. Check your answer, then select a rating.</p>
+        <strong>${escapeHTML(topic.title)}</strong><p>Estimated duration: ${topic.minutes} min.</p><p>Try recalling or solving the topic without notes. Check your answer, then select a rating.</p>
         <fieldset class="rating-list"><legend>How did the review go?</legend>
             ${reviewOptions(topic).map(option => `<label class="rating-option">
                 <input type="radio" name="rating" value="${option.key}" required>
@@ -172,13 +182,33 @@ function openRating(event) {
         </fieldset>`);
 }
 
+function limitFields(limits) {
+    const enabled = limits.minutes !== null;
+    return `<div class="field"><label for="calendar-blocks">Maximum study blocks</label>
+        <input id="calendar-blocks" name="blocks" type="number" min="1" max="10" step="1" value="${limits.blocks}" required></div>
+        <label class="calendar-budget-toggle">
+            <input id="calendar-time-budget" name="timeBudget" type="checkbox" value="yes" ${enabled ? "checked" : ""} aria-controls="calendar-minute-field">
+            <span>Set a daily time budget <small>(optional)</small></span>
+        </label>
+        <div id="calendar-minute-field" class="field" ${enabled ? "" : "hidden"}><label for="calendar-minutes">Time budget (minutes)</label>
+        <input id="calendar-minutes" name="minutes" type="number" min="5" max="600" step="1" value="${limits.minutes ?? DEFAULT_TIME_BUDGET_MINUTES}" required ${enabled ? "" : "disabled"}></div>`;
+}
+
 function openLimit(date) {
     const workspace = readWorkspace();
-    begin("limit", date, "Course limit", "Save limit", `
-        <p>${formatStudyDate(date)}. The usual limit is two distinct courses, not two study sessions.</p>
-        <div class="field"><label for="calendar-limit-value">Maximum courses on this date</label>
-            <input id="calendar-limit-value" name="limit" type="number" min="1" max="10" step="1" value="${courseLimit(workspace, date)}" required></div>
-        <p>Only this day changes. Required preparation still takes priority; reducing the limit may create conflicts.</p>`);
+    const override = workspace.dayLimits.some(d => d.date === date);
+    begin("limit", date, "Study limits", "Save limit", `
+        <p>${formatStudyDate(date)}. Reviews, exam preparation and extra sessions share these limits.</p>
+        ${limitFields(dayLimits(workspace, date))}
+        <p>Only this date changes. Required preparation takes priority; existing completed work is kept.</p>
+        ${override ? '<button class="btn" type="button" data-editor="reset-limit">Use default limits</button>' : ""}`);
+}
+
+function openDefaults() {
+    begin("defaults", null, "Default study limits", "Save defaults", `
+        <p>These limits apply to all days without a custom limit.</p>
+        ${limitFields(defaultStudyLimits(readWorkspace()))}
+        <p>Changing the defaults may create conflicts, but never removes completed work or manual dates.</p>`);
 }
 
 function done(message, date = null) {
@@ -198,6 +228,7 @@ view.addEventListener("click", event => {
                 case "next": if (addDays(start,7) <= todayMax()) { start = addDays(start,7); renderCalendar(); } break;
                 case "today": start = weekStart(dateKey()); renderCalendar(); break;
                 case "add": openExtra(readWorkspace()); break;
+                case "defaults": openDefaults(); break;
             }
         } else if (limit) openLimit(limit.dataset.limit);
         else if (cardButton) openEvent(events.get(cardButton.dataset.event));
@@ -241,6 +272,13 @@ view.addEventListener("drop", event => {
     if (item && item.date !== day.dataset.date) openEvent(item, day.dataset.date);
 });
 
+form.addEventListener("change", event => {
+    if (event.target.id !== "calendar-time-budget") return;
+    const enabled = event.target.checked;
+    document.getElementById("calendar-minute-field").hidden = !enabled;
+    document.getElementById("calendar-minutes").disabled = !enabled;
+});
+
 form.addEventListener("submit", event => {
     event.preventDefault();
     if (!selected) return;
@@ -249,11 +287,14 @@ form.addEventListener("submit", event => {
     try {
         const { mode, value } = selected;
         if (mode === "extra") {
-            saveExtraSession({id:value?.id, course:data.get("course"), title:data.get("title"), date});
+            saveExtraSession({id:value?.id, course:data.get("course"), title:data.get("title"), date, minutes:Number(data.get("minutes"))});
             done("Extra study session saved.", date);
         } else if (mode === "limit") {
-            setDayLimit(value, Number(data.get("limit")));
-            done("Course limit updated for this date.", value);
+            setDayLimit(value, Number(data.get("blocks")), data.get("timeBudget") === "yes" ? Number(data.get("minutes")) : null);
+            done("Study limits updated for this date.", value);
+        } else if (mode === "defaults") {
+            setDefaultLimits(Number(data.get("blocks")), data.get("timeBudget") === "yes" ? Number(data.get("minutes")) : null);
+            done("Default study limits updated.");
         } else if (mode === "rating") {
             const topic = recordReview(value.topic, data.get("rating"));
             done("Review completed. Next ideal review: " + formatStudyDate(topic.due) + ".", dateKey());
@@ -295,6 +336,10 @@ form.addEventListener("click", event => {
                     deleteExtraSession(value.id);
                     done("Extra session deleted.");
                 }
+                break;
+            case "reset-limit":
+                resetDayLimit(value);
+                done("Default limits restored for this date.", value);
                 break;
             case "reset":
                 if (value.type === "review") resetReview(value.id);

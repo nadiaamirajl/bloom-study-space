@@ -1,7 +1,9 @@
 // Bloom | local workspace, CRUD operations and review persistence.
 import { dateKey, addDays, emptyStudyState, startLearning, completeReview } from "./scheduler.js";
 import { STRATEGIES, assessmentType, isExam, dayPlan, prepItems, scheduledPrepItems, reviewKey } from "./assessment-planner.js";
-import { availableDate, assertReservation, moveReviewPlan, resetReviewPlan, movePrepPlan, setCourseLimitPlan } from "./calendar-planner.js";
+import { availableDate, assertReservation, moveReviewPlan, resetReviewPlan, movePrepPlan, setDayLimitsPlan, resetDayLimitsPlan } from "./calendar-planner.js";
+import { defaultStudyLimits, dayLimits, topicMinutes, extraMinutes, reviewHistoryMinutes,
+    prepHistoryMinutes, validateDuration, validateLimits, DEFAULT_REVIEW_MINUTES, DEFAULT_EXTRA_MINUTES } from "./study-capacity.js";
 const STORAGE_KEY = "bloom-study-space.workspace.v1";
 
 export const COURSE_COLORS = [
@@ -22,7 +24,7 @@ export function readWorkspace() {
 
     if (raw === null) {
         return { courses: [], topics: [], history: [], assessments: [], prepHistory: [],
-            reviewMoves: [], prepMoves: [], extraSessions: [], dayLimits: [] };
+            reviewMoves: [], prepMoves: [], extraSessions: [], dayLimits: [], studyLimits: defaultStudyLimits({}) };
     }
 
     const workspace = JSON.parse(raw);
@@ -44,15 +46,18 @@ export function readWorkspace() {
         courses: workspace.courses.map(course => ({strategy: "spaced", ...course})),
         topics: workspace.topics.map(topic => ({
             ...emptyStudyState(),
-            ...topic
+            ...topic,
+            minutes: topicMinutes(topic)
         })),
-        history: workspace.history || [],
+        history: (workspace.history || []).map(h => ({ ...h, minutes: reviewHistoryMinutes(h) })),
         assessments: workspace.assessments || [],
-        prepHistory: workspace.prepHistory || [],
+        prepHistory: (workspace.prepHistory || []).map(h => ({ ...h, minutes: prepHistoryMinutes(h) })),
         reviewMoves: workspace.reviewMoves || [],
         prepMoves: workspace.prepMoves || [],
-        extraSessions: workspace.extraSessions || [],
-        dayLimits: workspace.dayLimits || []
+        extraSessions: (workspace.extraSessions || []).map(s => ({ ...s, minutes: extraMinutes(s) })),
+        studyLimits: defaultStudyLimits(workspace),
+        // Reinterpret legacy date-specific course-limit values as block counts.
+        dayLimits: (workspace.dayLimits || []).map(d => ({ date: d.date, ...dayLimits(workspace, d.date) }))
     };
 }
 
@@ -127,7 +132,7 @@ export function deleteCourse(id) {
     writeWorkspace(workspace);
 }
 
-export function saveTopic({ id, course, title }) {
+export function saveTopic({ id, course, title, minutes }) {
     const workspace = readWorkspace();
     title = requiredText(title, "Topic name", 120);
 
@@ -152,7 +157,8 @@ export function saveTopic({ id, course, title }) {
         ...existing,
         id: existing ? existing.id : crypto.randomUUID(),
         course,
-        title
+        title,
+        minutes: validateDuration(minutes ?? existing?.minutes ?? DEFAULT_REVIEW_MINUTES)
     };
 
     if (existing) {
@@ -221,7 +227,8 @@ export function recordReview(id, rating, reviewDate = dateKey()) {
         intervalBefore: topic.interval,
         intervalAfter: updated.interval,
         dueBefore: topic.due,
-        dueAfter: updated.due
+        dueAfter: updated.due,
+        minutes: topicMinutes(topic)
     });
     workspace.reviewMoves = workspace.reviewMoves.filter(m => m.key !== reviewKey(topic));
 
@@ -272,7 +279,7 @@ function prunePrepMoves(workspace) {
 }
 
 // Keep past completed preparation history on assessment deletion. An already
-// completed course must still count toward the two-course limit for that day.
+// completed preparation must still count toward the daily study budget.
 export function deleteAssessment(id) {
     const workspace = readWorkspace();
     workspace.assessments = workspace.assessments.filter(a => a.id !== id);
@@ -297,11 +304,11 @@ export function recordPreparation(id, stage, day = dateKey()) {
     if (!item.mapped) throw new Error("Map the tested topics before completing preparation.");
     if (workspace.prepHistory.some(h => h.key === item.key)) throw new Error("Preparation already completed.");
     const group = dayPlan(workspace, day).prep.find(g => g.course === assessment.course);
-    if (!group || group.status !== "reserved") throw new Error("This preparation conflicts with the daily course limit.");
+    if (!group || group.status !== "reserved") throw new Error("This preparation conflicts with the daily study budget.");
 
     workspace.prepHistory.push({
         key: item.key, assessment: id, stage, course: assessment.course,
-        date: day, assessmentName: assessment.name, topicIds: [...assessment.topicIds]
+        date: day, assessmentName: assessment.name, topicIds: [...assessment.topicIds], minutes: item.minutes
     });
     writeWorkspace(workspace);
 }
@@ -325,18 +332,29 @@ export function resetPreparation(key, today = dateKey()) {
     writeWorkspace(movePrepPlan(workspace, key, item.date, today, true));
 }
 
-export function setDayLimit(date, limit, today = dateKey()) {
-    writeWorkspace(setCourseLimitPlan(readWorkspace(), date, limit, today));
+export function setDayLimit(date, blocks, minutes, today = dateKey()) {
+    writeWorkspace(setDayLimitsPlan(readWorkspace(), date, blocks, minutes, today));
 }
 
-export function saveExtraSession({id, course, title, date}, today = dateKey()) {
+export function resetDayLimit(date, today = dateKey()) {
+    writeWorkspace(resetDayLimitsPlan(readWorkspace(), date, today));
+}
+
+export function setDefaultLimits(blocks, minutes) {
+    const workspace = readWorkspace();
+    workspace.studyLimits = validateLimits(blocks, minutes);
+    writeWorkspace(workspace);
+}
+
+export function saveExtraSession({id, course, title, date, minutes}, today = dateKey()) {
     const workspace = readWorkspace();
     title = requiredText(title, "Session name", 100);
     availableDate(date, today);
     if (!workspace.courses.some(c => c.id === course)) throw new Error("Select an existing course.");
     const existing = workspace.extraSessions.find(s => s.id === id);
     if (id && (!existing || existing.completed)) throw new Error("Completed or missing sessions cannot be edited.");
-    const session = {id: existing?.id || crypto.randomUUID(), course, title, date, completed:false};
+    const session = {id: existing?.id || crypto.randomUUID(), course, title, date,
+        minutes: validateDuration(minutes ?? existing?.minutes ?? DEFAULT_EXTRA_MINUTES), completed:false};
     const next = { ...workspace, extraSessions:[...workspace.extraSessions.filter(s => s.id !== id), session] };
     // Editing a session to a different course can intentionally release its former reservation.
     assertReservation(workspace, next, date, "extra", session.id, today);
@@ -357,7 +375,7 @@ export function recordExtraSession(id, day = dateKey()) {
     const session = workspace.extraSessions.find(s => s.id === id);
     if (!session || session.completed || session.date !== day) throw new Error("This extra session is not available today.");
     const allocation = dayPlan(workspace, day).extras.find(s => s.id === id);
-    if (allocation?.status !== "reserved") throw new Error("This session conflicts with the daily course limit.");
+    if (allocation?.status !== "reserved") throw new Error("This session conflicts with the daily study budget.");
     session.completed = true;
     writeWorkspace(workspace);
 }
