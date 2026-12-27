@@ -593,3 +593,125 @@ html[data-visual="minimal"] .bloom-owl--hero { width:46px;height:46px; }
 .starter-intro + .onboarding-panel {
     margin-top: clamp(14px, 2vw, 19px);
 }
+
+/* R4: Study strategy and exam preparation */
+
+.strategy-field {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  margin: 12px 0;
+  display: grid;
+  gap: 9px;
+}
+
+.strategy-field legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.strategy-note {
+  background: #e3ecdf;
+  border-radius: 12px;
+  padding: 12px;
+  color: #355544;
+}
+
+.strategy-note b,
+.strategy-option b {
+  display: block;
+}
+
+.strategy-field small,
+.strategy-option small {
+  display: block;
+  font-weight: 400;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+
+.strategy-field .strategy-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2e5da;
+  border-radius: 12px;
+  background: #fffefa;
+  cursor: pointer;
+  margin: 0;
+}
+
+.strategy-field .strategy-option:has(input:checked) {
+  background: #eaf0e4;
+  border-color: #557961;
+}
+
+.strategy-field .strategy-option input[type=radio] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  flex: 0 0 18px;
+  margin: 2px 0 0;
+  accent-color: #355c48;
+}
+
+.strategy-field .strategy-option span {
+  min-width: 0;
+}
+
+.map-footer .strategy-field {
+  flex: 1 1 100%;
+  max-width: 620px;
+}
+
+.major-prep-settings,
+.major-prep-summary {
+  border: 1px solid #e0e5d8;
+  border-radius: 12px;
+  background: #f1f4eb;
+  padding: 12px;
+  margin-top: 10px;
+  min-width: 0;
+}
+
+.major-prep-settings[hidden] {
+  display: none;
+}
+
+.major-prep-summary {
+  display: grid;
+  gap: 5px;
+}
+
+.major-prep-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.major-prep-summary small {
+  display: block;
+  color: var(--muted);
+}
+
+.major-prep-summary summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: #355c48;
+  padding: 5px 0;
+}
+
+.major-prep-summary .goal-prep-step {
+  width: 100%;
+  text-align: left;
+  margin: 4px 0;
+}
+
+.major-prep-summary .risk-note {
+  margin: 4px 0;
+  padding: 8px;
+}

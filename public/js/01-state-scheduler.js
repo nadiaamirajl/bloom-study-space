@@ -51,18 +51,25 @@ state.dailyTopicLimit=Number.isInteger(state.dailyTopicLimit)&&state.dailyTopicL
 let page='dashboard',filter='all',selectedDate=today,calendarMonth=parse(today),planCache=null,journeyId=null;
 const course=id=>state.courses.find(c=>c.id===id)||{code:'?',name:'Unknown course',color:'#777',pale:'#eee',method:'mixed',icon:'•'};
 const studyStrategies=Object.freeze({
- exam:{label:'Spaced repetition',description:'Regular topic reviews until mapped exam goals finish. Required exam preparation stays scheduled.'},
- 'exam-focused':{label:'Exam-focused',description:'No automatic topic reviews. H−2 study and H−1 review stay scheduled. Add extra study whenever you need it.'},
- longterm:{label:'Long-term learning',description:'Keep regular topic reviews even after exams. Required exam preparation still takes priority.'}
+ exam:{label:'Spaced repetition',description:'Review regularly. Pause topics after a midterm or final if no upcoming exam needs them.'},
+ longterm:{label:'Long-term learning',description:'Review regularly, even after exams. Ideal for knowledge you will use in future courses.'},
+ 'exam-focused':{label:'Exam-focused',description:'Skip regular reviews and study when an assessment approaches.'}
 });
 const normalizeStrategy=value=>Object.prototype.hasOwnProperty.call(studyStrategies,value)?value:'exam';
 const studyStrategy=c=>normalizeStrategy(c?.reviewRetention);
 const examFocused=t=>studyStrategy(course(t.course))==='exam-focused';
 const strategyLabel=c=>studyStrategies[studyStrategy(c)].label;
 function setCourseStrategy(c,value){c.reviewRetention=normalizeStrategy(value);planCache=null;}
-function strategyField(id,value='exam'){const current=normalizeStrategy(value);return `<div class="field"><label for="${id}">Study strategy</label><select id="${id}">${Object.entries(studyStrategies).map(([key,option])=>`<option value="${key}" ${key===current?'selected':''}>${option.label}</option>`).join('')}</select><small id="${id}Hint">${studyStrategies[current].description}</small></div>`;}
-function bindStrategyField(id,onChange){const select=$('#'+id);if(!select)return;select.onchange=()=>{const value=normalizeStrategy(select.value);$('#'+id+'Hint').textContent=studyStrategies[value].description;onChange?.(value);};}
+function strategyField(id,value='exam'){
+ const current=normalizeStrategy(value);
+ return `<fieldset class="field strategy-field" id="${id}Choices"><legend>Study strategy</legend><div class="strategy-note"><b>Exam preparation is included in every strategy.</b><small>Add an exam and map its topics to get a preparation plan. Choose how often you want regular reviews.</small></div><input type="hidden" id="${id}" value="${current}">${Object.entries(studyStrategies).map(([key,option])=>`<label class="strategy-option"><input type="radio" name="${id}Option" value="${key}" ${key===current?'checked':''}><span><b>${option.label}</b><small>${option.description}</small></span></label>`).join('')}<small>You can change this anytime. Your completed study history stays saved.</small></fieldset>`;
+}
+function bindStrategyField(id,onChange){
+ const field=$('#'+id+'Choices'),value=$('#'+id);if(!field||!value)return;
+ field.onchange=event=>{if(event.target.name!==id+'Option')return;value.value=normalizeStrategy(event.target.value);onChange?.(value.value);};
+}
 const save=()=>{
+ planCache=null;
  try{localStorage.setItem(scopedKey('bloom.study.v1'),JSON.stringify(state))}catch{}
  // Only committed state changes reach the optional account gateway.
  window.BloomCloud?.onLocalSave?.();
@@ -71,7 +78,7 @@ function scopeMode(e){return e.scopeMode==='all'?'all':e.scopeMode==='unknown'?'
 function scopeKnown(e){return scopeMode(e)!=='unknown'}
 function examIncludes(e,t){return e.course===t.course&&(scopeMode(e)==='all'||(scopeMode(e)==='custom'&&(e.scope||[]).includes(t.id)))}
 function scopeLabel(e){return scopeMode(e)==='all'?'Whole course':scopeKnown(e)?e.scope.length+' topics':'Scope not confirmed'}
-function assessmentKind(e){const n=e.name.toLowerCase();return /\b(uts|mid[ -]?term)\b|ujian tengah/.test(n)?'midterm':/\b(uas|final)\b|ujian akhir/.test(n)?'final':/\b(quiz|kuis)\b/.test(n)?'quiz':'other'}
+function assessmentKind(e){if(['midterm','final','quiz','other'].includes(e.kind))return e.kind;const n=e.name.toLowerCase();return /\b(uts|mid[ -]?term)\b|ujian tengah/.test(n)?'midterm':/\b(uas|final)\b|ujian akhir/.test(n)?'final':/\b(quiz|kuis)\b/.test(n)?'quiz':'other'}
 function topicReviewPaused(t,when=today){if(examFocused(t))return true;if(studyStrategy(course(t.course))==='longterm')return false;const es=state.exams.filter(e=>e.course===t.course);return es.some(e=>validDate(e.date)&&e.date<when&&['midterm','final'].includes(assessmentKind(e))&&examIncludes(e,t))&&!es.some(e=>(!validDate(e.date)||e.date>=when)&&(!scopeKnown(e)||examIncludes(e,t)));}
 function suggestScope(e,s=state){if(!validDate(e.date))return {ids:[],reason:'Add an assessment date first.'};const kind=assessmentKind(e),prior=s.exams.filter(x=>x.course===e.course&&x.id!==e.id&&validDate(x.date)&&x.date<e.date&&(kind==='final'?assessmentKind(x)==='midterm':kind==='quiz'?['quiz','midterm','final'].includes(assessmentKind(x)):false)).sort((a,b)=>b.date.localeCompare(a.date))[0];const ts=s.topics.filter(t=>t.course===e.course&&validDate(t.classDate)&&t.classDate<e.date&&(!prior||t.classDate>prior.date));const undated=s.topics.filter(t=>t.course===e.course&&!validDate(t.classDate)).length;return {ids:ts.map(t=>t.id),reason:(prior?'Classes after '+prior.name+' before '+e.name:'Classes before '+e.name)+(kind==='final'?' · Check if cumulative.':'. Verify with your syllabus.')+(undated?' '+undated+' undated topics need manual checking.':'')};}
 let mappingCourse=null,mappingDraft=[],mappingBase='',mappingRetention='exam';
@@ -87,7 +94,7 @@ if($('#mobileExamSelect'))$('#mobileExamSelect').onchange=()=>{mobileMappingExam
 bindStrategyField('mapRetention',value=>mappingRetention=value);
 if($('#mapSuggest'))$('#mapSuggest').onclick=()=>{let n=0;for(const e of es.filter(x=>!scopeKnown(x))){const x=suggestScope(e);if(x.ids.length){e.scope=x.ids;e.scopeMode='custom';e.suggested=true;n++;}}render();notify(n?n+' suggested scopes ready to check. Save to apply.':'No dated topics to suggest. Select them manually.');};
 }
-function scopeFields(e,topics){return `<div class="field"><label for="scopeChoice">Which topics will be tested?</label><select id="scopeChoice"><option value="unknown" ${scopeMode(e)==='unknown'?'selected':''}>Not confirmed yet</option><option value="custom" ${scopeMode(e)==='custom'?'selected':''}>Select specific topics</option><option value="all" ${scopeMode(e)==='all'?'selected':''}>Whole course (cumulative)</option></select><small>Select only the topics covered by this exam, or confirm them later in Assessment mapping. Bloom reserves study 2 days before the exam and review 1 day before it.</small></div><div class="field" id="scopeChecks"><div class="checklist" id="scopeList">${topics.map(t=>`<label><input type="checkbox" value="${esc(t.id)}" ${(e.scope||[]).includes(t.id)?'checked':''}>${esc(t.title)}</label>`).join('')||'<p>No topics yet.</p>'}</div></div>`;}
+function scopeFields(e,topics){return `<div class="field"><label for="scopeChoice">Which topics will be tested?</label><select id="scopeChoice"><option value="unknown" ${scopeMode(e)==='unknown'?'selected':''}>Not confirmed yet</option><option value="custom" ${scopeMode(e)==='custom'?'selected':''}>Select specific topics</option><option value="all" ${scopeMode(e)==='all'?'selected':''}>Whole course (cumulative)</option></select><small>Select only the topics covered by this exam, or confirm them later in Assessment mapping. Bloom reserves H−2 study and H−1 review. Midterms and finals also receive a topic preparation plan.</small></div><div class="field" id="scopeChecks"><div class="checklist" id="scopeList">${topics.map(t=>`<label><input type="checkbox" value="${esc(t.id)}" ${(e.scope||[]).includes(t.id)?'checked':''}>${esc(t.title)}</label>`).join('')||'<p>No topics yet.</p>'}</div></div>`;}
 function initScopeChoice(){const update=()=>{$('#scopeChecks').hidden=$('#scopeChoice').value!=='custom';};$('#scopeChoice').onchange=update;update();}
 function readScope(){const mode=$('#scopeChoice').value,scope=mode==='custom'?[...$('#scopeList').querySelectorAll('input:checked')].map(x=>x.value):[];if(mode==='custom'&&!scope.length){notify('Select a topic or choose Not confirmed yet.');return null;}return {scope,scopeMode:mode};}
 
@@ -105,7 +112,7 @@ function effectiveDue(t){
  const target=addDays(exam.date,-3),first=addDays(t.learned,1),last=lastSession(t),earliest=last&&addDays(last.date,1)>first?addDays(last.date,1):first,adjusted=target<earliest?earliest:target;
  return adjusted<t.due?adjusted:t.due;
 }
-function targetStatus(t,e=nextExam(t)){if(!e)return 'No exam date linked';if(examFocused(t))return 'Exam-focused · H−1 '+prepStatus(examPrepItems(e)[1]).toLowerCase();if(!t.learned)return 'Learn this topic first';const n=scheduled(t),h1=examPrepItems(e)[1],status=prepStatus(h1);if(recentIndependent(t,e)&&(!n||n>=e.date))return 'Recent Good / Easy review completed';if(n&&n<e.date)return 'Topic review planned before exam';if(status==='Reserved')return 'H−1 exam review reserved';if(status==='Completed')return 'H−1 exam review completed';return 'Needs a review slot before exam'}
+function targetStatus(t,e=nextExam(t)){if(!e)return 'No exam date linked';const prep=topicPrepGroup(t,e);if(prep)return 'Topic preparation · '+fmt(prep.date);if(examFocused(t))return 'Exam-focused · H−1 '+prepStatus(examPrepItems(e)[1]).toLowerCase();if(!t.learned)return 'Learn this topic first';const n=scheduled(t),h1=examPrepItems(e)[1],status=prepStatus(h1);if(recentIndependent(t,e)&&(!n||n>=e.date))return 'Recent Good / Easy review completed';if(n&&n<e.date)return 'Topic review planned before exam';if(status==='Reserved')return 'H−1 exam review reserved';if(status==='Completed')return 'H−1 exam review completed';return 'Needs a review slot before exam'}
 function targetLine(t){if(topicReviewPaused(t)&&!examFocused(t))return '<span class="target-line no-target">Exam goals completed · paused</span>';const e=nextExam(t);return e?`<button class="target-line" data-goal="${esc(e.id)}"><span class="target-symbol">${uiIcon('goal',14)}</span> ${esc(e.name)} · ${fmt(e.date)} · ${countdown(e.date)}</button>`:`<button class="target-line no-target" data-open-mapping="${esc(t.course)}">Map assessment topics</button>`}
 function targetBlock(t){if(topicReviewPaused(t)&&!examFocused(t))return `<div class="target-block no-goal"><div><b>Review paused</b><small>Mapped exam goals have passed. History is kept.</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Mapping</button></div>`;const goals=targetsFor(t),e=goals[0];if(!e)return `<div class="target-block no-goal"><div><span class="target-kicker">TARGET ASSESSMENT</span><b>No confirmed assessment link</b><small>${examFocused(t)?'Regular reviews are off. Map an assessment to see its exam preparation.':'Map which assessment tests this topic.'}</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Map topics</button></div>`;
 return `<div class="target-block"><div class="target-date"><b>${parse(e.date).getDate()}</b><span>${fmt(e.date,{month:'short'})}</span></div><div class="target-main"><span class="target-kicker">NEXT TARGET</span><b>${esc(e.name)} · ${esc(course(e.course).code)}</b><small>${countdown(e.date)} · ${targetStatus(t,e)}</small><small>H−2 study: ${fmt(addDays(e.date,-2))} · H−1 review: ${fmt(addDays(e.date,-1))}</small>${goals.length>1?`<small>Also assessed in ${goals.slice(1).map(x=>esc(x.name)+' · '+fmt(x.date)).join(', ')}</small>`:''}</div><button class="text-btn" data-goal="${esc(e.id)}">View goal →</button></div>`}
@@ -159,7 +166,7 @@ function prepGroups(day){
  const map=new Map();for(const x of pending){const cid=x.exam.course;if(!map.has(cid))map.set(cid,{course:cid,date:day,items:[],minutes:0});const g=map.get(cid);g.items.push(x);g.minutes+=x.minutes}
  return [...map.values()].sort((a,b)=>Math.min(...a.items.map(x=>dayDiff(x.exam.date,day)))-Math.min(...b.items.map(x=>dayDiff(x.exam.date,day)))||a.course.localeCompare(b.course));
 }
-function prepPlanFor(day){
+function fixedPrepPlanFor(day){
  let {slots,minutes}=dayLimits(day);slots=Math.max(0,slots-usedSlots(day));minutes=Math.max(0,minutes-usedMinutes(day));
  const groups=prepGroups(day),booked=[],conflicts=[],extras=[],extraConflicts=[],pendingExtra=extraSessionsFor(day).filter(x=>!x.done);
  if(day<today)return {booked,conflicts,missed:groups,extras,extraConflicts,extraMissed:pendingExtra,slots:0,minutes:0};
@@ -169,9 +176,95 @@ function prepPlanFor(day){
  for(const x of pendingExtra){if(slots>=1&&minutes>=x.minutes){extras.push(x);slots--;minutes-=x.minutes;}else extraConflicts.push(x);}
  return {booked,conflicts,missed:[],extras,extraConflicts,extraMissed:[],slots,minutes};
 }
-const groupLabel=g=>g.items.map(x=>(x.stage==='study'?'H−2 Study':'H−1 Review')+' · '+x.exam.name).join(' / ');
-const groupScope=g=>[...new Map(g.items.flatMap(x=>examTopics(x.exam)).map(t=>[t.id,t])).values()];
-const prepStatus=x=>prepDone(x.key)?'Completed':x.date<today?'Missed':prepPlanFor(x.date).booked.some(g=>g.items.some(i=>i.key===x.key))?'Reserved':'Conflict';
+// Major exam topic preparation is a separate layer; H−2/H−1 stay fixed.
+const majorExam=e=>['midterm','final'].includes(assessmentKind(e));
+const prepDays=e=>Number.isInteger(e.prepDays)&&e.prepDays>=3&&e.prepDays<=60?e.prepDays:14;
+const prepTopicsPerBlock=e=>Number.isInteger(e.prepTopicsPerBlock)&&e.prepTopicsPerBlock>=1&&e.prepTopicsPerBlock<=3?e.prepTopicsPerBlock:2;
+const prepStart=e=>addDays(e.date,-prepDays(e));
+const prepEnd=e=>addDays(e.date,-3);
+// Prefer completion by H−7 for the default 14-day preparation period.
+// For custom periods, reserve roughly the latter half as a buffer, until H−3.
+const prepPreferredEnd=e=>addDays(e.date,-Math.max(3,Math.ceil(prepDays(e)/2)));
+const groupId=g=>g.id||g.course;
+const groupScope=g=>[...new Map(g.items.flatMap(x=>x.stage==='distributed'?examTopics(x.exam).filter(t=>x.topicIds.includes(t.id)):examTopics(x.exam)).map(t=>[t.id,t])).values()];
+const groupLabel=g=>g.items.map(x=>(x.stage==='distributed'?'Topic prep':x.stage==='study'?'H−2 Study':'H−1 Review')+' · '+x.exam.name).join(' / ');
+const prepStatus=x=>prepDone(x.key)?'Completed':x.date<today?'Missed':fixedPrepPlanFor(x.date).booked.some(g=>g.items.some(i=>i.key===x.key))?'Reserved':'Conflict';
+function coveredExamTopics(e){
+ const start=prepStart(e),end=today<e.date?today:e.date,covered=new Set();
+ for(const t of examTopics(e)){
+  const latest=state.history.filter(h=>h.topic===t.id&&h.date>=start&&h.date<=end).sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+  if(latest&&['good','easy'].includes(latest.rating))covered.add(t.id);
+  if(state.prepHistory.some(h=>h.date>=start&&h.date<=end&&h.keys.some(k=>k.split('|')[0]===e.id)&&h.covered.includes(t.id)))covered.add(t.id);
+ }
+ return covered;
+}
+function buildDistributedPlan(pending,pins){
+ const byDate={},byExam={},capacity=new Map(),horizon=addDays(today,365);
+ const room=day=>{
+  if(!capacity.has(day)){
+   const p=fixedPrepPlanFor(day);
+   const r={slots:p.slots,minutes:p.minutes,topics:new Set()};
+   // Honor feasible explicit review dates before placing flexible preparation.
+   for(const t of pending.filter(t=>pins.get(t.id)===day).sort((a,b)=>priority(b,day)-priority(a,day)||a.id.localeCompare(b.id))){
+    if(r.slots&&r.minutes>=t.minutes){r.slots--;r.minutes-=t.minutes;r.topics.add(t.id);}
+   }
+   capacity.set(day,r);
+  }
+  return capacity.get(day);
+ };
+ const exams=state.exams.filter(e=>validDate(e.date)&&majorExam(e)).sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+ for(const e of exams){
+  const topics=examTopics(e),covered=coveredExamTopics(e),start=prepStart(e),end=prepEnd(e),first=start>today?start:today;
+  // Unintroduced material first, then weaker topics; preserve course order for ties.
+  const todo=topics.filter(t=>!covered.has(t.id)).sort((a,b)=>Number(!!a.learned)-Number(!!b.learned)||(a.mastery||0)-(b.mastery||0));
+  const max=prepTopicsPerBlock(e),groups=[],missing=[];
+  const preferredEnd=prepPreferredEnd(e);
+  const info=byExam[e.id]={start,end,preferredEnd,total:topics.length,covered:[...covered],groups,missing,status:'Plan fits'};
+  if(e.date<today){info.status='Assessment passed';continue;}
+  if(!scopeKnown(e)||!topics.length){info.status='Map topics first';continue;}
+  if(!todo.length){info.status='All topics covered';continue;}
+  if(first>horizon){info.status='Outside planning window';continue;}
+  if(first>end){missing.push(...todo.map(t=>t.id));info.status='Preparation window ended';continue;}
+  const last=end<horizon?end:horizon,days=Array.from({length:dayDiff(last,first)+1},(_,i)=>addDays(first,i));
+  const earlyDays=days.filter(d=>d<=preferredEnd),bufferDays=days.filter(d=>d>preferredEnd);
+  const estimated=Math.ceil(todo.length/max);
+  let index=0;
+  while(todo.length){
+   // Spread the initial batches over the earlier window, not up to H−3.
+   const preferred=estimated===1?0:Math.round(Math.min(index,estimated-1)*Math.max(0,earlyDays.length-1)/(estimated-1));
+   const alreadyUsed=(a,b)=>Number(groups.some(g=>g.date===a))-Number(groups.some(g=>g.date===b));
+   const earlyOrder=[...earlyDays].sort((a,b)=>alreadyUsed(a,b)||Math.abs(dayDiff(a,earlyDays[preferred]))-Math.abs(dayDiff(b,earlyDays[preferred]))||a.localeCompare(b));
+   // Only use the buffer if the next topic cannot fit in the early window.
+   // Split a batch before spilling over; the earliest available buffer day wins.
+   let chosen=null;
+   for(const ordered of [earlyOrder,bufferDays]){
+    for(let n=Math.min(max,todo.length);n>=1&&!chosen;n--){
+     const batch=todo.slice(0,n),minutes=batch.reduce((sum,t)=>sum+t.minutes,0);
+     const day=ordered.find(d=>{const r=room(d);return r.slots>0&&r.minutes>=minutes&&batch.every(t=>!r.topics.has(t.id)&&!completed(d).some(h=>h.topic===t.id)&&!completedPrep(d).some(h=>h.covered.includes(t.id)));});
+     if(day)chosen={day,batch,minutes};
+    }
+    if(chosen)break;
+   }
+   if(!chosen){missing.push(todo.shift().id);continue;}
+   const {day,batch,minutes}=chosen,topicIds=batch.map(t=>t.id),r=room(day);
+   const key=prepKey(e,'distributed',day)+'|'+topicIds.map(encodeURIComponent).join(',');
+   const g={id:key,course:e.course,date:day,status:'booked',minutes,items:[{key,stage:'distributed',date:day,minutes,exam:e,topicIds}]};
+   (byDate[day]??=[]).push(g);groups.push(g);
+   r.slots--;r.minutes-=minutes;topicIds.forEach(id=>r.topics.add(id));todo.splice(0,batch.length);index++;
+  }
+  groups.sort((a,b)=>a.date.localeCompare(b.date));
+  if(missing.length)info.status='Insufficient capacity';
+ }
+ return {byDate,byExam};
+}
+function prepPlanFor(day,distribution=plan().distribution){
+ const p=fixedPrepPlanFor(day),groups=distribution.byDate[day]||[];
+ return {...p,booked:[...p.booked,...groups],slots:p.slots-groups.length,minutes:p.minutes-groups.reduce((n,g)=>n+g.minutes,0)};
+}
+const distributedScheduled=(t,day,distribution=plan().distribution)=>(distribution.byDate[day]||[]).some(g=>g.items[0].topicIds.includes(t.id));
+const distributedCompleted=(t,day)=>completedPrep(day).some(h=>h.stage==='distributed'&&h.covered.includes(t.id));
+const majorPreparation=e=>plan().distribution.byExam[e.id];
+const topicPrepGroup=(t,e)=>majorExam(e)?majorPreparation(e)?.groups.find(g=>g.items[0].topicIds.includes(t.id)):null;
 
 // Keep the original due date for spaced repetition; allocate a separate actionable date.
 // Recomputed each time the app opens or data changes. Missed reviews cannot stay on a past date.
@@ -193,18 +286,19 @@ function validManualDate(t){return t.manualDate&&!manualDateReason(t,t.manualDat
 function buildPlan(){
  const pending=state.topics.filter(t=>t.learned&&t.due&&!topicReviewPaused(t)),remaining=new Set(pending.map(t=>t.id)),byDate={},dateById={},unplaced=[];
  const pins=new Map(pending.map(t=>[t.id,validManualDate(t)]));
+ const distribution=buildDistributedPlan(pending,pins);
  for(let i=0;i<91&&remaining.size;i++){
-  const day=addDays(today,i),prep=prepPlanFor(day);let capacity=prep.minutes,slots=prep.slots;
+  const day=addDays(today,i),prep=prepPlanFor(day,distribution);let capacity=prep.minutes,slots=prep.slots;
   byDate[day]=[];
   const order=(a,b)=>priority(b,day)-priority(a,day)||effectiveDue(a).localeCompare(effectiveDue(b))||a.id.localeCompare(b.id);
-  const allocate=t=>{if(slots>0&&t.minutes<=capacity){capacity-=t.minutes;slots--;remaining.delete(t.id);dateById[t.id]=day;byDate[day].push(t);}};
+  const allocate=t=>{if(slots>0&&t.minutes<=capacity&&!distributedScheduled(t,day,distribution)&&!distributedCompleted(t,day)){capacity-=t.minutes;slots--;remaining.delete(t.id);dateById[t.id]=day;byDate[day].push(t);}};
   // Required H−2/H−1 blocks have already reserved capacity. Respect an exact manual date when it still fits.
   pending.filter(t=>remaining.has(t.id)&&pins.get(t.id)===day).sort(order).forEach(allocate);
   const eligible=pending.filter(t=>remaining.has(t.id)&&(pins.get(t.id)?pins.get(t.id)<=day:effectiveDue(t)<=day&&(!t.notBefore||t.notBefore<=day))&&!completed(day).some(h=>h.topic===t.id)).sort(order);
   eligible.forEach(allocate);
  }
  for(const t of pending)if(remaining.has(t.id)&&(pins.get(t.id)||effectiveDue(t))<=addDays(today,90))unplaced.push(t);
- return {byDate,dateById,unplaced};
+ return {byDate,dateById,unplaced,distribution};
 }
 const plan=()=>planCache||(planCache=buildPlan());
 const scheduled=t=>plan().dateById[t.id]||null;

@@ -1,4 +1,3 @@
-
 <h1 align="center">bloom.</h1>
 
 <p align="center">
@@ -46,14 +45,17 @@ manageable without overwhelming students.
 
 ### Personalized Study Strategies
 
-- **Spaced repetition:** Review regularly and pause
-  topics after their mapped exam goals have passed.
+- **Spaced repetition:** Review regularly and pause topics
+  after their midterm or final when no upcoming assessment
+  requires them.
 - **Long-term learning:** Continue regular reviews
-  beyond assessments.
+  beyond assessments to support long-term retention.
 - **Exam-focused:** Focus on assessment preparation
   without recurring regular reviews.
 
-All three strategies support exam preparation.
+All three strategies support automatic exam preparation.
+Students can switch between strategies without losing
+their completed study history.
 
 ### Assessment-Aware Scheduling
 
@@ -64,6 +66,27 @@ All three strategies support exam preparation.
 - Automatically reserve H-2 study and H-1 review sessions.
 - Track assignments and pre-class quiz deadlines.
 - Manage daily study capacity and scheduling conflicts.
+
+### Distributed Exam Preparation
+
+- Automatically distribute midterm and final exam
+  preparation across available study blocks.
+- Start preparation 14 days before major exams by default.
+- Customize preparation periods and the maximum number
+  of topics per preparation block.
+- Prioritize topic preparation during the earlier part
+  of the exam preparation period.
+- Reserve flexible buffer days for unfinished topics
+  and scheduling conflicts.
+- Combine regular spaced repetition with exam preparation
+  across all study strategies.
+- Track topic coverage through completed preparation
+  sessions and recent Good/Easy reviews.
+- Dynamically recalculate preparation plans based on
+  learning progress and available study capacity.
+- Detect insufficient preparation capacity before an exam.
+- Preserve ideal spaced repetition intervals and fixed
+  H-2/H-1 preparation dates.
 
 ### Interactive Calendar
 
@@ -171,6 +194,10 @@ bloom-study-space/
 
 Guest workspace data is persisted through LocalStorage.
 
+The scheduling engine coordinates adaptive spaced
+repetition, assessment preparation, and individual
+study capacity while preserving learning history.
+
 The Express backend provides the foundation for
 authenticated workspace storage and synchronization
 with PostgreSQL.
@@ -192,9 +219,20 @@ Run the automated test suite:
 npm test
 ```
 
-The test suite covers planner behavior, workspace
-management, backend APIs, authentication flows using
-mocked Google responses, and synchronization conflicts.
+The test suite covers:
+
+- Adaptive spaced repetition
+- Assessment-aware review prioritization
+- Distributed exam preparation and preparation buffers
+- Exam topic coverage and progress tracking
+- Study strategy behavior
+- Study capacity and scheduling conflicts
+- Calendar scheduling and rescheduling
+- Daily progress and rest day behavior
+- Workspace management
+- Backend APIs and database operations
+- Authentication flows using mocked Google responses
+- Synchronization conflicts
 
 ## Development Roadmap
 
@@ -221,7 +259,10 @@ mocked Google responses, and synchronization conflicts.
 - [x] Overview layout refinement
 - [x] Assessment-aware review prioritization
 - [x] Flexible study capacity and optional time budgets
-- [ ] Distributed midterm and final exam preparation
+- [x] Adaptive daily progress and rest day experience
+- [x] Distributed midterm and final exam preparation
+- [x] Early preparation scheduling and flexible buffer days
+- [x] Personalized study strategy refinement
 - [ ] Responsive UI/UX validation
 
 ### Backend & Deployment
