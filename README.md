@@ -208,7 +208,7 @@ mocked Google responses, and synchronization conflicts.
 
 ### Refinement
 
-- [ ] Overview layout refinement
+- [x] Overview layout refinement
 - [ ] Assessment-aware review prioritization
 - [ ] Flexible study capacity and optional time budgets
 - [ ] Distributed midterm and final exam preparation

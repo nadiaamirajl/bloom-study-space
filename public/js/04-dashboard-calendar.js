@@ -5,13 +5,26 @@ function studioHero(planCount,planMinutes,doneCount,limit,pp,planned){
  const action=pp.conflicts.length?`<button class="btn primary studio-cta" data-day-limit="${today}">Resolve today's plan</button>`:dueFirst?`<button class="btn primary studio-cta" data-edit-deadline="${esc(urgent[0].id)}">View next deadline</button>`:pp.booked.length?`<button class="btn primary studio-cta" data-prep="${esc(pp.booked[0].course)}" data-prep-date="${today}">Start exam prep</button>`:planned.length?`<button class="btn primary studio-cta" data-review="${esc(planned[0].id)}">Start next review</button>`:pp.extras.length?`<button class="btn primary studio-cta" data-edit-extra="${esc(pp.extras[0].id)}">View extra study</button>`:pp.extraConflicts.length?`<button class="btn primary studio-cta" data-edit-extra="${esc(pp.extraConflicts[0].id)}">Reschedule extra study</button>`:learned?`<button class="btn primary studio-cta" data-page="calendar">View upcoming study</button>`:`<button class="btn primary studio-cta" data-first-learn>Mark topic as learned</button>`;
  return `<section class="studio-hero" aria-label="Today's study overview"><div class="studio-content"><div class="studio-date"><span class="studio-sun">${uiIcon('calendar',17)}</span><span>${fmt(today,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}</span></div><div class="studio-title-row"><h1>Your study plan<span>.</span></h1>${bloomOwl(!planCount&&doneCount&&!pp.conflicts.length&&!pp.extraConflicts.length?'complete':'idle','hero')}</div><p>${pp.conflicts.length?'Required exam blocks need attention.':pp.extraConflicts.length?'An extra session needs a new slot.':planCount?planCount+' study block'+(planCount!==1?'s':'')+' remaining today · '+planMinutes+' min':doneCount?'Your planned study is complete.':learned?'Nothing scheduled today.':'Record a topic you have learned to start your plan.'}</p>${urgent.length?`<button class="studio-deadline-line" data-edit-deadline="${esc(urgent[0].id)}">${uiIcon('clock',16)} <span>${urgent.length} deadline${urgent.length===1?'':'s'} to finish${urgent.some(deadlineLate)?' · overdue':''}</span><span aria-hidden="true">›</span></button>`:''}<div class="studio-actions">${action}</div></div>${gardenWidget(doneCount,planCount,pp.conflicts.length+pp.extraConflicts.length)}</section>`;
 }
-// Daily action and upcoming assessment lead; detailed planning is available on demand.
+// Upcoming goals lead; desktop columns size independently.
 const overviewMedia=typeof window.matchMedia==='function'?window.matchMedia('(max-width:900px)'):null;
-const overviewExpanded={ahead:false,progress:false};
+const overviewExpanded={progress:false};
+
 function overviewDashboardGrid(cards,compact=overviewMedia?.matches??false){
  const {today,ahead,journey,exams,progress}=cards;
- const more=`<div class="overview-details"><details class="overview-expand" id="overviewAhead" ${overviewExpanded.ahead?'open':''}><summary>${uiIcon('calendar',19)}<span><b>Plan for the week</b><small>Upcoming reviews, exam prep and deadlines</small></span></summary><div class="overview-expand-body">${ahead}</div></details><details class="overview-expand" id="overviewProgress" ${overviewExpanded.progress?'open':''}><summary>${uiIcon('grades',19)}<span><b>Review timeline &amp; course progress</b><small>See how your topics are progressing</small></span></summary><div class="overview-expand-body overview-progress-detail">${journey}${progress}</div></details></div>`;
- return `<div class="overview-daily ${compact?'overview-mobile':'overview-desktop'}"><div class="overview-today">${today}</div><div class="overview-next">${exams}</div></div>${more}`;
+ const timeline=`
+  <details class="overview-expand overview-timeline" id="overviewProgress" ${overviewExpanded.progress?'open':''}>
+   <summary>${uiIcon('grades',19)}<span><b>Review timeline</b><small>See your next review intervals</small></span></summary>
+   <div class="overview-expand-body">${journey}</div>
+  </details>`;
+
+ const columns=compact
+  ? `<div class="overview-columns overview-mobile-order">${today}${ahead}${progress}${timeline}</div>`
+  : `<div class="overview-columns overview-desktop-order">
+      <div class="overview-column">${today}${progress}${timeline}</div>
+      <div class="overview-column">${ahead}</div>
+     </div>`;
+
+ return `<div class="overview-rebalanced">${exams}${columns}</div>`;
 }
 if(overviewMedia){
  const onOverviewLayoutChange=()=>{if(page==='dashboard')render();};
@@ -39,12 +52,11 @@ function dashboard(){
  </section>`;
  const aheadHTML=`<div class="ahead-column">${nextWeekHTML()}</div>`;
  const journey=journeyHTML();
- const examsHTML=`<section class="panel overview-exams"><div class="panel-head"><div><h2>Your upcoming goals</h2><p>What your reviews are preparing you for</p></div><button class="text-btn" data-add-exam>+ Add</button></div>${nextExams.length?nextExams.map(e=>examRow(e)).join(''):'<div class="empty"><strong>No assessments yet</strong>Add an exam when the date is announced.</div>'}</section>`;
+ const examsHTML=`<section class="panel overview-exams"><div class="panel-head"><div><h2>Your upcoming goals</h2><p>What your reviews are preparing you for</p></div><button class="text-btn" data-add-exam>+ Add</button></div>${nextExams.length?`<div class="overview-goal-list" style="--goal-count:${nextExams.length}">${nextExams.map(e=>examRow(e)).join('')}</div>`:'<div class="empty"><strong>No assessments yet</strong>Add an exam when the date is announced.</div>'}</section>`;
  const progressHTML=`<section class="panel overview-progress"><div class="panel-head"><div><h2>Course progress</h2><p>${learned} of ${state.topics.length} topics introduced</p></div><button class="text-btn" data-page="courses">Courses →</button></div>${state.courses.map(c=>{const a=state.topics.filter(t=>t.course===c.id),l=a.filter(t=>t.learned).length,p=a.length?Math.round(l/a.length*100):0;return `<div class="summary-row"><b><span class="dot" style="background:${c.color};margin-right:7px"></span>${esc(c.code)}</b><span class="helper">${p}%</span><div class="track"><div style="background:${c.color};width:${p}%"></div></div></div>`}).join('')}</section>`;
  $('#view').innerHTML=`${studioHero(planCount,planMinutes,doneCount,limit,pp,planned,nextExams[0])}${guideHTML()}${overviewDashboardGrid({today:focusHTML,ahead:aheadHTML,journey,exams:examsHTML,progress:progressHTML})}`;
  const sel=$('#journeySelect');if(sel)sel.onchange=()=>{journeyId=sel.value;render()};
- const week=$('#overviewAhead'),progressDetail=$('#overviewProgress');
- if(week)week.ontoggle=()=>{overviewExpanded.ahead=week.open;};
+ const progressDetail=$('#overviewProgress');
  if(progressDetail)progressDetail.ontoggle=()=>{overviewExpanded.progress=progressDetail.open;};
 }
 // Calendar move mode: native desktop drag/drop, plus click/tap destinations and keyboard buttons.

@@ -28,7 +28,9 @@ r('startCalendarMove(t.id);calendarDayClick(slot)');assert(r('scheduled(t)===slo
 r('undoCalendarMove()');assert(r('JSON.stringify([t.due,t.interval])===oldSrs'));
 r('openAssessmentMapping("ddp")');assert(els.get('#view').innerHTML.includes('id="mobileExamSelect"'));assert(els.get('#view').innerHTML.includes('class="map-table"'));r('mobileMappingExam=mappingDraft.at(-1).id;render()');assert(els.get('#view').innerHTML.includes('value="'+r('mobileMappingExam')+'" selected'));
 r('globalThis.mid=mappingDraft[0].id;mapChange(mid,"all")');assert(r('mappingDraft[0].scopeMode==="all"'));assert(r('state.exams.find(e=>e.id===mid).scopeMode!=="all"'));r('saveMapping()');assert(r('state.exams.find(e=>e.id===mid).scopeMode==="all"'));r('setPage("dashboard")');
-r('mobileAheadExpanded=true;render()');assert(els.get('#view').innerHTML.includes('mobile-expanded'));assert(els.get('#view').innerHTML.includes('Show fewer days'));
+assert.equal((r('nextWeekHTML()').match(/class="ahead-day"/g)||[]).length,7);
+assert(r('nextWeekHTML()').includes('Next 7 days'));
+assert(!r('nextWeekHTML()').includes('data-mobile-ahead'));
 r('state.deadlines.push({id:"urgent",title:"Lab deadline",date:addDays(today,-1),course:"ddp",kind:"assignment",time:"",done:false});render()');
 assert(els.get('#view').innerHTML.includes('View next deadline'));assert(els.get('#view').innerHTML.includes('Deadline due'));assert(els.get('#view').innerHTML.includes('Deadlines to finish'));
 console.log('PASS: desktop navigation preserved, mobile More menu, default Week and Month selection, move and undo without SRS change, single-exam mapping saves shared draft, full ahead timeline, urgent deadline priority');
@@ -72,22 +74,35 @@ for(const file of ['bloom-icon.png','owl-idle.png','owl-study.png','owl-garden.p
 }
 console.log('PASS: new logo assets, contextual owl poses, study completion creates exactly one bloom, no mascot on calendar');
 
-// Today and assessments lead on both screen sizes; detail panels start collapsed.
+// Overview: goals first, independent desktop columns, seven days and a collapsed timeline.
 const layoutCards='{today:"[TODAY]",ahead:"[AHEAD]",journey:"[JOURNEY]",exams:"[EXAMS]",progress:"[PROGRESS]"}';
 const wideOverview=r('overviewDashboardGrid('+layoutCards+',false)');
 const narrowOverview=r('overviewDashboardGrid('+layoutCards+',true)');
-assert(wideOverview.includes('overview-desktop'));
-assert(narrowOverview.includes('overview-mobile'));
-assert(wideOverview.includes('overview-today">[TODAY]</div><div class="overview-next">[EXAMS]'));
-assert(wideOverview.indexOf('[EXAMS]')<wideOverview.indexOf('[AHEAD]'));
-assert(wideOverview.indexOf('[AHEAD]')<wideOverview.indexOf('[JOURNEY]'));
-assert(!wideOverview.includes('id="overviewAhead" open'));
+assert(wideOverview.includes('overview-desktop-order'));
+assert(narrowOverview.includes('overview-mobile-order'));
+assert(wideOverview.indexOf('[EXAMS]')<wideOverview.indexOf('[TODAY]'));
+assert(wideOverview.indexOf('[TODAY]')<wideOverview.indexOf('[PROGRESS]'));
+assert(wideOverview.indexOf('[PROGRESS]')<wideOverview.indexOf('[JOURNEY]'));
+assert(wideOverview.indexOf('[JOURNEY]')<wideOverview.indexOf('[AHEAD]'));
+assert(wideOverview.includes('</details></div>')&&wideOverview.includes('<div class="overview-column">[AHEAD]</div>'));
+for(const [a,b] of [['EXAMS','TODAY'],['TODAY','AHEAD'],['AHEAD','PROGRESS'],['PROGRESS','JOURNEY']]){
+ assert(narrowOverview.indexOf('['+a+']')<narrowOverview.indexOf('['+b+']'));
+}
+assert(!/id="overviewProgress"\s+open/.test(wideOverview));
 r('setPage("dashboard")');
 const overviewMarkup=els.get('#view').innerHTML;
-assert(overviewMarkup.includes('overview-daily'));
-assert(overviewMarkup.indexOf('overview-exams')<overviewMarkup.indexOf('overviewAhead'));
-assert(overviewMarkup.indexOf('overviewAhead')<overviewMarkup.indexOf('overviewProgress'));
-console.log('PASS: focused dashboard with discoverable expandable details');
+assert(overviewMarkup.includes('overview-rebalanced'));
+assert(overviewMarkup.includes('overview-goal-list'));
+assert.equal((overviewMarkup.match(/class="ahead-day"/g)||[]).length,7);
+assert(!overviewMarkup.includes('id="overviewAhead"'));
+const selectedTopic=r('state.topics.find(t=>t.learned).id');
+for(const click of listeners.click){
+ click({target:{closest:selector=>selector==='button'?{dataset:{journey:selectedTopic}}:null}});
+}
+assert.equal(r('journeyId'),selectedTopic);
+assert(/id="overviewProgress"\s+open/.test(els.get('#view').innerHTML));
+r('overviewExpanded.progress=false;render()');
+console.log('PASS: goals first, independent desktop columns, seven-day preview, mobile order and timeline opens from a review');
 
 // Garden inherits the workspace's shared page heading and action styles.
 r('setPage("garden")');
