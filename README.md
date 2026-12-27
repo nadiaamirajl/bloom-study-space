@@ -1,11 +1,23 @@
+<p align="center">
+  <img src="./public/assets/bloom-icon.png" width="100" alt="Bloom logo">
+</p>
+
 <h1 align="center">bloom.</h1>
 
 <p align="center">
-  Your personal study space.
+  Your personal study space
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Status-In%20Development-D7E5CD" alt="Status">
+  <img src="https://img.shields.io/badge/Status-Hosted%20Beta-D7E5CD" alt="Status">
+  <img src="https://img.shields.io/badge/Frontend-Vanilla%20JavaScript-F4C6D5" alt="Frontend">
+  <img src="https://img.shields.io/badge/Database-PostgreSQL-DCE5F1" alt="Database">
+</p>
+
+<p align="center">
+  <a href="https://bloom-study-space.vercel.app">
+    Explore Bloom
+  </a>
 </p>
 
 ## About
@@ -19,36 +31,55 @@ It aims to make managing coursework, preparing for
 assessments, and tracking learning progress more
 manageable without overwhelming students.
 
+Rather than requiring students to manually organize
+every review session, Bloom adapts their study plans
+based on learning performance, upcoming assessments,
+and individual study capacity.
+
+## Live Demo
+
+**[bloom-study-space.vercel.app](https://bloom-study-space.vercel.app)**
+
+Bloom is currently available as a hosted beta.
+
+Visitors can explore a sample semester or create
+their own study workspace in guest mode without
+creating an account.
+
+Google authentication and cloud synchronization
+are currently available to approved beta accounts.
+
 ## Features
 
 ### Personalized Study Dashboard
 
 - View daily study priorities and upcoming assessments.
 - Track completed study blocks and learning progress.
-- Preview upcoming study sessions and deadlines for
-  the next seven days.
-- Visualize recommended review intervals through an
-  interactive review timeline.
+- Preview upcoming study sessions and deadlines.
+- Visualize course progress and review timelines.
 - Manage study activities from a centralized workspace.
 
 ### Course & Topic Management
 
 - Create, edit, and delete courses and learning topics.
 - Personalize courses with color labels.
-- Customize study strategies for individual courses.
+- Customize study strategies and review methods
+  for individual courses.
 - Organize learning materials and assessment goals.
-- Import and review supported syllabus files before
-  adding them to a semester.
+- Import syllabus information and review it before
+  applying changes to the workspace.
 
 ### Adaptive Spaced Repetition
 
 - Record the first learning date for each topic.
 - Generate adaptive review intervals based on
   self-rated learning performance.
+- Adjust review intervals using Again, Hard,
+  Good, and Easy ratings.
 - Track upcoming, due, and overdue topics.
 - Maintain learning and review history.
-- Preserve recommended review dates independently
-  from scheduled study dates.
+- Prevent duplicate daily reviews from being counted
+  as additional learning progress.
 
 ### Personalized Study Strategies
 
@@ -61,6 +92,7 @@ manageable without overwhelming students.
   without recurring regular reviews.
 
 All three strategies support automatic exam preparation.
+
 Students can switch between strategies without losing
 their completed study history.
 
@@ -70,8 +102,7 @@ their completed study history.
 - Map learning topics to individual assessments.
 - Prioritize reviews based on assessment urgency,
   review dates, and learning performance.
-- Automatically reserve H-2 practice and H-1 final
-  review sessions.
+- Automatically reserve H-2 study and H-1 review sessions.
 - Track assignments and pre-class quiz deadlines.
 - Manage daily study capacity and scheduling conflicts.
 
@@ -87,18 +118,15 @@ their completed study history.
 - Reserve flexible buffer days for unfinished topics
   and scheduling conflicts.
 - Combine regular spaced repetition with exam preparation
-  when regular reviews are enabled.
+  according to the selected study strategy.
 - Track topic coverage through completed preparation
   sessions and recent Good/Easy reviews.
 - Dynamically recalculate preparation plans based on
   learning progress and available study capacity.
-- Detect insufficient preparation capacity before an exam.
-- Preserve recommended spaced repetition intervals and
-  fixed H-2/H-1 preparation dates.
-
-Exam topic coverage represents recorded preparation
-progress, not predicted exam performance or guaranteed
-mastery.
+- Detect insufficient preparation capacity before
+  an assessment.
+- Preserve ideal spaced repetition intervals and fixed
+  H-2/H-1 preparation dates.
 
 ### Interactive Calendar
 
@@ -106,61 +134,55 @@ mastery.
 - Navigate monthly and mobile-friendly weekly views.
 - Reschedule study sessions through drag-and-drop
   or date controls.
-- Undo manual scheduling changes.
-- Preserve recommended review dates during rescheduling.
-- Add independent extra study sessions.
+- Preserve ideal review dates during rescheduling.
+- Add and complete independent extra study sessions.
 
 ### Grade Tracker
 
 - Record assessment scores and weights.
-- Monitor academic performance through weighted scores.
-- Calculate required scores to achieve target final scores.
-- Explore projected final scores using simulated scores
-  without affecting actual grades or GPA.
-- Estimate the maximum possible final score based
-  on the maximum allowed score for pending assessments.
-- Track semester GPA using confirmed final letter grades,
-  course credits (SKS), and a customizable grade point scale.
+- Monitor academic performance across courses.
+- Estimate possible final grades.
+- Calculate target scores for remaining assessments.
+- Customize grading scales and course grade settings.
 
 ### Flexible Study Capacity
 
-- Customize daily study block limits and optional time budgets.
+- Customize daily study block limits and optional
+  time budgets.
 - Adjust study capacity for individual dates.
-- Automatically replan reviews around available study capacity.
-- Track daily progress based on scheduled study blocks rather
-  than maximum daily capacity.
+- Automatically replan reviews around available
+  study capacity.
+- Track daily progress based on scheduled study blocks
+  rather than maximum daily capacity.
 - Recognize rest days without penalizing learning progress.
-- Display contextual guidance for new learners,
-  scheduled study days, and rest days.
 - Preserve completed study history when capacity changes.
 
 ### Botanical Garden
 
 - Grow a personal garden through completed study sessions.
 - Represent courses through different flowers.
-- Visualize learning progress and study history.
-- Encourage sustainable learning habits without penalizing
-  missed days or rest days.
+- Celebrate completed daily study plans.
+- Visualize learning progress without penalizing
+  missed days or scheduled rest days.
 
 ### Workspace Management
 
-- Guided onboarding with three required setup steps
-  and optional assessment creation.
+- Guided onboarding for new users.
 - Sample semester for exploring Bloom.
 - Personal semester management and archives.
-- Independent learning progress for each semester.
 - Browser-based guest workspace.
+- Separate sample, guest, and authenticated workspaces.
 
 ### Google Authentication & Cloud Synchronization
 
-- Sign in securely using a Google account.
+- Sign in using a Google account.
 - Automatically synchronize workspace changes
   with PostgreSQL.
 - Restore study progress across browser sessions
   and devices.
 - Maintain separate guest and authenticated workspaces.
-- Allow users to transfer their personal guest workspace
-  to a Google account through explicit confirmation.
+- Allow users to transfer their personal guest
+  workspace to a Google account.
 - Preserve local changes when cloud synchronization fails.
 - Detect conflicting workspace revisions to prevent
   accidental data overwrites.
@@ -168,10 +190,29 @@ mastery.
   across browser tabs.
 - Export workspace data as a JSON backup.
 
-Guest workspace transfers replace the selected account
-workspace rather than automatically merging its contents.
-Conflicting workspace changes are preserved locally
-until the user resolves the conflict.
+## Study Planning Approach
+
+Bloom combines adaptive spaced repetition with
+assessment-aware prioritization and flexible
+study capacity management.
+
+For major assessments, the default preparation
+period follows this general structure:
+
+| Period | Study Focus |
+| --- | --- |
+| H-14 to H-7 | Distributed topic preparation |
+| H-6 to H-3 | Flexible buffer days and regular reviews |
+| H-2 | Practice and exam preparation |
+| H-1 | Final review |
+
+Preparation periods are configurable and adapt
+to the number of topics, learning progress,
+assessment urgency, and available study capacity.
+
+Daily study limits represent maximum capacity,
+not mandatory study targets. Students are not
+required to fill every available study block.
 
 ## Tech Stack
 
@@ -180,34 +221,121 @@ until the user resolves the conflict.
 | Frontend | HTML, CSS, Vanilla JavaScript |
 | Backend | Node.js, Express.js |
 | Database | PostgreSQL |
-| Authentication | Google OAuth 2.0 |
+| Authentication | Google OAuth 2.0 and OpenID Connect |
 | Local persistence | Browser LocalStorage |
 | Graphics | Canvas 2D, pixel art assets |
 | Testing | Node.js Test Runner, PGlite |
+| Application hosting | Vercel |
+| Database hosting | Neon |
+| Version control | Git and GitHub |
 
-Google authentication and PostgreSQL-based cloud
-synchronization have been configured and validated
-in the local development environment.
+## Application Architecture
 
-Production deployment and production testing
-are currently pending.
+Bloom uses a modular, local-first architecture
+that separates interface rendering, scheduling
+logic, workspace persistence, and backend services.
+
+```text
+bloom-study-space/
+├── public/
+│   ├── assets/
+│   ├── css/
+│   ├── js/
+│   ├── vendor/
+│   └── index.html
+├── server/
+│   ├── app.mjs
+│   ├── config.mjs
+│   ├── index.mjs
+│   ├── init-db.mjs
+│   ├── repository.mjs
+│   ├── runtime.mjs
+│   └── security.mjs
+├── db/
+│   └── schema.sql
+├── scripts/
+├── tests/
+├── app.mjs
+├── vercel.json
+├── .vercelignore
+├── .env.example
+├── package.json
+└── README.md
+```
+
+### Frontend
+
+The frontend uses reusable interface components,
+responsive layouts, and modular JavaScript files.
+
+The scheduling engine coordinates adaptive spaced
+repetition, assessment preparation, and individual
+study capacity while preserving learning history.
+
+### Backend
+
+The Express backend handles Google authentication,
+session management, authenticated workspace requests,
+and cloud synchronization.
+
+The local server and hosted application share the
+same backend routes through separate runtime entry points.
+
+### Database
+
+PostgreSQL stores user accounts, authentication
+sessions, temporary OAuth attempts, and versioned
+workspace documents.
+
+The database contains the following primary tables:
+
+- `bloom_users`
+- `bloom_workspaces`
+- `bloom_sessions`
+- `bloom_oauth_attempts`
+
+### Data Flow
+
+```mermaid
+flowchart TD
+    User[Student] --> UI[Bloom Web Interface]
+    UI <--> Planner[Study Planning Engine]
+    UI <--> Local[Browser LocalStorage]
+    UI <--> API[Express API on Vercel]
+    API <--> Google[Google OAuth]
+    API <--> DB[(PostgreSQL on Neon)]
+```
+
+Guest workspace data is stored locally within
+the browser.
+
+Authenticated workspaces maintain a local copy
+and synchronize changes with PostgreSQL through
+the backend API.
+
+Workspace revisions help detect conflicting
+changes across devices and prevent silent
+overwrites of newer cloud data.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js 18 or later
+- Node.js
 - npm
 - A modern web browser
-
-PostgreSQL and Google OAuth credentials are required
-for authenticated cloud synchronization but are not
-required for standalone guest mode.
+- PostgreSQL for authenticated workspace features
 
 ### Installation
 
-From the project root directory, install the
-project dependencies:
+Clone the repository:
+
+```bash
+git clone https://github.com/nadiaamirajl/bloom-study-space.git
+cd bloom-study-space
+```
+
+Install dependencies:
 
 ```bash
 npm ci
@@ -215,36 +343,43 @@ npm ci
 
 ### Run in Guest Mode
 
-Start the standalone guest application:
-
 ```bash
 npm run guest
 ```
 
-Open [http://localhost:5173](http://localhost:5173)
-in your browser.
+Open:
 
-Guest mode does not require PostgreSQL or Google
-authentication credentials. Workspace data is
-stored locally in the browser.
+[http://localhost:5173](http://localhost:5173)
+
+Guest mode does not require PostgreSQL
+or Google OAuth credentials.
 
 ### Run with PostgreSQL
 
-Ensure PostgreSQL is installed and running.
-
 Create a local PostgreSQL database named `bloom`.
 
-For the initial setup, copy `.env.example` to `.env`:
+If a local `.env` file does not already exist,
+copy the environment configuration template:
 
 ```bash
 cp .env.example .env
 ```
 
-If a `.env` file already exists, keep the existing
-configuration and update only the required variables.
+Configure your local database connection in `.env`:
 
-Configure `DATABASE_URL` in `.env` using your local
-PostgreSQL connection string.
+```env
+PORT=5173
+HOST=127.0.0.1
+APP_ORIGIN=http://localhost:5173
+
+DATABASE_URL=postgresql://YOUR_USERNAME@localhost:5432/bloom
+
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+```
+
+Replace the placeholder database username
+with your local PostgreSQL username.
 
 Initialize the database:
 
@@ -258,132 +393,129 @@ Start the Express server:
 npm start
 ```
 
-Open [http://localhost:5173](http://localhost:5173)
-in your browser.
+### Configure Google Authentication
 
-### Google Authentication
+Create a Web application OAuth client using
+Google Auth Platform.
 
-Create a Web application OAuth client using Google
-Auth Platform.
-
-Configure the following authorized redirect URI:
+Register the following local authorized redirect URI:
 
 ```text
 http://localhost:5173/api/auth/google/callback
 ```
 
-Set the OAuth credentials in `.env`:
+Configure the following environment variables
+in your local `.env` file:
 
 ```env
 GOOGLE_CLIENT_ID=YOUR_GOOGLE_CLIENT_ID
 GOOGLE_CLIENT_SECRET=YOUR_GOOGLE_CLIENT_SECRET
 ```
 
-Restart the Express server:
+Restart the Express server after changing
+the environment configuration.
 
-```bash
-npm start
-```
+Bloom requests basic Google identity information
+through the following scopes:
 
-Users can now sign in using Google when the database
-and authentication configuration are available.
+- `openid`
+- `email`
+- `profile`
 
-OAuth credentials, database passwords, and other
-secrets must never be committed to version control.
+OAuth credentials must never be committed
+to version control.
 
-Use `.env.example` only as a configuration template.
+## Deployment
 
-### Running on an Alternative Port
+Bloom is deployed using Vercel for the web application
+and Express backend, and Neon for cloud PostgreSQL storage.
 
-The standalone guest application can run on a separate
-port for local testing:
+Both hosted services are configured in the
+Singapore region.
 
-```bash
-PORT=5174 npm run guest
-```
+### Production Configuration
 
-Open [http://localhost:5174](http://localhost:5174)
-in your browser.
+Initialize the PostgreSQL database using
+`db/schema.sql`.
 
-This allows guest mode to be tested independently
-while the Express application runs on port 5173.
+The production deployment requires the following
+environment variables:
 
-## Application Architecture
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection string |
+| `APP_ORIGIN` | Canonical application URL |
+| `GOOGLE_CLIENT_ID` | Google OAuth client identifier |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `BLOOM_ALLOWED_GOOGLE_EMAILS` | Approved beta account email addresses |
 
-Bloom uses a modular, local-first architecture that
-separates interface rendering, scheduling logic,
-workspace persistence, and backend services.
+The production application origin is:
 
 ```text
-bloom-study-space/
-├── public/
-│   ├── assets/
-│   ├── css/
-│   ├── js/
-│   └── index.html
-├── server/
-├── db/
-├── scripts/
-├── tests/
-├── .env.example
-├── package.json
-└── README.md
+https://bloom-study-space.vercel.app
 ```
 
-### Frontend
+The production Google OAuth redirect URI is:
 
-The frontend uses Vanilla JavaScript, reusable UI
-components, and responsive layouts to deliver a
-consistent study experience across devices.
+```text
+https://bloom-study-space.vercel.app/api/auth/google/callback
+```
 
-### Scheduling Engine
+Production credentials are maintained through
+Vercel environment variables rather than
+committed configuration files.
 
-The scheduling engine coordinates adaptive spaced
-repetition, assessment preparation, review
-prioritization, and individual study capacity while
-preserving learning history.
+Non-production Vercel deployments use guest mode
+to keep production authentication and cloud data
+separate from preview environments.
 
-### Local Persistence
+### Deployment Validation
 
-Guest workspace data is persisted through browser
-LocalStorage.
+The following API endpoints support basic
+deployment validation:
 
-Authenticated workspaces also maintain a local copy
-so that pending changes can be preserved when the
-cloud connection is unavailable.
+| Endpoint | Purpose |
+| --- | --- |
+| `/api/health` | Application availability |
+| `/api/config` | Database and authentication readiness |
+| `/api/auth/session` | Current authentication session |
+| `/api/workspace` | Authenticated workspace storage |
 
-### Backend & Database
+## Security & Data Persistence
 
-The Express backend manages authentication,
-authenticated workspace access, persistence,
-and synchronization with PostgreSQL.
+Bloom implements several measures to support
+account isolation and reliable workspace storage:
 
-Workspace revisions are used to detect conflicting
-updates and prevent accidental overwrites.
+- Server-side Google OAuth authorization code flow.
+- PKCE, OAuth state, and nonce validation.
+- Server-side identity token verification.
+- HTTP-only session cookies and HTTPS in production.
+- Hashed session tokens stored in PostgreSQL.
+- Account-specific workspace access.
+- Revision-based synchronization conflict detection.
+- Local persistence when cloud synchronization fails.
+- Production account allowlisting during beta testing.
 
-Account ownership is determined through authenticated
-server sessions, keeping individual user workspaces
-separate.
+Google access and refresh tokens are not stored
+as part of the user's study workspace.
 
 ## Design System
 
-Bloom uses a consistent visual language with reusable
-interface components, soft colors, rounded cards,
-responsive layouts, and pixel art illustrations.
+Bloom uses a consistent visual language with
+reusable interface components, soft colors,
+rounded cards, responsive layouts, and
+pixel art illustrations.
 
-The interface is designed to support a calm and
-approachable learning experience.
+Its botanical theme is designed to support a calm
+and approachable learning experience.
 
-The interface adapts to desktop, tablet, and mobile
-screen sizes while preserving Bloom's visual identity.
+The interface adapts to desktop, tablet, and
+mobile screen sizes while preserving Bloom's
+visual identity.
 
 Responsive layouts, accessible dialogs, keyboard
-navigation, and touch-friendly controls support a
-consistent experience across devices.
-
-Contextual guidance and simplified interface terminology
-help students understand their study priorities without
-unnecessary visual or informational clutter.
+navigation, and touch-friendly controls support
+a consistent experience across devices.
 
 ## Testing
 
@@ -403,23 +535,24 @@ The test suite covers:
 - Study capacity and scheduling conflicts
 - Calendar scheduling and rescheduling
 - Daily progress and rest day behavior
-- First-learning and empty-state behavior
-- Required and optional onboarding steps
-- Grade calculations and simulated scores
+- Workspace management
 - Responsive interface behavior
-- Workspace and semester management
-- Garden progress and learning history
 - Backend APIs and database operations
 - Authentication flows using mocked Google responses
-- Account isolation
-- Stale-tab account protection
 - Synchronization conflicts
-- Guest mode behavior
+- Account isolation
+- Deployment configuration
 
-### Database Testing
+### Database Integration Testing
 
-Create a separate PostgreSQL test database named
-`bloom_test` and configure `TEST_DATABASE_URL` in `.env`.
+Create a separate PostgreSQL test database
+named `bloom_test`.
+
+Configure its connection string in `.env`:
+
+```env
+TEST_DATABASE_URL=postgresql://YOUR_USERNAME@localhost:5432/bloom_test
+```
 
 Run the PostgreSQL integration test:
 
@@ -427,34 +560,26 @@ Run the PostgreSQL integration test:
 npm run test:db
 ```
 
-The test validates database connectivity, workspace
-persistence, and revision conflict handling.
+The test validates database connectivity,
+workspace persistence, and revision conflict handling.
 
-A separate test database is used to avoid modifying
-personal workspace data.
+Use a dedicated test database rather than
+the production database.
 
-### End-to-End Testing
+### End-to-End Validation
 
-Manual end-to-end testing validates the complete
-student experience, from initial workspace setup
-to managing study sessions and tracking progress.
-
-The testing scope includes:
+Local and hosted application testing includes:
 
 - First-time user onboarding
-- Course and topic management
-- Learning and review workflows
-- Assessment preparation
-- Calendar and deadline management
-- Grade calculations and simulations
-- Syllabus imports
-- Garden progress
-- Semester switching and archives
 - Guest workspace persistence
-- Google authentication and cloud synchronization
-- Desktop and mobile usability
-
-Local end-to-end testing is currently in progress.
+- Google authentication
+- Cross-browser cloud synchronization
+- Account and workspace isolation
+- Assessment-aware study scheduling
+- Grade tracking and garden progress
+- Semester management
+- Responsive layouts
+- Production deployment readiness
 
 ## Development Roadmap
 
@@ -470,11 +595,11 @@ Local end-to-end testing is currently in progress.
 
 ### Application Development
 
-- [x] Scheduling engine refinement (initial implementation)
-- [x] Study dashboard (initial implementation)
-- [x] Grade tracker (initial implementation)
-- [x] Botanical garden and gamification (initial implementation)
-- [x] Onboarding and semester management (initial implementation)
+- [x] Scheduling engine refinement
+- [x] Personalized study dashboard
+- [x] Grade tracker
+- [x] Botanical garden and gamification
+- [x] Onboarding and semester management
 
 ### Refinement
 
@@ -490,13 +615,25 @@ Local end-to-end testing is currently in progress.
 
 ### Backend & Deployment
 
-- [x] Express backend foundation
-- [x] PostgreSQL schema and data access foundation
+- [x] Express backend
+- [x] PostgreSQL database integration
 - [x] Google OAuth implementation
 - [x] Local PostgreSQL configuration and validation
 - [x] Live Google authentication testing
 - [x] Cloud synchronization and account isolation
 - [x] Synchronization conflict handling
-- [ ] Local end-to-end testing
-- [ ] Production deployment
-- [ ] Production smoke testing
+- [x] Local end-to-end testing
+- [x] Production deployment using Vercel and Neon
+- [x] Production smoke testing
+
+### Future Improvements
+
+- [ ] Broader beta testing and user feedback
+- [ ] Public authentication rollout
+- [ ] Further study analytics and personalization
+
+---
+
+<p align="center">
+  Learn at your own pace, and grow along the way.
+</p>
