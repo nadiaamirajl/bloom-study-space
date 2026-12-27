@@ -189,3 +189,33 @@ html.modal-open {
     margin-left: auto;
   }
 }
+
+.starter-intro + .onboarding-panel,
+.onboarding-panel + .overview-rebalanced {
+  margin-top: clamp(16px, 2vw, 19px);
+}
+
+.studio-hero:has(+ .onboarding-panel) {
+  margin-bottom: clamp(16px, 2vw, 19px);
+}
+
+.grade-help {
+  margin: 8px 0 12px;
+}
+
+.grade-settings-table th,
+.grade-table th {
+  white-space: normal;
+}
+
+.today-panel .focus-empty {
+  margin-top: 12px;
+}
+
+.today-panel .focus-empty p {
+  margin: 4px 0 0;
+}
+
+.today-panel .focus-empty > .btn {
+  margin-top: 14px;
+}

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {once} from 'node:events';
 import {PGlite} from '@electric-sql/pglite';
 import {createApp} from '../server/app.mjs';
 import {repository} from '../server/repository.mjs';
@@ -148,4 +151,36 @@ test('guest build still works without a database or Google credentials',async t=
   const c=await(await fetch(config.origin+'/api/config')).json();assert(!c.configured);
   assert.equal((await fetch(config.origin+'/api/auth/session').then(r=>r.json())).user,null);
   assert.equal((await fetch(config.origin+'/')).status,200);
+});
+
+
+test('standalone guest server reports unavailable cloud features without 404 errors', {timeout:10000}, async t=>{
+  const child=spawn(process.execPath,[fileURLToPath(new URL('../scripts/dev-server.mjs',import.meta.url))],
+    {env:{...process.env,PORT:'0'},stdio:['ignore','pipe','pipe']});
+  t.after(async()=>{
+    if(child.exitCode===null&&child.signalCode===null){
+      const exited=once(child,'exit');child.kill();await exited;
+    }
+  });
+  const origin=await new Promise((resolve,reject)=>{
+    let output='';
+    child.stdout.on('data',chunk=>{
+      output+=chunk.toString();
+      const match=output.match(/http:\/\/localhost:(\d+)/);
+      if(match)resolve('http://127.0.0.1:'+match[1]);
+    });
+    child.once('error',reject);
+    child.once('exit',code=>reject(new Error('Guest server exited before ready: '+code)));
+  });
+  const call=path=>fetch(origin+path);
+  assert.equal((await call('/')).status,200);
+  const config=await call('/api/config');
+  assert.equal(config.status,200);
+  assert.deepEqual(await config.json(),{configured:false,databaseReady:false,googleConfigured:false,loginUrl:''});
+  const session=await call('/api/auth/session');
+  assert.equal(session.status,200);
+  assert.deepEqual(await session.json(),{user:null});
+  assert.equal((await call('/api/workspace')).status,404);
+  assert.equal((await fetch(origin+'/api/workspace',{method:'PUT',body:'{}'})).status,405);
+  assert.equal((await call('/.env')).status,404);
 });

@@ -109,10 +109,31 @@ test('two planned blocks with one done stay 1/2, then 2/2 including extra study'
 test('rest day shows no fake progress or garden 0/0, and keeps history',()=>{
  const w=fixture();w.topics=[topic('Relations',25,'2026-12-29')];w.history=[{topic:'Relations',date:'2026-12-26',rating:'good',minutes:25}];
  const c=setup(w);assert.match(c.html(),/Rest day/);
+ assert.match(c.html(),/No study blocks scheduled today\./);
+ assert.match(c.html(),/Take a little break\./);
+ assert.match(c.html(),/Check What’s ahead for your next study sessions\./);
+ assert.doesNotMatch(c.html(),/Daily study limit: \d+ blocks \(maximum\)/);
  assert.doesNotMatch(c.html(),/class="focus-meter"|0\/0 done/);
  assert.match(c.html(),/No study planned/);
  assert.equal(c.run('state.history.length'),1);
  assert.equal(c.run('gardenEntries().length'),1);
+});
+test('first learning empty state has one action and changes to rest day after recording learning',()=>{
+ const w=fixture();w.topics=[{...topic('Relations'),learned:null,due:null}];
+ const c=setup(w);
+ const focusPanel=()=>c.html().match(/<section class="panel today-panel">[\s\S]*?<\/section>/)[0];
+ assert.match(focusPanel(),/Start learning/);
+ assert.match(focusPanel(),/No topics recorded as learned yet\./);
+ assert.equal((focusPanel().match(/data-first-learn/g)||[]).length,1);
+ assert.match(focusPanel(),/data-day-limit=/);
+ assert.match(focusPanel(),/data-add-extra=/);
+ assert.doesNotMatch(focusPanel(),/Daily study limit:|class="focus-meter"/);
+ c.run('firstLearn();$("#logTopic").value="Relations";$("#logDate").value=today;$("#logForm").onsubmit({preventDefault(){}})');
+ assert.equal(c.run('state.topics[0].learned'),TODAY);
+ assert.equal(c.run('state.topics[0].due'),'2026-12-28');
+ assert.match(focusPanel(),/Rest day/);
+ assert.match(focusPanel(),/Take a little break\./);
+ assert.doesNotMatch(focusPanel(),/Start learning|Daily study limit:|class="focus-meter"/);
 });
 test('no false rest day if deadline, missed prep, exam, conflict or unlearned workspace',()=>{
  const w=fixture();w.topics=[topic('Relations',25,'2026-12-29')];

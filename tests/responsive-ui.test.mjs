@@ -188,3 +188,57 @@ test('learning and review wording stays consistent across the dashboard and dial
  assert.match(c.html(), /Set a daily time budget \(optional\)/);
  assert.equal(c.run('JSON.stringify(state)'), before);
 });
+
+test('onboarding measures three required steps and keeps assessment setup optional', () => {
+ const c=setup();
+ c.run('state.entryPending=true;startPersonalWorkspace("Personal semester")');
+ assert.match(c.html(), /<b>1\/3<\/b><small>required steps<\/small>/);
+ c.run('state.courses.push(makeSeed().courses[0]);state.topics.push({...makeSeed().topics[0],learned:null,due:null,reviews:0});render()');
+ assert.match(c.html(), /<b>2\/3<\/b>/);
+ c.run('state.topics[0].learned=today;state.topics[0].due=addDays(today,1);render()');
+ assert.match(c.html(), /<b>3\/3<\/b>/);
+ assert.match(c.html(), /aria-valuemax="3" aria-valuenow="3"/);
+ assert.match(c.html(), /Add an assessment <small>\(optional\)<\/small>/);
+ assert.match(c.html(), /data-hide-guide/);
+ c.run('state.exams.push({...makeSeed().exams[0]});render()');
+ assert.doesNotMatch(c.html(), /class="panel onboarding-panel/);
+});
+
+test('grade terminology explains scores without changing actual grades or GPA', () => {
+ const c=setup();
+ c.run(`state.courses=[{...makeSeed().courses[0],id:'grade',credits:3,target:85,maxScore:100,letter:'A'}];
+ state.topics=[];state.exams=[];state.history=[];state.prepHistory=[];
+ state.gradeItems=[{id:'mid',course:'grade',name:'Midterm',weight:40,score:90,whatIf:null},
+ {id:'final',course:'grade',name:'Final',weight:60,score:null,whatIf:85}];
+ normalizeNew(state);setPage("grades")`);
+ const html=c.html();
+ assert.match(html, /Target final score/);
+ assert.match(html, /Max future score/);
+ assert.match(html, /Final letter grade/);
+ assert.match(html, /<th>Simulated score<\/th>/);
+ assert.match(html, /<label>Simulated score<input/);
+ assert.match(html, /Projected final score: <b>87<\/b>/);
+ assert.match(html, /Maximum possible final score: <b>96<\/b>/);
+ assert.match(html, /without changing your actual grades or GPA/);
+ assert.equal(c.run('gpaMath(state).gpa'),4);
+ assert.equal(c.run('gradeMath(state.gradeItems,85,100).needed'),(85-36)*100/60);
+ c.run('state.gradeItems[1].whatIf=50;render()');
+ assert.match(c.html(), /Projected final score: <b>66<\/b>/);
+ assert.equal(c.run('state.gradeItems[1].score'),null);
+ assert.equal(c.run('gpaMath(state).gpa'),4);
+});
+
+test('Grade settings retains the course table and treats blank credits as unknown', () => {
+ const c=setup();
+ c.run('state.courses[0].credits=0;normalizeNew(state);setPage("grades");openFeature("prefs")');
+ assert.match(c.html(), /<th>Code<\/th><th>Course name<\/th><th>Credits \(SKS\)<\/th><th>Target final score<\/th><th>Max future score<\/th><th>Final letter grade<\/th>/);
+ assert.match(c.html(), /Grade point scale/);
+ assert.equal(c.run('ensureDraft().courses[0].credits'),null);
+ assert.match(c.html(), /aria-label="Credits \(SKS\)" type="number" value="" min="0.5"/);
+ c.run('updateDraftField({draftGroup:"courses",draftId:state.courses[0].id,draftKey:"credits"},"0")');
+ assert.equal(c.run('featureIssues().fatal.some(x=>x.includes("credits must be"))'),true);
+ c.run('updateDraftField({draftGroup:"courses",draftId:state.courses[0].id,draftKey:"credits"},"")');
+ assert.equal(c.run('featureIssues().fatal.some(x=>x.includes("credits must be"))'),false);
+ c.run('updateDraftField({draftGroup:"courses",draftId:state.courses[0].id,draftKey:"credits"},"3")');
+ assert.equal(c.run('featureIssues().fatal.some(x=>x.includes("credits must be"))'),false);
+});

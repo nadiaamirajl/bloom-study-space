@@ -42,8 +42,8 @@ function dailyFocusState({done,remaining,minutes,learned,conflicts,deadlines,att
  else if(otherActivities){status='Activities today';message='No study blocks left; check your calendar for classes or exams.';}
  else if(done){status='All done';message='You finished your scheduled blocks.';}
  else if(deferred){status='Reviews replanned';message='Your due reviews have been moved to later dates.';}
- else if(learned){status='Rest day';message='No study blocks scheduled today. Enjoy a break.';}
- else {status='Start learning';message='Record a topic you have learned to start your plan.';}
+ else if(learned){status='Rest day';message='No study blocks scheduled today.';}
+ else {status='Start learning';message='No topics recorded as learned yet.';}
  return {total,percent,status,message};
 }
 function dailyProgressHTML(done,remaining,used,limits,focus){
@@ -51,11 +51,11 @@ function dailyProgressHTML(done,remaining,used,limits,focus){
  const time=limits.timeBudgetEnabled?used+'/'+limits.storedMinutes+' min':used+' min';
  return `<div class="focus-progress"><div class="focus-progress-head"><div><strong>${done}<span> / ${focus.total}</span></strong><small>study blocks completed</small></div><div class="focus-time"><b>${time}</b><small>estimated study time</small><small>Max ${limits.slots} blocks/day</small></div></div><div class="focus-meter" role="progressbar" aria-label="Daily study block progress" aria-valuemin="0" aria-valuemax="${focus.total}" aria-valuenow="${done}" aria-valuetext="${done} of ${focus.total} scheduled study blocks completed"><div class="focus-meter-fill" style="width:${focus.percent}%"></div></div><div class="focus-progress-foot"><small>${remaining?remaining+' scheduled block'+(remaining===1?'':'s')+' remaining':focus.status==='All done'?'All scheduled blocks completed':'No scheduled blocks remaining'}</small><b>${focus.percent}%</b></div></div>`;
 }
-function dailyEmptyHTML(focus,limit){
+function dailyEmptyHTML(focus){
  if(focus.total)return '';
- if(focus.status==='Resolve conflict')return '';
- const [title,body]=focus.status==='Rest day'?['Take a little break.','You’re all caught up with today’s study plan. Your next sessions are in What’s ahead.']:focus.status==='Start learning'?['Start with a topic you learned.','Choose the course and record the date you first studied it.']:['No study blocks scheduled',focus.message];
- return `<div class="focus-empty"><b>${title}</b><p>${body}</p><small class="helper">Daily study limit: ${limit} blocks (maximum)</small>${focus.status==='Start learning'?'<button class="btn primary" data-first-learn>Record learning →</button>':''}</div>`;
+ if(focus.status==='Rest day')return `<div class="focus-empty"><b>Take a little break.</b><p>You’re all caught up! Check What’s ahead for your next study sessions.</p></div>`;
+ if(focus.status==='Start learning')return `<div class="focus-empty"><b>Record your first topic</b><p>Choose a topic and enter the date you first studied it.</p><button class="btn primary" data-first-learn>Record learning →</button></div>`;
+ return '';
 }
 function dashboard(){
  if(state.setupMode==='personal'&&!state.courses.length){
@@ -74,11 +74,11 @@ function dashboard(){
    <div class="today-head"><div><div class="today-heading"><h2>Today's focus</h2><span class="today-chip">${focus.status==='Reviews replanned'?'Reviews rescheduled':focus.status}</span></div><p>${focus.message}</p></div><button class="text-btn" data-day-limit="${today}">Daily study limit ↗</button></div>
    ${todayDeadlinesHTML()}${dailyProgressHTML(doneCount,planCount,used,limits,focus)}
    ${doneCount>limit||used>limits.minutes?'<div class="risk-note">Completed study exceeds your current daily limit. Your progress is still saved.</div>':''}
-   <div class="focus-tasks">${prepDoneToday.map(prepDoneCard).join('')}${done.map(doneTask).join('')}${pp.booked.map(g=>prepCard(g)).join('')}${pp.conflicts.map(g=>prepCard(g)).join('')}${planned.map(miniTask).join('')}${completedExtra(today).map(x=>extraCard(x,'done')).join('')}${pp.extras.map(x=>extraCard(x)).join('')}${pp.extraConflicts.map(x=>extraCard(x,'conflict')).join('')}${dailyEmptyHTML(focus,limit)}</div>
+   <div class="focus-tasks">${prepDoneToday.map(prepDoneCard).join('')}${done.map(doneTask).join('')}${pp.booked.map(g=>prepCard(g)).join('')}${pp.conflicts.map(g=>prepCard(g)).join('')}${planned.map(miniTask).join('')}${completedExtra(today).map(x=>extraCard(x,'done')).join('')}${pp.extras.map(x=>extraCard(x)).join('')}${pp.extraConflicts.map(x=>extraCard(x,'conflict')).join('')}${dailyEmptyHTML(focus)}</div>
    ${later.length?`<div class="replan-note"><span>${uiIcon('refresh',20)}</span><div><b>${later.length} due review${later.length===1?'':'s'} ${later.some(t=>!scheduled(t))?'waiting for study time':'moved to later days'}</b><small>${missed.length?missed.length+' missed from earlier dates. ':''}Your ${limit}-block limit is protected; exam prep takes priority.</small></div><button class="text-btn" data-page="calendar">See plan →</button></div>`:''}
    ${conflictNote(today)}${prepRisks.length?`<div class="risk-note"><b>Exam preparation needs attention.</b> Some topics have no available preparation slot. <button class="text-btn" data-goal="${esc(prepRisks[0].id)}">View plan →</button></div>`:''}${missedPrep.length?`<div class="risk-note"><b>${missedPrep.length} required preparation session${missedPrep.length===1?' was':'s were'} missed.</b> The fixed dates are preserved. Check the assessment before its exam. <button class="text-btn" data-goal="${esc(missedPrep[0].exam.id)}">View goal →</button></div>`:''}${risks.length?`<div class="risk-note"><b>${risks.length} topic${risks.length===1?'':'s'} may miss an exam deadline.</b> Increase your limit or review time in Settings.</div>`:''}
    ${missedExtra.length?`<div class="risk-note"><b>Missed extra study</b> ${missedExtra.map(x=>`<button class="text-btn" data-edit-extra="${esc(x.id)}">${esc(x.title)} · Reschedule →</button>`).join(' ')}</div>`:''}
-   <div class="today-footer"><button class="btn" data-first-learn>+ Record learning</button><button class="btn" data-add-extra="${today}">${uiIcon("plus",15)} Extra study</button><span>Your course strategy determines regular reviews. Extra study uses a block without changing intervals.</span></div>
+   <div class="today-footer">${focus.status==='Start learning'?'':'<button class="btn" data-first-learn>+ Record learning</button>'}<button class="btn" data-add-extra="${today}">${uiIcon("plus",15)} Extra study</button><span>Extra study uses a block without changing review intervals.</span></div>
  </section>`;
  const aheadHTML=`<div class="ahead-column">${nextWeekHTML()}</div>`;
  const journey=journeyHTML();
