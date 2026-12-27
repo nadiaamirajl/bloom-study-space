@@ -170,6 +170,18 @@ in your browser.
 Guest mode does not require PostgreSQL or Google
 authentication credentials.
 
+### Run with PostgreSQL
+
+Configure a local PostgreSQL database and copy
+`.env.example` to `.env`.
+
+Set `DATABASE_URL` to your local database connection
+string, then initialize the database:
+
+```bash
+npm run db:init
+npm start
+
 ## Application Architecture
 
 Bloom uses a modular, local-first architecture that
@@ -241,6 +253,20 @@ The test suite covers:
 - Authentication flows using mocked Google responses
 - Synchronization conflicts
 
+### Database Testing
+
+Create a separate PostgreSQL test database named
+`bloom_test` and configure `TEST_DATABASE_URL` in `.env`.
+
+Run the PostgreSQL integration test:
+
+```bash
+npm run test:db
+```
+
+The test validates database connectivity, workspace
+persistence, and revision conflict handling.
+
 ## Development Roadmap
 
 ### Core Development
@@ -278,7 +304,7 @@ The test suite covers:
 - [x] Express backend foundation
 - [x] PostgreSQL schema and data access foundation
 - [x] Google OAuth implementation
-- [ ] Local PostgreSQL configuration and validation
+- [x] Local PostgreSQL configuration and validation
 - [ ] Live Google authentication and cloud sync testing
 - [ ] Final testing
 - [ ] Production deployment
