@@ -1,0 +1,1217 @@
+/* One palette, taken from the Bloom logo: owl pink, leaf sage, cocoa, cream. */
+:root{--bg:#fff7f2;--white:#fffdf9;--ink:#4a2c28;--muted:#755a55;--line:#f3d5d5;--accent:#b63b62;--accent-light:#ffe1e6;--pink:#ffb3bf;--sage:#dfe8bd;--leaf:#5f7236;--radius:22px}
+body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif}
+h1,h2,h3,.brandname,.stat-number{font-family:Fredoka,Nunito,sans-serif;letter-spacing:0;color:var(--ink)}
+.main{background:transparent}
+.sidebar{background:#ffdde2;border-right:2px solid #f3b9c4}
+.sidebar .nav button{color:var(--ink)}
+.sidebar .nav button:hover:not(.active){background:#ffedf0}
+.sidebar .nav button.active{background:#4a2c28;color:#fff7f2;border-color:#4a2c28;box-shadow:0 4px 0 #e5929f}
+.sidebar .nav-label,.sidebar small{color:#755a55}
+.btn.primary,.btn.primary:hover,.topbar .btn.primary,.studio-actions .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 4px 0 #7d2241;border-radius:99px}
+.btn.primary:hover{filter:brightness(.92)}
+.studio-hero{background:radial-gradient(70% 55% at 15% 112%,#b9cc7c 69%,#0000 70%),radial-gradient(80% 45% at 80% 112%,#9db565 69%,#0000 70%),linear-gradient(#ffe1e6,#fff7ee);border:3px solid #fff;box-shadow:0 0 0 2px #eda9b6,0 8px 0 #f3c3cc}
+.mini-garden-widget{background:#fffdf9;border:2px solid #eda9b6}
+.panel{border:2px solid #eda9b6;box-shadow:0 5px 0 #f3c3cc}
+.panel-head h2{background:#4a2c28;color:#fff7f2;border-radius:99px;padding:4px 16px;display:inline-block}
+.overview-exams{background:repeating-linear-gradient(0deg,#ffffff55 0 14px,#0000 14px 28px),repeating-linear-gradient(90deg,#ffffff55 0 14px,#0000 14px 28px),var(--sage)}
+#view .overview-goal-list>*{background:var(--white);border:2px solid #eda9b6;border-top:10px solid #e8849a}
+#view .overview-exams .panel-head p{color:var(--ink)}
+.track>div{background:var(--leaf)}
+.entry-story{background-color:#ffdde2}
+.entry-actions{background-color:var(--white)}
+.mobile-nav{background:var(--white);border-top:2px solid #eda9b6}
+.sidebar .nav button.active *{color:#fff7f2}
+#view .panel h2{background:#4a2c28;color:#fff7f2;border-radius:99px;padding:4px 16px;display:inline-block}
+
+/* Bloom Petal & Fern.
+   Light sage is the navigation surface; rose identifies the primary action;
+   the pink lotus mascot and rose accents retain the original Bloom identity. */
+:root {
+  --bg: #faf6ed;
+  --white: #fffdf9;
+  --ink: #293b2e;
+  --muted: #58685a;
+  --line: #dce3d3;
+  --accent: #b55270;
+  --accent-light: #f6dce3;
+  --pink: #f1b8c4;
+  --sage: #e3ebd6;
+  --leaf: #54774b;
+  --fern: #365a43;
+  --fern-deep: #294937;
+  --fern-edge: #b7c8a3;
+  --fern-shadow: #d1dcc4;
+  --fern-soft: #edf2e5;
+  --paper-soft: #f5f4e9;
+  --petal-edge: #dba9b7;
+  --petal-shadow: #933d58;
+  --shadow: 0 12px 32px #293b2e1c;
+}
+body { background: var(--bg); color: var(--ink); }
+html[data-visual="minimal"] body { background: var(--bg); }
+h1,h2,h3,.brandname,.stat-number { color: var(--ink); }
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,
+.summary-row:focus-visible,.garden-bed-select:focus-visible,.garden-journal-row:focus-visible {
+  outline: 2px solid var(--fern);
+  outline-offset: 2px;
+}
+
+/* Navigation preserves the playful raised active tab, without a pink wall. */
+.sidebar {
+  background: linear-gradient(165deg,#eef2e5 0%,var(--sage) 70%,#e0e9d0 100%);
+  border-color: var(--fern-edge);
+}
+.sidebar .nav button,.sidebar .nav button .i { color: var(--fern-deep); }
+.sidebar .nav button:hover:not(.active),.account-link:hover { background: #d9e5cb; }
+.sidebar .nav button.active {
+  background: var(--fern);
+  color: #fffdf9;
+  border-color: var(--fern-deep);
+  box-shadow: 0 4px 0 #a2b592;
+}
+.sidebar .nav button.active * { color: #fffdf9; }
+.sidebar .nav-label,.sidebar small,.account-link small,.sidebar .subject-nav button { color: var(--muted); }
+.sidebar .subject-nav button:hover { color: var(--fern-deep); }
+.sidebar-bottom,.sidebar .nav { border-color: var(--fern-edge); }
+.brandmark { background: var(--pink); box-shadow: 0 3px 0 var(--petal-edge),0 5px 12px #a4868a20; }
+.sidebar-bottom .avatar,.avatar { background: var(--accent-light); color: #813b52; }
+.topbar .crumb,.crumb { color: var(--muted); }
+.topright .pill,.semester-switch.pill { color: var(--fern-deep); border-color: var(--line); background: #fffdf6; }
+.mobile-nav { background: var(--white); border-color: var(--fern-edge); }
+.mobile-nav button { color: var(--fern); }
+.mobile-nav button.active,.mobile-nav button:active { background: var(--sage); color: var(--fern-deep); }
+.mobile-more-row { background: var(--white); border-color: var(--line); color: var(--ink); }
+.mobile-more-row.current,.mobile-more-icon { background: var(--sage); color: var(--fern-deep); }
+.mobile-more-row small,.mobile-more-row>span:last-child { color: var(--muted); }
+
+/* Rose stays bold and visible on the primary CTA. Secondary actions are fern. */
+.btn { border-color: var(--line); color: var(--fern-deep); box-shadow: 0 2px 0 var(--fern-shadow); }
+.btn:hover { background: var(--fern-soft); box-shadow: 0 3px 0 var(--fern-shadow); }
+.btn.primary,.topbar .btn.primary,.studio-actions .btn.primary {
+  background: var(--accent); border-color: var(--accent); color: white;
+  box-shadow: 0 4px 0 var(--petal-shadow);
+}
+.btn.primary:hover { background: #a24662; border-color: #a24662; filter: none; }
+.btn.primary small,.btn.primary span { color: inherit; }
+.btn.danger { color: #a94545; }
+.btn.google-button { background: #fff; color: #1f1f1f; border-color: #747775; box-shadow: 0 2px 0 var(--line); }
+.btn.google-button:hover { background: #f8f8f4; color: #1f1f1f; }
+.text-btn,.filter { color: var(--fern); }
+.filter.active { background: var(--fern); border-color: var(--fern); color: var(--white); }
+.close { background: var(--fern-soft); border-color: var(--line); color: var(--fern); }
+.field label,.grade-controls label,.mobile-grade-fields label { color: var(--fern-deep); }
+.field input,.field select,.field textarea,.edit-table input,.edit-table select,
+.grade-controls input,.grade-controls select,#setupCourseFilter,.setup-top input,
+.setup-fields input,.mobile-grade-fields input {
+  border-color: var(--fern-edge); background: var(--white); color: var(--ink);
+}
+.field input:focus,.field select:focus,.field textarea:focus { border-color: var(--fern); }
+input[type="checkbox"],input[type="radio"],.strategy-field .strategy-option input[type=radio],
+.field .time-budget-toggle input,.map-table input[type=checkbox],.mobile-map-topic input,
+.garden-plant-picker input,.extra-replan input { accent-color: var(--fern); }
+.modal { background: var(--white); box-shadow: 0 16px 50px #263b2a38,0 4px 0 var(--fern-edge); }
+.rating button { background: var(--white); border-color: var(--line); box-shadow: 0 2px 0 var(--fern-shadow); }
+.rating button:hover { background: var(--fern-soft); border-color: var(--fern-edge); }
+.rating button small,.note,.empty,.helper { color: var(--muted); }
+.empty strong { color: var(--fern-deep); }
+.toast { background: var(--fern-deep); color: var(--white); }
+.toast.bloom-toast.show { background: var(--white); color: var(--fern-deep); border-color: var(--fern-edge); box-shadow: 0 4px 0 var(--fern-shadow),0 8px 20px #344a3520; }
+
+/* Keep the redesign's pill headers, colored hero, and crisp raised cards. */
+.panel {
+  background: var(--white); border: 2px solid var(--line);
+  box-shadow: 0 4px 0 #e0e4d6;
+}
+.panel-head h2,#view .panel h2 {
+  background: var(--fern); color: var(--white);
+}
+.panel-head p,.today-head p { color: var(--muted); }
+.studio-hero {
+  background:
+    radial-gradient(70% 55% at 15% 112%,#b4ca89 69%,#0000 70%),
+    radial-gradient(80% 45% at 80% 112%,#98b679 69%,#0000 70%),
+    linear-gradient(110deg,#f7d9e0 0%,#fff1e9 54%,#e9efd8 100%);
+  border: 3px solid var(--white);
+  box-shadow: 0 0 0 2px var(--petal-edge),0 6px 0 #e7c5cc;
+}
+.studio-content h1 { color: var(--fern-deep); text-shadow: 0 1px 0 #fff9eb; }
+.studio-content h1 span { color: var(--accent); }
+.studio-content>p,.studio-date { color: var(--fern-deep); }
+.studio-semester { background: var(--white); border-color: var(--petal-edge); color: #813b52; }
+.studio-goal { color: #745720; }
+.mini-garden-widget {
+  background: var(--white); border: 2px solid var(--fern-edge); box-shadow: 0 2px 0 var(--fern-shadow);
+}
+.mini-garden-head,.mini-garden-foot { color: var(--fern-deep); }
+.mini-garden-head>span { color: var(--fern); border-color: var(--line); background: var(--fern-soft); }
+.mini-garden-foot .pond-collection { background: var(--white); border-color: var(--fern-edge); color: var(--fern-deep); }
+.mini-garden-foot .pond-collection:hover { background: var(--sage); }
+.pond-heading,.pond-heading strong,.pond-status,.pond-collection { color: var(--fern-deep); border-color: var(--fern-edge); }
+.pond-widget[data-complete="true"] .pond-heading strong { background: var(--accent-light); color: #813b52; }
+.pond-widget { border-color: var(--line); }
+.pond-collection:hover { background: var(--fern-soft); }
+.pond-modal-intro,.pond-history-item,.pond-history-item small,.pond-empty { color: var(--muted); }
+.pond-modal-scene { border-color: var(--fern-edge); background: linear-gradient(#f7f8e8,var(--sage)); }
+.pond-history-item,.pond-empty { border-color: var(--line); }
+.pond-empty { background: var(--fern-soft); }
+
+/* Welcome keeps the lotus and landscape; a rose story panel supplies the accent. */
+.entry-story { background: #f3d7df; border-color: var(--petal-edge); color: var(--fern-deep); }
+.entry-story::after {
+  /* Preserve the existing embedded pixel landscape (var already contains an image). */
+  background: linear-gradient(to bottom,#f3d7df,transparent 34%),var(--bloom-landscape) center bottom/cover;
+}
+.entry-story h1,.entry-actions h2 { color: var(--fern-deep); }
+.entry-story p,.entry-actions p,.entry-actions .entry-account-note,.entry-actions .entry-privacy { color: var(--muted); }
+.entry-actions { background: var(--white); border-color: var(--line); }
+.entry-divider { background: var(--line); }
+.welcome-strip,.start-guide { border-color: var(--line); }
+.welcome-icon,.learning-choice-icon.extra { background: var(--accent-light); color: #813b52; }
+.welcome-copy span,.guide-main p,.guide-text,.guide-steps small { color: var(--muted); }
+.guide-kicker,.guide-steps b { color: var(--fern-deep); }
+.guide-steps button,.learning-choice { background: var(--fern-soft); color: var(--fern-deep); border-color: var(--line); }
+.guide-steps button:hover,.learning-choice:hover { background: var(--sage); border-color: var(--fern-edge); }
+.step-num,.learning-choice-icon { background: var(--sage); color: var(--fern-deep); }
+.learning-choice small { color: var(--muted); }
+.starter-intro { background: linear-gradient(105deg,#fff4ed,var(--sage)); }
+.starter-intro h1,.onboarding-head h2,.onboarding-count,.onboarding-step b { color: var(--fern-deep); }
+.starter-intro p,.onboarding-head p,.onboarding-count small,.onboarding-step small { color: var(--muted); }
+.onboarding-meter { background: var(--line); }
+.onboarding-meter span { background: #91ac73; }
+.onboarding-step { border-color: var(--line); }
+.onboarding-check { background: var(--fern-soft); border-color: var(--line); color: var(--fern); }
+.onboarding-step.is-done .onboarding-check,.onboarding-step.is-next .onboarding-check { background: var(--sage); color: var(--fern); }
+.sample-menu-option,.strategy-note,.major-prep-settings,.major-prep-summary {
+  background: var(--fern-soft); border-color: var(--line); color: var(--fern-deep);
+}
+.major-prep-summary summary { color: var(--fern-deep); }
+
+/* Overview: neutral study cards; course-specific colors remain set by the planner. */
+.heading-date,.today-chip,.stat-label { color: var(--fern-deep); }
+.heading-date { background: var(--white); border-color: var(--line); }
+.today-chip { background: var(--sage); border-color: var(--fern-edge); }
+.stat.feature,.focus-progress { background: var(--sage); border-color: var(--fern-edge); }
+.focus-progress { box-shadow: inset 0 1px 0 #fff8,0 3px 0 var(--fern-shadow); }
+.focus-progress strong,.focus-time b,.focus-progress-foot b { color: var(--fern-deep); }
+.focus-progress strong span,.focus-progress small,.stat small { color: var(--muted); }
+.focus-meter-fill { background: var(--leaf); }
+.focus-task,.focus-task:first-child:not(.completed-task) {
+  background: var(--white); border-color: var(--line); box-shadow: 0 2px 0 #e9ece2;
+}
+.focus-task:first-child:not(.completed-task) { background: var(--fern-soft); border-color: var(--fern-edge); }
+.focus-task:hover { box-shadow: 0 3px 0 var(--fern-shadow); }
+.completed-task { background: var(--fern-soft); }
+.completed-task .focus-course-icon { color: var(--fern); background: var(--sage); }
+.focus-title,.focus-title:hover { color: var(--fern-deep); }
+.focus-meta,.focus-subject span,.focus-empty p,.today-footer span,.taskmeta { color: var(--muted); }
+.focus-empty,.journey-empty { background: var(--fern-soft); }
+.today-footer,.ahead-note { border-color: var(--line); }
+.ahead-day:not(:last-child):before,.timeline-list:before { background: var(--fern-shadow); }
+.ahead-date {
+  background: var(--fern-soft); border-color: var(--line); color: var(--fern);
+  box-shadow: 0 2px 0 var(--fern-shadow);
+}
+.ahead-date.tomorrow { background: var(--sage); }
+.ahead-date b,.ahead-day-label b { color: var(--fern-deep); }
+.ahead-day-label small,.ahead-note,.free-day,.journey-label,.journey-legend,
+.goal-progress-label,.goal-disclaimer { color: var(--muted); }
+.track,.goal-meter,.garden-progress-track { background: #e3e7dd; }
+.track>div { background: var(--leaf); }
+.overview-exams {
+  background: repeating-linear-gradient(0deg,#ffffff45 0 14px,#0000 14px 28px),
+              repeating-linear-gradient(90deg,#ffffff45 0 14px,#0000 14px 28px),var(--sage);
+  border-color: var(--fern-edge);
+}
+#view .overview-goal-list>* {
+  background: var(--white); border: 2px solid var(--fern-edge);
+  border-top: 10px solid #d28da3;
+}
+.overview-exams .datebox { box-shadow: inset 0 0 0 1px #00000008,0 2px 0 var(--fern-shadow); }
+#view .overview-exams .panel-head p { color: var(--fern-deep); }
+.overview-expand { border-color: var(--line); }
+.overview-expand summary { color: var(--fern-deep); }
+.overview-expand summary small { color: var(--muted); }
+.journey-select { background: var(--white); border-color: var(--line); color: var(--ink); }
+.journey-step:not(:last-child):after { background: var(--fern-shadow); }
+.journey-step.estimate:not(:last-child):after { background: repeating-linear-gradient(90deg,var(--fern-shadow),var(--fern-shadow) 3px,transparent 3px,transparent 6px); }
+.journey-point { box-shadow: 0 2px 0 var(--fern-shadow); }
+.journey-step.done .journey-point { box-shadow: 0 2px 0 var(--leaf); }
+.journey-step.next .journey-point { box-shadow: 0 0 0 4px var(--accent-light),0 3px 0 var(--petal-edge); }
+.timeline-summary>div,.projection-note,.goal-stat-grid div { background: var(--fern-soft); color: var(--muted); }
+.timeline-summary span,.timeline-item small,.goal-stat-grid small,.goal-topic-row small { color: var(--muted); }
+.timeline-summary b,.timeline-date,.goal-stat-grid b { color: var(--fern-deep); }
+.timeline-item.next .timeline-dot { background: var(--fern); border-color: var(--fern); box-shadow: 0 0 0 3px var(--sage); }
+.goal-stat-grid div,.goal-topic-row { border-color: var(--line); }
+.goal-stat-grid div { box-shadow: 0 2px 0 var(--fern-shadow); }
+.target-line,.target-line:hover,.target-block.no-goal { color: var(--fern); }
+.target-line.no-target,.no-goal .target-kicker,.no-goal small { color: var(--muted); }
+.target-block.no-goal { background: var(--fern-soft); border-color: var(--line); }
+.task { border-color: var(--line); }
+.task:hover { border-color: var(--fern-edge); }
+.tag,.datebox:not(.exam-tone) { background: var(--fern-soft); color: var(--fern-deep); }
+.tag.done,.deadline-status.done,.weight-good,.map-status.known { background: var(--sage); color: var(--fern-deep); }
+
+/* Calendar: preserve the course-based event tones and the gold prep states. */
+.cal-grid,.cal-dow { background: var(--sage); border-color: var(--fern-edge); }
+.cal-dow,.cal-cell { color: var(--fern-deep); }
+.cal-cell { background: var(--white); border-color: var(--line); }
+.cal-cell:hover { background: var(--fern-soft); }
+.cal-cell.outside { background: #f3f3ec; color: #a1a99d; }
+.cal-cell.selected { background: var(--fern-soft); box-shadow: inset 0 0 0 2px #77956a; }
+.cal-cell.today .daynum,.mobile-week-cell.selected .mobile-week-day { background: var(--fern); color: var(--white); box-shadow: 0 2px 0 var(--fern-deep); }
+.cal-event { box-shadow: 0 1px 0 #263b2a14; }
+.week-day,.mobile-week-day { background: var(--fern-soft); color: var(--muted); }
+.week-day b,.mobile-week-heading b { color: var(--fern-deep); }
+.week-day.active { background: var(--fern); color: var(--white); }
+.week-day.active b { color: var(--white); }
+.cal-move-strip,.cal-move-strip.success,.reschedule-banner { background: var(--fern-soft); border-color: var(--fern-edge); color: var(--fern-deep); }
+.cal-move-strip.active,.cal-move-icon { background: var(--sage); color: var(--fern-deep); }
+.cal-move-copy b,.reschedule-banner p,.reschedule-symbol,.cal-pinned-label { color: var(--fern-deep); }
+.cal-move-copy span,.cal-grip.large { color: var(--muted); }
+.cal-load { background: var(--fern-soft); color: var(--fern); }
+.cal-load.full { background: #f7edd5; color: #755323; }
+.cal-event.cal-review.moving { outline-color: var(--fern); }
+.cal-cell.can-drop,.cal-cell.can-drop:hover,.mobile-week-cell.can-drop .mobile-week-day { background: var(--sage); color: var(--fern-deep); }
+.cal-cell.same-drop { box-shadow: inset 0 0 0 2px var(--fern-edge); }
+.cal-cell.drop-hover { background: var(--sage)!important; box-shadow: inset 0 0 0 2px var(--fern)!important; }
+.cal-cell.can-drop .cal-date-btn .daynum { background: var(--fern-shadow); color: var(--fern-deep); }
+.cal-cell.can-drop.today .cal-date-btn .daynum { background: var(--fern); color: var(--white); }
+.cal-day-review-controls [data-cal-move].moving,.cal-unscheduled-list [data-cal-move].moving {
+  background: var(--sage)!important; border-color: var(--fern-edge); color: var(--fern-deep)!important;
+}
+.mobile-cal-switch { background: var(--sage); }
+.mobile-cal-switch button { color: var(--fern); }
+.mobile-cal-switch button.active { background: var(--white); color: var(--fern-deep); }
+.mobile-week-heading small,.mobile-week-legend { color: var(--muted); }
+.mobile-week-cell.can-drop { background: var(--fern-soft); border-color: var(--fern-edge); }
+.mobile-week-cell.same-drop .mobile-week-day { box-shadow: inset 0 0 0 2px var(--fern-edge); }
+.extra-capacity[data-valid="true"] { background: var(--sage); color: var(--fern-deep); }
+.extra-replan,.bloom-colors { color: var(--fern); }
+.course-deadlines { background: var(--fern-soft); border-color: var(--line); }
+.course-deadlines .target-kicker,.deadline-history,.deadline-main small { color: var(--fern); }
+.deadline-row { border-color: var(--line); }
+.deadline-row.deadline-tone,.deadline-row.done-tone { border-color: var(--event-edge); }
+.deadline-row.deadline-tone .deadline-main small,.deadline-row.done-tone .deadline-main small { color: inherit; }
+.deadline-check.checked,.deadline-check.checked:before { background: var(--leaf); border-color: var(--leaf); }
+.deadline-done .deadline-main b { color: var(--muted); }
+
+/* Grades, courses, forms, and semester management. */
+.course {
+  background: linear-gradient(180deg,var(--course-paper,var(--fern-soft)) 0px,var(--course-paper,var(--fern-soft)) 87px,var(--white) 158px);
+  box-shadow: 0 4px 0 #e0e4d6,0 10px 25px #465f490a;
+}
+.topic-row,.feature-tabs { border-color: var(--line); }
+.grade-gpa { background: linear-gradient(125deg,var(--sage),#f9f5e8); border-color: var(--fern-edge); }
+.grade-gpa h2,.g-summary>div b,.grade-foot b { color: var(--fern-deep); }
+.grade-gpa small,.grade-gpa p,.g-summary>div small,.grade-foot,.grade-card .panel-head p { color: var(--muted); }
+.g-summary>div { background: var(--fern-soft); border-color: var(--line); }
+.g-needed { background: var(--accent-light)!important; }
+.g-needed.ok { background: var(--sage)!important; border-color: var(--fern-edge)!important; }
+.g-needed.warn { background: #faedda!important; }
+.edit-table th { background: var(--sage); color: var(--fern-deep); }
+.edit-table td small,.import-box p,.setup-review p { color: var(--muted); }
+.import-box,.setup-message,.preview-count,.plan-tile { background: var(--fern-soft); color: var(--fern-deep); }
+.plan-tile.exam-preview { background: var(--accent-light); }
+.plan-tile.prep-preview { background: #fff2d7; }
+.plan-tile.conflict-preview { background: #fae5ce; color: #865732; }
+.setup-notes textarea,#pasteTable { color: var(--ink); }
+.semester-current,.semester-icon,.feature-step-icon { background: var(--sage); border-color: var(--fern-edge); color: var(--fern-deep); }
+.semester-current small,.semester-options span small,.course-empty p,.feature-import p { color: var(--muted); }
+.semester-row { background: var(--paper-soft); color: var(--fern-deep); }
+.semester-options label,.strategy-field .strategy-option { border-color: var(--line); }
+.semester-options label:has(input:checked),.strategy-field .strategy-option:has(input:checked) { background: var(--fern-soft); border-color: var(--fern-edge); }
+.feature-filter,.feature-related small,.feature-confirm small { color: var(--muted); }
+.feature-related,.feature-confirm,.instructions,.map-hint,.mobile-map-summary {
+  background: var(--fern-soft); border-color: var(--line); color: var(--fern-deep);
+}
+.map-scroll,.map-table th,.map-table td,.mobile-map-topic { border-color: var(--line); }
+.map-table thead th,.map-table thead th:first-child { background: var(--sage); }
+.map-table th:first-child { background: var(--paper-soft); }
+.mobile-map-summary small,.mobile-map-topic small,.mobile-grade-item-head small,
+.mobile-grade-item-head>span,.mobile-earned { color: var(--muted); }
+.mobile-grade-item { background: var(--white); border-color: var(--line); }
+.mobile-grade-fields input:disabled { background: var(--fern-soft); }
+
+/* The pixel garden artwork itself is unchanged; only its surrounding surface changes. */
+.garden-landscape {
+  background: radial-gradient(ellipse at 50% 66%,#b5c994 0%,#dce8ca 52%,#f5f4e4 100%);
+  border-color: var(--fern-edge);
+}
+.garden-map-header h2,.garden-bed-head h2,.garden-journal-header h2,.garden-learning-head h2,.garden-stats b { color: var(--fern-deep); }
+#view .panel .garden-map-header h2,#view .panel .garden-bed-head h2,
+#view .panel .garden-journal-header h2,#view .panel .garden-learning-head h2 { color: var(--white); }
+.garden-map-header p,.garden-journal-header p,.garden-learning-head p,.garden-stats span,
+.garden-map-footer,.garden-pages,.garden-bed-select small,.garden-bed-note,.garden-bed-note svg,
+.garden-journal-count,.garden-journal-title small,.garden-journal-date small,.garden-progress-legend,
+.garden-progress-course small,.garden-progress-total,.garden-progress-values,.garden-progress-hint,
+.garden-progress-disclaimer { color: var(--muted); }
+.garden-period-controls select { border-color: var(--fern-edge); background: var(--white); color: var(--fern-deep); }
+.garden-stats,.garden-stats>div,.garden-journal-row,.garden-progress-row { border-color: var(--line); }
+.garden-tip { background: var(--fern); border-color: var(--fern-deep); color: var(--white); }
+.garden-bed-row.selected { background: var(--sage); box-shadow: 0 0 0 1px var(--fern-edge); }
+.garden-bed-select,.garden-journal-row,.garden-journal-date,.garden-detail-facts b,
+.garden-progress-course b,.garden-progress-total b,.garden-plant-picker label { color: var(--fern-deep); }
+.garden-bed-select:hover,.garden-journal-row:hover { background: var(--fern-soft); }
+.garden-edit-plant.btn,.garden-plant-picker label { border-color: var(--fern-edge); }
+.garden-journal-empty { background: var(--fern-soft); border-color: var(--line); color: var(--muted); }
+.garden-detail-head canvas,.garden-detail-facts,.garden-bed-share { background: var(--sage); }
+.garden-plant-picker label:has(input:checked) { border-color: var(--fern); background: var(--sage); }
+.garden-progress-exam:focus-visible { outline-color: var(--fern); }
+
+/* Keep the app's low-decoration option functional. */
+html[data-visual="minimal"] .studio-hero {
+  background: transparent; border: 0; box-shadow: none;
+}
+html[data-visual="minimal"] .panel,html[data-visual="minimal"] .btn,
+html[data-visual="minimal"] .focus-task,html[data-visual="minimal"] .focus-progress,
+html[data-visual="minimal"] .mini-garden-widget,html[data-visual="minimal"] .course { box-shadow: none; }
+
+/* Petal & Fern refinement — the requested hybrid of both Bloom previews. */
+:root {
+  --accent: #b23862;
+  --accent-light: #f8d5e2;
+  --pink: #f2afc7;
+  --petal-edge: #daa0b6;
+  --petal-shadow: #842642;
+  --bloom-cocoa: #4a2c28;
+  --bloom-cocoa-soft: #69453d;
+}
+
+/* A clearly pink hero, fresh green hills, and cocoa display typography. */
+.studio-hero {
+  background:
+    radial-gradient(70% 55% at 15% 112%,#b9cc7c 69%,transparent 70%),
+    radial-gradient(80% 45% at 80% 112%,#9db565 69%,transparent 70%),
+    linear-gradient(160deg,#f5c4d6 0%,#fadee8 56%,#fff3e9 100%);
+  border: 3px solid var(--white);
+  box-shadow: 0 0 0 2px #d88da8,0 7px 0 #e8b1c2;
+}
+.studio-content h1 { color: var(--bloom-cocoa); text-shadow: 0 1px 0 #fff3e9; }
+.studio-content h1 span { color: var(--accent); }
+.studio-content>p,.studio-date { color: var(--bloom-cocoa-soft); }
+.studio-semester { color: #813b52; }
+.mini-garden-widget {
+  background: var(--white); border: 2px solid #dca1b6;
+  box-shadow: 0 3px 0 #e5b2c4;
+}
+.mini-garden-head,.mini-garden-foot { color: var(--bloom-cocoa-soft); }
+.mini-garden-head>span,.mini-garden-foot .pond-collection {
+  color: var(--bloom-cocoa-soft); border-color: #dda5b9; background: #fffaf5;
+}
+.mini-garden-foot .pond-collection:hover { background: var(--accent-light); }
+.btn.primary:hover,.topbar .btn.primary:hover,.studio-actions .btn.primary:hover {
+  background: #9e2d53; border-color: #9e2d53;
+}
+
+/* Green gingham, rose-trimmed goal cards, green outer raised shadow. */
+#view .overview-exams {
+  background: repeating-linear-gradient(0deg,#ffffff56 0 14px,transparent 14px 28px),
+              repeating-linear-gradient(90deg,#ffffff56 0 14px,transparent 14px 28px),#dce8b5;
+  border-color: #dca7b8;
+  box-shadow: 0 5px 0 #b9ca9c;
+}
+#view .overview-exams .panel-head h2 { color: var(--white); background: var(--bloom-cocoa); }
+#view .overview-exams .panel-head p { color: var(--bloom-cocoa); }
+#view .overview-goal-list>* {
+  background: var(--white);
+  border: 2px solid #df9eb5;
+  border-top: 10px solid #d97899;
+}
+.overview-exams .datebox { box-shadow: inset 0 0 0 1px #00000008,0 2px 0 #edcbd6; }
+.overview-exams .goal-meter { background: #ebc4d1; }
+.overview-exams .goal-meter span { background: #6e9671; }
+
+/* Keep everyday study activities neutral and action hierarchy unmistakable. */
+#view .today-panel .today-heading h2,
+#view .ahead-panel .panel-head h2 {
+  background: transparent; padding: 0; border-radius: 0;
+  color: var(--fern-deep); font-family: Nunito,system-ui,sans-serif;
+  font-weight: 800; box-shadow: none;
+}
+.focus-progress {
+  background: linear-gradient(135deg,#f9d6e2,#f4c4d6);
+  border-color: #e2a5bb;
+  box-shadow: inset 0 1px 0 #fff8,0 3px 0 #e1b1c4;
+}
+.focus-progress strong,.focus-progress-foot b { color: var(--fern-deep); }
+.focus-progress strong span { color: #7d4759; }
+.focus-progress small { color: #633d4b; }
+.focus-time b { color: var(--bloom-cocoa); }
+.focus-meter { background: #de9fb5; }
+.focus-meter-fill { background: var(--fern); }
+.focus-task:first-child:not(.completed-task) { background: #f5f8ef; border-color: #d4deca; }
+.today-panel .btn.primary {
+  background: var(--fern); border-color: var(--fern); color: #fffdf9;
+  box-shadow: 0 4px 0 #244c36;
+}
+.today-panel .btn.primary:hover { background: #294937; border-color: #294937; }
+.ahead-date.tomorrow {
+  background: #f8d5e2; border-color: #e1adc0; color: #813b52;
+  box-shadow: 0 2px 0 #e6b5c7;
+}
+.ahead-date.tomorrow b { color: #633d4b; }
+
+/* Use the same state colors on timeline points and their legend. */
+.journey-step.done .journey-point {
+  background: #54774b; border-color: #54774b; color: white;
+  box-shadow: 0 2px 0 #365a43;
+}
+.journey-step.next .journey-point {
+  background: #b55270; border-color: #b55270; color: white;
+  box-shadow: 0 0 0 4px #f4d0de,0 3px 0 #933d58;
+}
+.legend-dot.complete { background: #54774b; border-color: #54774b; }
+.legend-dot.scheduled { background: #b55270; border-color: #b55270; }
+
+/* GPA numerator and denominator both legible on dark fern. */
+#view .grade-gpa h2 { color: #fffdf9; background: var(--fern); }
+#view .grade-gpa h2 span { color: #fadce6; font-weight: 700; }
+
+/* Preserve the existing low-decoration mode, including specific overrides. */
+html[data-visual="minimal"] .studio-hero {
+  background: transparent; border: 0; box-shadow: none;
+}
+html[data-visual="minimal"] #view .overview-exams,
+html[data-visual="minimal"] .today-panel .btn.primary,
+html[data-visual="minimal"] .focus-progress,
+html[data-visual="minimal"] .mini-garden-widget { box-shadow: none; }
+html[data-visual="minimal"] #view .overview-exams { background: var(--white); }
+
+/* Petal & Fern, balanced pass.
+   Direction: botanical study planner for students; energy 2 / rhythm 2 / motion 1.
+   Cocoa = editorial headings; raspberry = primary action or exploration;
+   fern = navigation, learning progress and garden; course colors = subject identity. */
+:root {
+  --bloom-warm-edge: #e4d6ca;
+  --bloom-warm-shadow: #e9ded1;
+  --bloom-paper-pink: #fbedf1;
+  --bloom-rose-ink: #82364f;
+}
+
+/* The sidebar remains botanical, but its larger surface is quieter. */
+.sidebar {
+  background: linear-gradient(165deg,#f1f3e9 0%,#e9eedf 72%,#e5ebd8 100%);
+  border-color: #cbd6bc;
+}
+
+/* Reuse the existing sample notice's sprout motif and raised return button. */
+#sampleBanner:not([hidden]) {
+  display: grid;
+  grid-template-columns: 40px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--white);
+  border: 1px solid var(--bloom-warm-edge);
+  border-radius: 16px;
+  box-shadow: 0 3px 0 var(--bloom-warm-shadow);
+}
+#sampleBanner .welcome-icon {
+  width: 40px; height: 40px;
+  background: #f8d5e2;
+  color: var(--bloom-rose-ink);
+  border: 1px solid #e9b8c9;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 #e7b7c9;
+}
+#sampleBanner .welcome-copy { min-width: 0; gap: 3px; }
+#sampleBanner .welcome-copy b { color: var(--bloom-cocoa); font-size: 13px; }
+#sampleBanner .welcome-copy span { color: #6b625a; font-size: 12px; line-height: 1.4; }
+#sampleBanner #sampleBack {
+  margin: 0; min-height: 44px; padding: 8px 14px;
+  background: #fffaf9; color: var(--bloom-rose-ink);
+  border: 1px solid #dfa5b9; border-radius: 11px;
+  box-shadow: 0 3px 0 #edc6d4;
+  text-align: center; white-space: normal;
+}
+#sampleBanner #sampleBack:hover { background: #f8dce6; border-color: #c87f99; }
+#sampleBanner #sampleBack:active { transform: translateY(1px); box-shadow: 0 1px 0 #edc6d4; }
+
+/* Keep the approved original blush behind the owl, without altering its art. */
+.entry-story {
+  background: #ffdde2;
+  border-color: #e5a8bb;
+  color: var(--bloom-cocoa);
+}
+.entry-story::after {
+  background: linear-gradient(to bottom,#ffdde2,transparent 34%),var(--bloom-landscape) center bottom/cover;
+}
+.entry-story h1,.entry-brand,.entry-actions h2 { color: var(--bloom-cocoa); }
+.entry-story p { color: var(--bloom-cocoa-soft); }
+.entry-actions { border-color: #e5a8bb; }
+.entry-divider { background: #e8c9d3; }
+.entry-actions .entry-demo {
+  display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+  width: 100%; min-height: 52px; padding: 11px 14px;
+  background: #f9dce6; color: #78314c;
+  border: 1px solid #dca1b6; border-radius: 13px;
+  box-shadow: 0 3px 0 #e7b4c6;
+  font-size: 14px; font-weight: 800; line-height: 1.35;
+  text-align: left; white-space: normal;
+}
+.entry-demo .bloom-icon { flex-shrink: 0; margin: 0; }
+.entry-actions .entry-demo:hover { background: #f4c5d7; text-decoration: none; border-color: #cb8aa3; }
+.entry-actions .entry-demo:active { transform: translateY(1px); box-shadow: 0 1px 0 #e7b4c6; }
+.entry-actions .entry-demo:focus-visible,#sampleBanner #sampleBack:focus-visible {
+  outline: 2px solid var(--bloom-rose-ink); outline-offset: 3px;
+}
+
+/* Heading hierarchy: use warm cocoa for non-progress section labels.
+   Keep the approved Overview composition and green progress labels intact. */
+#view:not([data-page="dashboard"]):not([data-page="garden"]) .heading h1 {
+  color: var(--bloom-cocoa);
+}
+#view:not([data-page="dashboard"]):not([data-page="garden"]) .panel h2 {
+  color: var(--white); background: var(--bloom-cocoa);
+}
+#view:not([data-page="dashboard"]):not([data-page="garden"]) .panel {
+  border-color: var(--bloom-warm-edge);
+  box-shadow: 0 4px 0 var(--bloom-warm-shadow);
+}
+#view:not([data-page="dashboard"]):not([data-page="garden"]) .btn:not(.primary):not(.danger):not(.google-button):not(.active):not(.moving) {
+  color: var(--bloom-cocoa);
+  border-color: var(--bloom-warm-edge);
+  box-shadow: 0 2px 0 var(--bloom-warm-shadow);
+}
+#view:not([data-page="dashboard"]):not([data-page="garden"]) .btn:not(.primary):not(.danger):not(.google-button):not(.active):not(.moving):hover {
+  background: var(--bloom-paper-pink); border-color: #e0b4c3;
+}
+
+/* Course names are labels, not green button-shaped controls. Match subject
+   colors while darkening the text enough to be read on its pastel header. */
+#view[data-page="courses"] .course .course-top h2 {
+  background: none; padding: 0; border-radius: 0;
+  color: var(--bloom-cocoa);
+  color: color-mix(in srgb,var(--course-ink,#365a43) 48%,#4a2c28);
+  font-size: 20px; line-height: 1.2; font-weight: 800;
+  overflow-wrap: anywhere;
+}
+#view[data-page="courses"] .course .course-top p {
+  color: #594e49; line-height: 1.4;
+}
+#view[data-page="courses"] .course .course-top .course-strategy-label { color: #655c56; }
+#view[data-page="courses"] .panel.course {
+  border-top-color: var(--course-ink,#b7c8a3);
+  border-top-width: 3px;
+}
+#view[data-page="courses"] .course-deadlines {
+  background: #faf5ed; border-color: var(--bloom-warm-edge);
+}
+#view[data-page="courses"] .course-deadlines .target-kicker { color: var(--bloom-cocoa-soft); }
+
+/* Calendar: a pink weekday strip and drag instructions, green only for
+   actual selection/valid movement. Course and exam event treatments stay intact. */
+#view[data-page="calendar"] .cal-grid { background: #f6e0e7; border-color: #dfc2cd; }
+#view[data-page="calendar"] .cal-dow {
+  background: #f7dce5; color: var(--bloom-cocoa); border-color: #e5c8d2;
+}
+#view[data-page="calendar"] .cal-move-strip:not(.active):not(.success) {
+  background: var(--bloom-paper-pink); border-color: #e5becd; color: var(--bloom-cocoa);
+}
+#view[data-page="calendar"] .cal-move-strip:not(.active):not(.success) .cal-move-copy b { color: var(--bloom-cocoa); }
+#view[data-page="calendar"] .cal-move-strip:not(.active):not(.success) .cal-move-copy span,
+#view[data-page="calendar"] .cal-move-strip:not(.active):not(.success) .cal-grip.large { color: var(--bloom-cocoa-soft); }
+#view[data-page="calendar"] .cal-cell:not(.outside):not(.can-drop):not(.cannot-drop):not(.selected):hover { background: #fcf3f6; }
+#view[data-page="calendar"] .cal-cell.outside { color: #676961; background: #f6f3ec; }
+#view[data-page="calendar"] .mobile-cal-switch { background: #f7e1e8; }
+#view[data-page="calendar"] .mobile-cal-switch button:not(.active) { color: var(--bloom-cocoa-soft); }
+
+/* Assessment setup becomes the warm introductory card; readiness fills stay green. */
+#view[data-page="assessments"] .panel.map-entry {
+  background: #fbedf1; border-color: #e6bfce;
+}
+#view[data-page="assessments"] .goal-meter { background: #efd4de; }
+#view[data-page="assessments"] .goal-meter span { background: #6e9671; }
+
+/* The grade KPI stays high-contrast, while warm neutral cards avoid a green
+   wall. Grade course names use the existing meaningful subject-color dot. */
+#view[data-page="grades"] .panel.grade-gpa {
+  background: linear-gradient(125deg,#f8dce6,#fff7ed);
+  border-color: #e5bccb;
+}
+#view[data-page="grades"] .panel.grade-gpa h2 { background: var(--fern); color: #fffdf9; }
+#view[data-page="grades"] .panel.grade-gpa h2 span { color: #fadce6; }
+#view[data-page="grades"] .grade-card .panel-head h2 {
+  background: none; color: var(--bloom-cocoa); padding: 0;
+  border-radius: 0; line-height: 1.3;
+}
+#view[data-page="grades"] .g-summary>div:not(.g-needed) {
+  background: #faf5ed; border-color: var(--bloom-warm-edge);
+}
+#view[data-page="grades"] .g-summary>div:not(.g-needed) b { color: var(--bloom-cocoa); }
+#view[data-page="mapping"] .map-hint { background: #fbedf1; border-color: #e5becd; color: var(--bloom-cocoa); }
+
+/* On a narrow viewport let the notice's action take a separate full row. */
+@media (max-width: 620px) {
+  #sampleBanner:not([hidden]) { grid-template-columns: 36px minmax(0,1fr); gap: 9px; padding: 11px; }
+  #sampleBanner .welcome-icon { width: 36px; height: 36px; }
+  #sampleBanner #sampleBack { grid-column: 1/-1; width: 100%; }
+  .entry-actions .entry-demo { min-height: 48px; padding: 10px 12px; }
+}
+/* Follow the existing reduced-decoration setting. */
+html[data-visual="minimal"] #sampleBanner,
+html[data-visual="minimal"] #sampleBanner .welcome-icon,
+html[data-visual="minimal"] #sampleBanner #sampleBack,
+html[data-visual="minimal"] .entry-actions .entry-demo,
+html[data-visual="minimal"] #view:not([data-page="dashboard"]):not([data-page="garden"]) .panel,
+html[data-visual="minimal"] #view:not([data-page="dashboard"]):not([data-page="garden"]) .btn {
+  box-shadow: none;
+}
+html[data-visual="minimal"] #view[data-page="courses"] .panel.course { background: var(--white); }
+
+/* Bloom shared heading system.
+   Energy 2 / rhythm 2 / motion 1; reuse the approved Balanced palette.
+   Display headings = Fredoka 700. Body/actions = Nunito.
+   Section labels use one optical pill metric; course identity and numerical
+   metrics are separate semantic levels, not button-shaped section labels. */
+:root {
+  --bloom-section-font: 19px;
+  --bloom-section-height: 35px;
+  --bloom-section-radius: 999px;
+  --bloom-section-pad-x: 16px;
+  --bloom-section-pad-top: 5px;
+  --bloom-section-pad-bottom: 7px;
+  --bloom-section-leading: 1.15;
+  --bloom-section-gap: 5px;
+}
+
+/* Ordinary page titles use the same typographic scale on every page.
+   Leave the beloved Overview hero and Welcome illustrations/composition intact. */
+#view .heading h1 {
+  font-family: Fredoka,Nunito,system-ui,sans-serif;
+  font-size: clamp(26px,2.65vw,32px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -.025em;
+  color: var(--bloom-cocoa);
+  overflow-wrap: anywhere;
+}
+#view .heading p { font-size: 13px; line-height: 1.45; margin-top: 6px; }
+.studio-content h1,.starter-intro h1,.entry-story h1,.entry-actions h2 {
+  font-family: Fredoka,Nunito,system-ui,sans-serif; font-weight: 700;
+}
+
+/* One component for section headlines. Inline flex centers the line box.
+   A 2px larger bottom inset raises Fredoka's visible ink by about 1px,
+   compensating for the rounded font's slightly low-looking optical baseline. */
+#view .panel h2,
+#view .today-panel .today-heading h2,
+#view .ahead-panel .panel-head h2,
+#view .panel .garden-map-header h2,
+#view .panel .garden-bed-head h2,
+#view .panel .garden-journal-header h2,
+#view .panel .garden-learning-head h2 {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: var(--bloom-section-height);
+  height: auto;
+  padding: var(--bloom-section-pad-top) var(--bloom-section-pad-x) var(--bloom-section-pad-bottom);
+  border-radius: var(--bloom-section-radius);
+  font-family: Fredoka,Nunito,system-ui,sans-serif;
+  font-size: var(--bloom-section-font);
+  font-weight: 700;
+  line-height: var(--bloom-section-leading);
+  letter-spacing: -.012em;
+  text-align: center;
+  vertical-align: middle;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: none;
+}
+/* Today, Ahead, Course progress and Review timeline are peer sections.
+   Use the same forest label rather than mixing plain Nunito and Fredoka pills. */
+#view .today-panel .today-heading h2,
+#view .ahead-panel .panel-head h2,
+#view .overview-progress .panel-head h2,
+#view .journey-panel .panel-head h2 {
+  background: var(--fern);
+  color: var(--white);
+  margin: 0;
+}
+/* Management/goal sections retain cocoa; garden/progress sections retain fern.
+   Colors communicate subject area, not a different heading type. */
+#view .overview-exams .panel-head h2 { background: var(--bloom-cocoa); color: var(--white); }
+#view .onboarding-panel .onboarding-head h2 { background: var(--bloom-cocoa); color: var(--white); }
+
+/* A shared subtitle spacing gives different page sections the same rhythm. */
+#view .panel-head p,
+#view .today-head p,
+#view .garden-map-header p,
+#view .garden-journal-header p,
+#view .garden-learning-head p,
+#view .map-entry p,
+#view .onboarding-head p {
+  margin-top: var(--bloom-section-gap);
+  line-height: 1.4;
+  font-size: 12px;
+}
+#view .panel-head>div:first-child,
+#view .today-head>div:first-child,
+#view .garden-map-header>div:first-child,
+#view .garden-learning-head>div:first-child,
+#view .garden-journal-header>div:first-child { min-width: 0; }
+#view .today-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+#view .today-head>div:first-child { flex: 1 1 180px; }
+#view .today-head>.text-btn { flex-shrink: 0; }
+#view .today-heading { align-items: center; gap: 6px 8px; }
+#view .today-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 23px;
+  line-height: 1.15;
+  padding: 4px 9px;
+}
+
+/* Entity headings use the existing course identity rather than a filled label.
+   Explicit exceptions prevent the shared capsule metric from leaking into them. */
+#view[data-page="courses"] .panel.course .course-top h2 {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 20px;
+  line-height: 1.2;
+  text-align: left;
+  color: var(--bloom-cocoa);
+  color: color-mix(in srgb,var(--course-ink,#365a43) 48%,#4a2c28);
+}
+#view[data-page="grades"] .panel.grade-card .panel-head h2 {
+  display: block;
+  min-height: 0;
+  margin: 0; padding: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--bloom-cocoa);
+  font-size: 19px;
+  line-height: 1.3;
+  text-align: left;
+}
+#view .panel.feature-editor h2.subheading,
+#view[data-page="setup"] .panel h2.subheading {
+  display: block;
+  min-height: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--bloom-cocoa);
+  font-size: 17px;
+  text-align: left;
+}
+/* GPA is a numerical metric, not a regular section capsule. Keep its
+   larger type and cream/pink contrast, with numerator and denominator aligned. */
+#view[data-page="grades"] .panel.grade-gpa h2 {
+  display: inline-flex;
+  align-items: baseline;
+  min-height: 0;
+  gap: 6px;
+  padding: 7px 16px 9px;
+  font-size: clamp(29px,3vw,35px);
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+#view[data-page="grades"] .panel.grade-gpa h2 span {
+  font-size: 16px;
+  line-height: 1.15;
+  color: #fadce6;
+}
+/* Standard control text uses Nunito and centered text boxes, not the
+   display-font metrics of a section label. */
+.btn,.today-chip,.semester-switch.pill,#sampleBanner #sampleBack,.entry-actions .entry-demo {
+  font-family: Nunito,system-ui,sans-serif;
+  line-height: 1.25;
+}
+.btn,.semester-switch.pill { align-items: center; }
+.btn.primary { justify-content: center; }
+.entry-actions .entry-option { justify-content: center; align-items: flex-start; }
+
+@media (max-width: 620px) {
+  :root {
+    --bloom-section-font: 17px;
+    --bloom-section-height: 32px;
+    --bloom-section-pad-x: 12px;
+    --bloom-section-pad-top: 4px;
+    --bloom-section-pad-bottom: 6px;
+  }
+  #view .heading h1 { font-size: clamp(25px,6.7vw,30px); }
+  #view .today-head>div:first-child { flex-basis: 150px; }
+  #view .garden-map-header,#view .garden-learning-head,#view .garden-journal-header {
+    flex-wrap: wrap;
+  }
+  #view .cal-toolbar { flex-wrap: wrap; }
+}
+/* The application already has a reduced-decoration mode; keep its controls
+   and smaller overview layout unchanged. */
+
+/* A quiet settings list instead of a cluster of competing raised buttons. */
+#view[data-page="settings"] .settings-account {
+  margin-top: 2px;
+}
+#view[data-page="settings"] .settings-account h2 {
+  margin: 0 0 12px;
+}
+#view[data-page="settings"] .settings-account-note {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  margin: 0 0 9px;
+}
+#view[data-page="settings"] .settings-action-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+#view[data-page="settings"] .settings-action {
+  appearance: none;
+  display: grid;
+  grid-template-columns: 36px minmax(0,1fr) 20px;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  width: 100%;
+  padding: 9px 9px 9px 0;
+  background: transparent;
+  color: var(--bloom-cocoa);
+  border: 0;
+  border-bottom: 1px solid var(--bloom-warm-edge);
+  border-radius: 0;
+  box-shadow: none;
+  cursor: pointer;
+  text-align: left;
+  font-family: Nunito,system-ui,sans-serif;
+  font-size: 14px;
+  line-height: 1.3;
+  white-space: normal;
+}
+#view[data-page="settings"] .settings-action:last-child { border-bottom: 0; }
+#view[data-page="settings"] .settings-action:hover { background: #faf3ed; border-radius: 9px; }
+#view[data-page="settings"] .settings-action:active { background: #f6e6e9; }
+#view[data-page="settings"] .settings-action:focus-visible {
+  outline: 2px solid var(--fern); outline-offset: 2px; border-radius: 9px;
+}
+.settings-action-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #edf0e5;
+  color: var(--fern);
+  display: grid;
+  place-items: center;
+}
+.settings-action[data-cloud-account] .settings-action-icon,
+.settings-action[data-welcome-demo] .settings-action-icon {
+  background: #f8dce6;
+  color: var(--bloom-rose-ink);
+}
+.settings-action[data-export] .settings-action-icon {
+  background: #f5ecdf;
+  color: var(--bloom-cocoa-soft);
+}
+.settings-action-copy {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.settings-action-copy b { font-weight: 750; overflow-wrap: anywhere; }
+.settings-action-copy small {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.settings-action-arrow {
+  color: var(--fern);
+  display: grid;
+  place-items: center;
+}
+.settings-action-group + .settings-action-group {
+  border-top: 1px solid var(--bloom-warm-edge);
+  margin-top: 12px;
+  padding-top: 4px;
+}
+
+/* Coordinate the gingham frame with its green shadow. Course-colored
+   top trim now identifies the same course as the date tile instead of
+   applying a decorative pink edge to every subject. */
+#view .overview-exams {
+  border-color: #b7c69b;
+  box-shadow: 0 5px 0 #b9ca9c;
+}
+#view .overview-exams .overview-goal-list > .goal-exam,
+#view .overview-exams .overview-goal-list > .goal-exam:last-child {
+  border: 2px solid #c9d6b5;
+  border-top: 7px solid var(--goal-accent,#95ad78);
+  background: var(--white);
+}
+#view .overview-exams .goal-exam .goal-meter {
+  background: var(--goal-pale,#e4ead9);
+}
+#view .overview-exams .goal-exam .goal-meter span { background: #6e9671; }
+#view .overview-exams .goal-exam .datebox {
+  box-shadow: inset 0 0 0 1px #00000008,0 2px 0 #dce3d1;
+}
+@media (max-width: 620px) {
+  #view[data-page="settings"] .settings-action {
+    grid-template-columns: 32px minmax(0,1fr) 18px;
+    gap: 9px;
+    padding-right: 6px;
+  }
+  .settings-action-icon { width: 32px; height: 32px; }
+}
+html[data-visual="minimal"] #view .overview-exams { box-shadow: none; }
+
+/* Welcome: preserve the approved pink design; use fern for the sample button only. */
+/* Three entrance choices: petal primary, neutral Google and fern sample. */
+.entry-actions .entry-demo {
+  background: #e8eedc;
+  border-color: #b6c7a5;
+  color: #34553f;
+  box-shadow: 0 3px 0 #cbd8bf;
+}
+.entry-actions .entry-demo:hover {
+  background: #dce8ce;
+  border-color: #96ac86;
+}
+.entry-actions .entry-demo:active { box-shadow: 0 1px 0 #cbd8bf; }
+.entry-actions .entry-demo:focus-visible { outline-color: #34553f; }
+html[data-visual="minimal"] .entry-actions .entry-demo { box-shadow: none; }
+
+/* First-run personal workspace: match the reference quest palette. */
+/* The starter hero inherits the regular overview's typography, height and spacing. */
+#view .starter-hero .bloom-owl--hero { flex: none; object-fit: contain; }
+#view .onboarding-quest {
+  max-width: none;
+  container: onboarding / inline-size;
+  margin: 20px 0 0;
+  background: #fffdf9;
+  border-color: var(--fern-edge);
+  box-shadow: 0 4px 0 var(--fern-shadow);
+}
+#view .onboarding-quest .onboarding-list {
+  --quest-gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: var(--quest-gap);
+  margin-top: 12px;
+  padding-top: 30px;
+}
+#view .onboarding-quest .onboarding-step {
+  --quest-edge: #8fae6b; --quest-fill: #eaf3d9;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  min-width: 0;
+  padding: 42px 14px 18px;
+  gap: 10px;
+  border: 2px solid var(--quest-edge);
+  background: var(--quest-fill);
+  box-shadow: 0 5px 0 var(--quest-edge);
+  border-radius: 14px;
+}
+#view .onboarding-quest .onboarding-step:nth-child(2) { --quest-edge: #d9708f; --quest-fill: #ffe0e8; }
+#view .onboarding-quest .onboarding-step:nth-child(3) { --quest-edge: #e5a93a; --quest-fill: #ffefc2; }
+#view .onboarding-quest .onboarding-step:nth-child(4) { --quest-edge: #6f9fc4; --quest-fill: #e0f0fb; }
+#view .onboarding-quest .onboarding-check {
+  position: absolute; z-index: 1; top: -28px; left: 50%;
+  transform: translateX(-50%);
+  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--quest-edge);
+  border: 4px solid #fffdf9;
+  color: #293b2e;
+  font: 700 24px/1 Fredoka,Nunito,sans-serif;
+}
+#view .onboarding-quest .onboarding-step > div { width: 100%; gap: 6px; }
+#view .onboarding-quest .onboarding-step b { font: 600 18px/1.25 Fredoka,Nunito,sans-serif; color: #48312b; overflow-wrap: anywhere; }
+#view .onboarding-quest .onboarding-step small { font-size: 14px; color: #4e5549; line-height: 1.45; }
+#view .onboarding-quest .onboarding-step b small { font: 400 12px/1.4 Nunito,sans-serif; }
+#view .onboarding-quest .onboarding-status { color: #35563f; font-weight: 800; font-size: 12px; }
+#view .onboarding-quest .onboarding-step > .btn { margin-top: auto; max-width: 100%; min-height: 44px; white-space: normal; }
+#view .onboarding-quest .onboarding-meter { background: #d6dfc9; }
+#view .onboarding-quest .onboarding-meter span { background: #7c9e65; }
+#view .onboarding-quest .onboarding-count { background: var(--white); border: 1px solid #c7d4b9; border-radius: 12px; padding: 8px 12px; }
+#view .onboarding-quest .onboarding-dismiss { margin-top: 15px; }
+@container onboarding (max-width: 800px) {
+  #view .onboarding-quest .onboarding-list { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 40px; }
+}
+@container onboarding (max-width: 400px) {
+  #view .onboarding-quest .onboarding-list { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Empty Courses and Grades share the original owl artwork and actionable layout. */
+#view .panel.workspace-empty {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(160px,.8fr);
+  align-items: center;
+  justify-items: stretch;
+  text-align: left;
+  gap: clamp(16px,3vw,32px);
+  padding: clamp(18px,3vw,32px);
+  grid-column: 1/-1;
+  background: linear-gradient(#ffe0e8,#fffdf9 70%);
+  border: 2px solid #d9708f;
+  box-shadow: 0 5px 0 #d9708f;
+}
+.workspace-empty-copy { min-width: 0; }
+.workspace-empty-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#view .workspace-empty-heading .feature-step-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  margin: 0;
+  background: #f7dbe5;
+  color: #813b52;
+  border-color: #dca1b6;
+}
+#view .panel.workspace-empty h2 { margin: 0; }
+#view .workspace-empty-copy p {
+  max-width: 48ch;
+  margin: 11px 0 17px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+#view .workspace-empty-copy .setup-buttons {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Original owl, sky and hill from the first-run reference. */
+.workspace-empty-illustration {
+  display: grid; place-items: end center; min-height: 240px;
+  background: radial-gradient(75% 45% at 50% 108%,#b9cc7c 69%,transparent 70%),linear-gradient(#e4f3fb,#fff9ec);
+  border: 1px solid #bccda9; border-radius: 19px; box-shadow: 0 3px 0 #d0ddc3; overflow: hidden;
+}
+.owl-scene { position: relative; width: 192px; height: 192px; margin-bottom: 24px; }
+.owl-scene::before { content: ""; position: absolute; left: 24px; bottom: 0; width: 150px; height: 12px; border-radius: 50%; background: #4f6b2f40; }
+.workspace-empty-illustration .bloom-owl--empty {
+  position: absolute; inset: 0; width: 192px; height: 192px; max-width: none; margin: 0;
+  object-fit: contain; image-rendering: pixelated; transform: none; animation: none;
+}
+/* Animate the owl separately so the sprout and ground remain stationary.
+   Motion matches the supplied HTML's watering scene. */
+.workspace-empty-illustration .bloom-owl--empty:first-child {
+  clip-path: polygon(0 0,74% 0,74% 77%,68% 77%,68% 100%,0 100%);
+  transform-origin: 40% 97%;
+  animation: bloom-first-run-owl-water 2.4s steps(2,end) infinite;
+}
+.workspace-empty-illustration .bloom-owl--empty + .bloom-owl--empty {
+  clip-path: polygon(74% 0,100% 0,100% 100%,68% 100%,68% 77%,74% 77%);
+}
+.owl-water-drop {
+  position: absolute; left: 142px; top: 138px;
+  width: 6px; height: 6px; background: #7fb7d0;
+  animation: bloom-first-run-water 1.2s steps(5,end) infinite;
+}
+@keyframes bloom-first-run-owl-water {
+  0%,100% { transform: none; }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+@keyframes bloom-first-run-water {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(30px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-empty-illustration .bloom-owl--empty:first-child { clip-path: none; animation: none; }
+  .workspace-empty-illustration .bloom-owl--empty + .bloom-owl--empty, .owl-water-drop { display: none; }
+}
+
+/* The inline GPA capsule must never share a line with its description. */
+#view .grade-gpa-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+#view .grade-gpa-copy > small,#view .grade-gpa-copy > p {
+  display: block;
+  margin: 0;
+}
+#view[data-page="grades"] .panel.grade-gpa .grade-gpa-reading {
+  margin: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px 11px;
+  min-height: 48px;
+  white-space: nowrap;
+}
+#view[data-page="grades"] .panel.grade-gpa .grade-gpa-reading span {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0;
+  color: #fae1eb;
+}
+
+/* A course-bed panel with no courses explains what will grow, rather than showing disabled filters. */
+#view .garden-bed-panel-empty .garden-bed-head { padding-bottom: 12px; }
+.garden-bed-empty {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  padding: 17px 12px;
+  margin: 0 0 5px;
+  background: #f2f6e9;
+  border: 1px solid #c9d7ba;
+  border-radius: 14px;
+}
+.garden-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f7dbe5;
+  color: #813b52;
+  border: 1px solid #dca1b6;
+}
+.garden-bed-empty b { color: var(--fern-deep); font-size: 15px; }
+.garden-bed-empty p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.garden-bed-empty .btn { margin-top: 4px; width: 100%; }
+#view .garden-bed-panel-empty .garden-bed-note {
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+@media (max-width: 760px) {
+  #view .onboarding-quest { margin-top: 16px; }
+  #view .onboarding-quest .onboarding-count { padding: 6px 8px; }
+  #view .panel.workspace-empty { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .workspace-empty-illustration { min-height: 208px; }
+  .owl-scene { margin-bottom: 8px; }
+  #view .workspace-empty-heading .feature-step-icon { width: 38px; height: 38px; }
+}
+html[data-visual="minimal"] #view .onboarding-quest,
+html[data-visual="minimal"] #view .panel.workspace-empty,
+html[data-visual="minimal"] #view .onboarding-quest .onboarding-step { box-shadow: none; background: var(--white); }
+html[data-visual="minimal"] #view .onboarding-quest .onboarding-step.is-next { background: #fbe9ef; }
+html[data-visual="minimal"] #view .panel.workspace-empty { grid-template-columns: minmax(0,1fr); }
+html[data-visual="minimal"] .workspace-empty-illustration { display: none; }

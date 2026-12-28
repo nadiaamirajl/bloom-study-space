@@ -36,9 +36,15 @@ assert(els.get('#view').innerHTML.includes('View next deadline'));assert(els.get
 console.log('PASS: desktop navigation preserved, mobile More menu, default Week and Month selection, move and undo without SRS change, single-exam mapping saves shared draft, full ahead timeline, urgent deadline priority');
 
 // Basic account isolation and explicit guest import via the integration bridge.
-r('setPage("settings")');assert(els.get('#view').innerHTML.includes('data-cloud-account'));
+r('setPage("settings")');
+assert(!els.get('#view').innerHTML.includes('data-cloud-account'));
+assert(els.get('#view').innerHTML.includes('data-show-guide'));
+assert(els.get('#view').innerHTML.includes('data-back-welcome'));
 // Sample changes are temporary; create a real guest fixture before testing account isolation.
 r('leaveSample();startPersonalWorkspace("Guest semester");state.courses.push(makeSeed().courses[0]);save();render()');
+r('setPage("settings")');
+assert(els.get('#view').innerHTML.includes('data-cloud-account'));
+assert(els.get('#view').innerHTML.includes('data-export'));
 const guestCourseCount=r('state.courses.length');
 r('window.BloomApp.switchWorkspace("test-account")');
 assert.equal(r('state.courses.length'),0);
