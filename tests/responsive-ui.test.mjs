@@ -62,10 +62,11 @@ function setup(compact = false) {
  };
 }
 
-test('the responsive stylesheet loads after the reference stylesheet', () => {
+test('the Petal Fern stylesheet loads after base and responsive styles', () => {
  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
  assert.ok(html.includes('href="css/responsive.css"'));
  assert.ok(html.indexOf('href="css/bloom.css"') < html.indexOf('href="css/responsive.css"'));
+ assert.ok(html.indexOf('href="css/petal-fern.css"') > html.indexOf('href="css/responsive.css"'));
  assert.match(html, /id="modal" tabindex="-1"/);
 });
 
@@ -173,7 +174,7 @@ test('Escape closes a dialog before cancelling a pending calendar move', () => {
 test('learning and review wording stays consistent across the dashboard and dialogs', () => {
  const c = setup();
  assert.match(c.html(), /Daily study limit/);
- assert.match(c.html(), /\+ Record learning/);
+ assert.match(c.html(), /data-first-learn><svg[^>]*>[\s\S]*?<\/svg> Record learning/);
  const before = c.run('JSON.stringify(state)');
  c.run('learningChooser()');
  assert.match(c.get('#modal').innerHTML, /Learned a new topic/);
@@ -316,4 +317,53 @@ test('same-course review, deadline, exam, and preparation have different readabl
  assert.doesNotMatch(c.html(),/event-tone/);
  c.run('setPage("calendar")');
  assert.match(c.html(),/datebox event-tone exam-tone/);
+});
+
+test('Overview uses the same plus icon for record learning and extra study', () => {
+ const c=setup();
+ const footer=c.html().match(/<div class="today-footer">(.*?)<\/div>/s)?.[1];
+ assert.ok(footer);
+ const record=footer.match(/data-first-learn>(<svg.*?<\/svg>) Record learning/s)?.[1];
+ const extra=footer.match(/data-add-extra="[^"]+">(<svg.*?<\/svg>) Extra study/s)?.[1];
+ assert.ok(record && extra);
+ assert.equal(record,extra);
+ assert.match(record,/width="15" height="15"/);
+});
+
+test('Settings lists only applicable actions and avoids duplicate sample exit options', () => {
+ const c=setup();
+ const snapshot=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ const has=(attr)=>c.html().includes('data-'+attr);
+ c.run('setPage("settings")');
+ for (const attr of ['show-guide','back-welcome']) assert.ok(has(attr),attr);
+ for (const attr of ['cloud-account','export','sample-back','welcome-demo']) assert.ok(!has(attr),attr);
+ assert.equal((c.html().match(/class="settings-action"/g)||[]).length,2);
+ c.run('backToWelcome()');
+ assert.equal(c.get('#welcomeGate').hidden,false);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),snapshot);
+ c.run('startPersonalWorkspace("Petal Fern semester");setPage("settings")');
+ for (const attr of ['cloud-account','export','show-guide','welcome-demo','back-welcome']) assert.ok(has(attr),attr);
+ assert.ok(!has('sample-back'));
+ assert.equal((c.html().match(/class="settings-action"/g)||[]).length,5);
+ const real=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ c.run('startWelcomeDemo();setPage("settings")');
+ for (const attr of ['show-guide','back-welcome','sample-back']) assert.ok(has(attr),attr);
+ for (const attr of ['cloud-account','export','welcome-demo']) assert.ok(!has(attr),attr);
+ assert.equal((c.html().match(/class="settings-action"/g)||[]).length,3);
+ c.run('leaveSample()');
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),real);
+ assert.equal(c.get('#welcomeGate').hidden,true);
+});
+
+test('Petal Fern keeps rendering workspace pages in Studio and Minimal modes', () => {
+ const c=setup();
+ for (const style of ['studio','minimal']) {
+  c.run('state.visualStyle='+JSON.stringify(style));
+  for (const page of ['dashboard','calendar','courses','assessments','grades','garden','settings']) {
+   c.run('setPage('+JSON.stringify(page)+')');
+   assert.ok(c.html().length>0,page);
+   assert.equal(c.get('#view').dataset.page,page);
+   assert.equal(c.doc.documentElement.dataset.visual,style);
+  }
+ }
 });

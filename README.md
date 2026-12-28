@@ -319,12 +319,23 @@ personal study progress.
 
 ## Design System
 
-Bloom uses a botanical-inspired visual language with
-reusable interface components, soft colors, rounded
-cards, and pixel art illustrations.
+Bloom's Petal Fern design combines sage green, petal pink,
+warm ivory, and cocoa with the original botanical pixel
+art. Fredoka headings and Nunito interface text give the
+workspace a playful but readable identity. Fonts load
+from Google Fonts when available, with local fallbacks.
 
-The interface is designed to support a calm and
-approachable learning experience.
+The interface uses consistent section headings, action
+icons, and rounded cards. The welcome page preserves
+the pink identity while differentiating guest access,
+Google sign-in, and sample exploration with separate
+button treatments. Settings groups account and backup
+actions separately from workspace navigation and help.
+
+The design is implemented in `public/css/bloom.css` and
+`public/css/petal-fern.css`, with responsive layout rules
+retained in `public/css/responsive.css`. Studio and
+Minimal appearance preferences remain available.
 
 Course colors establish a consistent visual identity
 throughout the workspace. The calendar uses different
@@ -453,6 +464,8 @@ persistence, and revision conflict handling.
 - [x] Welcome screen navigation
 - [x] Google sign-in interface refinement
 - [x] Calendar event visual differentiation
+- [x] Petal Fern visual identity and design system
+- [x] Consistent interface icons and settings navigation
 
 ### Backend & Deployment
 
@@ -471,8 +484,7 @@ persistence, and revision conflict handling.
 
 ### Future Development
 
-- [ ] Visual identity and illustration refinement
-- [ ] Enhanced user interface and design system
+- [ ] Further illustration refinement
 - [ ] Further mobile experience improvements
 - [ ] User feedback and usability testing
 - [ ] Public launch preparation
