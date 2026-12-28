@@ -2,8 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "express",
   "regions": ["sin1"],
+  "trailingSlash": false,
   "rewrites": [
-    { "source": "/", "destination": "/index.html" }
+    { "source": "/", "destination": "/landing.html" },
+    { "source": "/app", "destination": "/index.html" }
   ],
   "headers": [
     {

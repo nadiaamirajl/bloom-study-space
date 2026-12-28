@@ -18,6 +18,10 @@
   <a href="https://bloom-study-space.vercel.app">
     Explore Bloom
   </a>
+  ·
+  <a href="https://bloom-study-space.vercel.app/app">
+    Open Study Space
+  </a>
 </p>
 
 ## About
@@ -32,12 +36,32 @@ assessments, and tracking learning progress more
 manageable without overwhelming students.
 
 Bloom is currently available as a hosted beta.
-Visitors can explore a sample semester or create a
-personal workspace in guest mode. Google authentication
+Visitors can explore interactive feature demonstrations and
+step-by-step guides on the landing page, then open the full
+study space to try a sample semester or create a personal
+workspace in guest mode. Google authentication
 and cloud synchronization are currently available to
 authorized beta users.
 
 ## Features
+
+### Interactive Landing Page
+
+- Try individual features before creating an account or semester.
+- Explore interactive course, review timeline, and garden
+  previews using the workspace interface and its original assets.
+- Experiment with focused assessment preparation, calendar
+  scheduling, and grade projection demonstrations.
+- Reset demonstrations independently without changing personal
+  or sample semester progress.
+- Learn how to use Bloom through expandable study guides and
+  answers to frequently asked questions.
+- Open the full study space to explore a sample semester,
+  continue as a guest, or sign in with Google.
+
+Landing page demonstrations use temporary sample data. They
+are separate from the full application's sample semester,
+guest storage, and cloud synchronization.
 
 ### Personalized Study Dashboard
 
@@ -231,7 +255,9 @@ npm run guest
 ```
 
 Open [http://localhost:5173](http://localhost:5173)
-in your browser.
+in your browser to explore the landing page, or go directly to
+[http://localhost:5173/app](http://localhost:5173/app)
+to enter the study space.
 
 Guest mode does not require PostgreSQL or Google
 authentication credentials.
@@ -254,7 +280,9 @@ npm start
 ```
 
 Open [http://localhost:5173](http://localhost:5173)
-to access the application.
+for the landing page, or
+[http://localhost:5173/app](http://localhost:5173/app)
+for the authenticated or guest study space.
 
 ### Google Authentication
 
@@ -296,6 +324,7 @@ bloom-study-space/
 │   ├── assets/
 │   ├── css/
 │   ├── js/
+│   ├── landing.html
 │   └── index.html
 ├── server/
 ├── db/
@@ -308,6 +337,18 @@ bloom-study-space/
 ├── package.json
 └── README.md
 ```
+
+The public landing page is served at `/` and the full study
+space at `/app`. Express, the standalone guest server, and
+Vercel provide the same routes. Successful Google OAuth
+sign-in returns users to the full study space.
+
+The landing page uses `public/landing.html` with its own
+styles and JavaScript. Workspace-based feature previews load
+the installed application assets and run in sandboxed frames
+with memory-only storage and network access disabled.
+Focused assessment, calendar, and grade demonstrations also
+use independent sample state.
 
 Guest workspace data is persisted through LocalStorage.
 
@@ -356,6 +397,11 @@ The design is implemented in `public/css/bloom.css` and
 retained in `public/css/responsive.css`. Studio and
 Minimal appearance preferences remain available.
 
+The landing page carries the same Petal Fern palette,
+rounded buttons, owl mascot, and pixel-art garden into
+responsive feature demonstrations, with restrained motion
+and reduced-motion support.
+
 Course colors establish a consistent visual identity
 throughout the workspace. The calendar uses different
 color intensities and visual indicators to distinguish
@@ -372,8 +418,14 @@ mobile devices.
 Bloom is deployed on Vercel with Neon providing
 hosted PostgreSQL storage.
 
-**Live application:**
-https://bloom-study-space.vercel.app
+| Route | Purpose |
+| --- | --- |
+| [Bloom landing page](https://bloom-study-space.vercel.app/) | Interactive demonstrations, feature guides, and FAQ |
+| [Study space](https://bloom-study-space.vercel.app/app) | Workspace, guest mode, sample semester, and authentication |
+
+The production Git branch is `main`. When the GitHub
+repository and that branch are connected to the Vercel
+project, pushing a commit to `main` triggers a deployment.
 
 The production application uses the existing Express
 backend through Vercel's deployment environment.
@@ -411,9 +463,10 @@ Run the automated test suite:
 
 ```bash
 npm test
+node --test tests/landing.test.mjs
 ```
 
-The test suite covers:
+The workspace test suite covers:
 
 - Adaptive spaced repetition.
 - Assessment-aware review prioritization.
@@ -432,6 +485,14 @@ The test suite covers:
 - Backend APIs and database operations.
 - Authentication flows using mocked Google responses.
 - Synchronization conflicts and account isolation.
+
+The landing page tests cover:
+
+- Loading the workspace's declared styles in cascade order.
+- Sandbox isolation, temporary demonstration state, interactive
+  feature controls, and timeline connectors.
+- Landing and study-space routing in both local servers.
+- Vercel route configuration.
 
 ### Database Testing
 
@@ -490,6 +551,8 @@ persistence, and revision conflict handling.
 - [x] Numbered first-run onboarding and real setup progress
 - [x] Personal workspace empty states and watering owl animation
 - [x] Consistent Study Space branding across Overview and browser title
+- [x] Interactive landing page with independent feature demos
+- [x] Feature usage guides, FAQ, and separate workspace routing
 
 ### Backend & Deployment
 

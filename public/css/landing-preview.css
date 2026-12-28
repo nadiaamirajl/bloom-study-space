@@ -1,0 +1,57 @@
+/* Only the navigation chrome is removed; the feature panels and their responsive
+   layouts are the original R11 application styles. */
+html{background:#faf5e9;overscroll-behavior:contain}body{overscroll-behavior:contain;background:#faf5e9!important;min-height:100vh}
+body:before,body:after,#workspaceApp:after,.main:after,.main:before{display:none!important}
+#workspaceApp{display:block!important;min-height:100vh!important;background:transparent!important}
+#workspaceApp[hidden]{display:none!important}
+#workspaceApp>.sidebar,#workspaceApp .topbar,#workspaceApp #sampleBanner,.mobile-nav,.pond-footer{display:none!important}
+.main{max-width:none!important;width:100%!important;padding:14px 13px 18px!important;min-height:0!important}
+#view{min-width:0}
+.heading{margin-bottom:13px!important}
+.heading h1{font-size:clamp(23px,5.7vw,32px)!important}
+.heading p{font-size:13px!important}
+#view .panel{min-width:0}
+#view .course-grid{grid-template-columns:1fr}
+#view .setup-buttons{flex-wrap:wrap}
+#view .modal{max-height:calc(100dvh - 22px)}
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .studio-hero,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .overview-exams,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .today-panel,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .ahead-column,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .overview-progress,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .welcome-strip{display:none!important}
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .overview-columns,
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .overview-column{display:block!important}
+html[data-landing-demo="reviews"] #overviewProgress{background:transparent;border:none!important;box-shadow:none!important}
+html[data-landing-demo="reviews"] #overviewProgress>summary{display:none!important}
+html[data-landing-demo="reviews"] #overviewProgress>.overview-expand-body{padding:0!important}
+html[data-landing-demo="reviews"] #overviewProgress>.overview-expand-body>.panel{border-radius:20px!important}
+html[data-landing-demo="reviews"] #view[data-page="dashboard"] .journey-panel{margin:0!important}
+html[data-landing-demo="garden"] #view .garden-map-panel{margin-top:0}
+.modal-wrap.open{animation:previewBackdrop .18s ease both}
+.modal-wrap.open .modal{animation:previewPop .31s cubic-bezier(.16,1,.3,1) both;max-height:calc(100dvh - 20px)!important}
+#view.preview-page-enter{animation:previewPage .26s cubic-bezier(.2,.7,.2,1) both}
+@keyframes previewPop{from{opacity:0;transform:translateY(15px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes previewBackdrop{from{opacity:0}to{opacity:1}}@keyframes previewPage{from{opacity:.35;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:420px){.main{padding:10px 8px 16px!important}.heading h1{font-size:24px!important}.heading p{font-size:12px!important}}
+@media(prefers-reduced-motion:reduce){.modal-wrap.open,.modal-wrap.open .modal,#view.preview-page-enter{animation:none!important}}
+
+/* Keep the learning journey connected, even when the embedded viewport is narrow.
+   A single horizontal track preserves chronological order; it scrolls locally
+   instead of wrapping milestones into disconnected rows. */
+html[data-landing-demo="reviews"] .journey-track {
+ display:flex!important; flex-wrap:nowrap!important; gap:4px!important;
+ overflow-x:auto; overscroll-behavior-inline:contain; padding:17px 4px 12px;
+ scrollbar-width:thin; scrollbar-color:#aabb9d transparent;
+}
+html[data-landing-demo="reviews"] .journey-step {
+ flex:1 0 79px!important; min-width:79px; max-width:none;
+}
+html[data-landing-demo="reviews"] .journey-step:not(:last-child)::after {
+ display:block!important; left:calc(50% + 12px); top:9px;
+ width:calc(100% - 20px); height:2px; background:#a8b69a;
+}
+html[data-landing-demo="reviews"] .journey-step.next:not(:last-child)::after,
+html[data-landing-demo="reviews"] .journey-step.estimate:not(:last-child)::after {
+ background:repeating-linear-gradient(90deg,#a8b69a 0 4px,transparent 4px 8px);
+}
+html[data-landing-demo="reviews"] .journey-step-label {max-width:100%; overflow-wrap:anywhere}

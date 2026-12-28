@@ -83,7 +83,7 @@ export function createApp({config,repo,googleClient,app=express()}) {
     } catch {err(res,503,'DATABASE_OFFLINE','Cannot check your account right now.');}
   });
 
-  const loginResult=(res,state)=>res.redirect(303,config.origin+'/?auth='+state);
+  const loginResult=(res,state)=>res.redirect(303,config.origin+'/app?auth='+state);
   app.get('/api/auth/google',async (req,res) => {
     if (!googleConfigured || !(await dbReady())) return loginResult(res,'unavailable');
     // Use the exact canonical origin so the callback reads the same host's cookie.
@@ -169,6 +169,9 @@ export function createApp({config,repo,googleClient,app=express()}) {
 
   app.use('/api',(_req,res)=>err(res,404,'NOT_FOUND','API endpoint not found.'));
   // Static files are restricted to public/. The .env file, schema and source backend are never served.
+  app.get(/^\/$/,(_req,res)=>res.sendFile('landing.html',{root:publicDir}));
+  app.get(/^\/app\/$/,(req,res)=>res.redirect(308,'/app'+new URL(req.originalUrl,'http://localhost').search));
+  app.get('/app',(_req,res)=>res.sendFile('index.html',{root:publicDir}));
   app.use(express.static(publicDir,{dotfiles:'deny',index:'index.html',maxAge:0}));
   app.use((_req,res)=>res.status(404).type('text/plain').send('Not found'));
   app.use((error,_req,res,_next)=>{
