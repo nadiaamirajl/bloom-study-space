@@ -149,7 +149,13 @@ their completed study history.
 
 ### Workspace & Semester Management
 
-- Guided onboarding for new users.
+- Guided, numbered onboarding for new guest and authenticated
+  workspaces, with real setup progress and a clear next action.
+- Name a semester, add a course and its learning topics,
+  and record the first topic. Adding an assessment is optional.
+- Start with an empty personal study space and garden;
+  the regular study dashboard appears as soon as a course
+  is added, without inserting sample data.
 - Create, rename, and manage personal semesters.
 - Access previously archived semesters.
 - Start with an empty semester or a sample course template.
@@ -332,6 +338,19 @@ Google sign-in, and sample exploration with separate
 button treatments. Settings groups account and backup
 actions separately from workspace navigation and help.
 
+New personal workspaces share the same Overview layout
+and visual identity as populated workspaces. Numbered
+onboarding cards use fern, petal, golden yellow, and blue
+to distinguish setup steps. The empty Courses and Grades
+screens use an illustrated watering owl, with animation
+that respects reduced-motion preferences. The empty
+garden explains how to grow the first flower.
+
+The sample semester retains its populated dashboard and
+is isolated from personal onboarding. Both experiences
+use the same "Your study space." heading and Bloom
+Study Space browser title.
+
 The design is implemented in `public/css/bloom.css` and
 `public/css/petal-fern.css`, with responsive layout rules
 retained in `public/css/responsive.css`. Studio and
@@ -405,7 +424,9 @@ The test suite covers:
 - Calendar scheduling and rescheduling.
 - Daily progress and rest day behavior.
 - Workspace and semester management.
-- Sample semester isolation.
+- Sample semester isolation and first-run UI scoping.
+- Onboarding progress, context-aware actions, and the
+  transition to the regular study dashboard.
 - Welcome screen navigation.
 - Responsive interface behavior and calendar event styling.
 - Backend APIs and database operations.
@@ -466,6 +487,9 @@ persistence, and revision conflict handling.
 - [x] Calendar event visual differentiation
 - [x] Petal Fern visual identity and design system
 - [x] Consistent interface icons and settings navigation
+- [x] Numbered first-run onboarding and real setup progress
+- [x] Personal workspace empty states and watering owl animation
+- [x] Consistent Study Space branding across Overview and browser title
 
 ### Backend & Deployment
 

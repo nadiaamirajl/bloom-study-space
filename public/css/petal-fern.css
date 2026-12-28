@@ -986,3 +986,232 @@ html[data-visual="minimal"] #view .overview-exams { box-shadow: none; }
 .entry-actions .entry-demo:active { box-shadow: 0 1px 0 #cbd8bf; }
 .entry-actions .entry-demo:focus-visible { outline-color: #34553f; }
 html[data-visual="minimal"] .entry-actions .entry-demo { box-shadow: none; }
+
+/* First-run personal workspace: match the reference quest palette. */
+/* The starter hero inherits the regular overview's typography, height and spacing. */
+#view .starter-hero .bloom-owl--hero { flex: none; object-fit: contain; }
+#view .onboarding-quest {
+  max-width: none;
+  container: onboarding / inline-size;
+  margin: 20px 0 0;
+  background: #fffdf9;
+  border-color: var(--fern-edge);
+  box-shadow: 0 4px 0 var(--fern-shadow);
+}
+#view .onboarding-quest .onboarding-list {
+  --quest-gap: 16px;
+  display: grid;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: var(--quest-gap);
+  margin-top: 12px;
+  padding-top: 30px;
+}
+#view .onboarding-quest .onboarding-step {
+  --quest-edge: #8fae6b; --quest-fill: #eaf3d9;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: center;
+  min-width: 0;
+  padding: 42px 14px 18px;
+  gap: 10px;
+  border: 2px solid var(--quest-edge);
+  background: var(--quest-fill);
+  box-shadow: 0 5px 0 var(--quest-edge);
+  border-radius: 14px;
+}
+#view .onboarding-quest .onboarding-step:nth-child(2) { --quest-edge: #d9708f; --quest-fill: #ffe0e8; }
+#view .onboarding-quest .onboarding-step:nth-child(3) { --quest-edge: #e5a93a; --quest-fill: #ffefc2; }
+#view .onboarding-quest .onboarding-step:nth-child(4) { --quest-edge: #6f9fc4; --quest-fill: #e0f0fb; }
+#view .onboarding-quest .onboarding-check {
+  position: absolute; z-index: 1; top: -28px; left: 50%;
+  transform: translateX(-50%);
+  display: grid; place-items: center;
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: var(--quest-edge);
+  border: 4px solid #fffdf9;
+  color: #293b2e;
+  font: 700 24px/1 Fredoka,Nunito,sans-serif;
+}
+#view .onboarding-quest .onboarding-step > div { width: 100%; gap: 6px; }
+#view .onboarding-quest .onboarding-step b { font: 600 18px/1.25 Fredoka,Nunito,sans-serif; color: #48312b; overflow-wrap: anywhere; }
+#view .onboarding-quest .onboarding-step small { font-size: 14px; color: #4e5549; line-height: 1.45; }
+#view .onboarding-quest .onboarding-step b small { font: 400 12px/1.4 Nunito,sans-serif; }
+#view .onboarding-quest .onboarding-status { color: #35563f; font-weight: 800; font-size: 12px; }
+#view .onboarding-quest .onboarding-step > .btn { margin-top: auto; max-width: 100%; min-height: 44px; white-space: normal; }
+#view .onboarding-quest .onboarding-meter { background: #d6dfc9; }
+#view .onboarding-quest .onboarding-meter span { background: #7c9e65; }
+#view .onboarding-quest .onboarding-count { background: var(--white); border: 1px solid #c7d4b9; border-radius: 12px; padding: 8px 12px; }
+#view .onboarding-quest .onboarding-dismiss { margin-top: 15px; }
+@container onboarding (max-width: 800px) {
+  #view .onboarding-quest .onboarding-list { grid-template-columns: repeat(2,minmax(0,1fr)); row-gap: 40px; }
+}
+@container onboarding (max-width: 400px) {
+  #view .onboarding-quest .onboarding-list { grid-template-columns: minmax(0,1fr); }
+}
+
+/* Empty Courses and Grades share the original owl artwork and actionable layout. */
+#view .panel.workspace-empty {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(160px,.8fr);
+  align-items: center;
+  justify-items: stretch;
+  text-align: left;
+  gap: clamp(16px,3vw,32px);
+  padding: clamp(18px,3vw,32px);
+  grid-column: 1/-1;
+  background: linear-gradient(#ffe0e8,#fffdf9 70%);
+  border: 2px solid #d9708f;
+  box-shadow: 0 5px 0 #d9708f;
+}
+.workspace-empty-copy { min-width: 0; }
+.workspace-empty-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#view .workspace-empty-heading .feature-step-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  margin: 0;
+  background: #f7dbe5;
+  color: #813b52;
+  border-color: #dca1b6;
+}
+#view .panel.workspace-empty h2 { margin: 0; }
+#view .workspace-empty-copy p {
+  max-width: 48ch;
+  margin: 11px 0 17px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+#view .workspace-empty-copy .setup-buttons {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* Original owl, sky and hill from the first-run reference. */
+.workspace-empty-illustration {
+  display: grid; place-items: end center; min-height: 240px;
+  background: radial-gradient(75% 45% at 50% 108%,#b9cc7c 69%,transparent 70%),linear-gradient(#e4f3fb,#fff9ec);
+  border: 1px solid #bccda9; border-radius: 19px; box-shadow: 0 3px 0 #d0ddc3; overflow: hidden;
+}
+.owl-scene { position: relative; width: 192px; height: 192px; margin-bottom: 24px; }
+.owl-scene::before { content: ""; position: absolute; left: 24px; bottom: 0; width: 150px; height: 12px; border-radius: 50%; background: #4f6b2f40; }
+.workspace-empty-illustration .bloom-owl--empty {
+  position: absolute; inset: 0; width: 192px; height: 192px; max-width: none; margin: 0;
+  object-fit: contain; image-rendering: pixelated; transform: none; animation: none;
+}
+/* Animate the owl separately so the sprout and ground remain stationary.
+   Motion matches the supplied HTML's watering scene. */
+.workspace-empty-illustration .bloom-owl--empty:first-child {
+  clip-path: polygon(0 0,74% 0,74% 77%,68% 77%,68% 100%,0 100%);
+  transform-origin: 40% 97%;
+  animation: bloom-first-run-owl-water 2.4s steps(2,end) infinite;
+}
+.workspace-empty-illustration .bloom-owl--empty + .bloom-owl--empty {
+  clip-path: polygon(74% 0,100% 0,100% 100%,68% 100%,68% 77%,74% 77%);
+}
+.owl-water-drop {
+  position: absolute; left: 142px; top: 138px;
+  width: 6px; height: 6px; background: #7fb7d0;
+  animation: bloom-first-run-water 1.2s steps(5,end) infinite;
+}
+@keyframes bloom-first-run-owl-water {
+  0%,100% { transform: none; }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+@keyframes bloom-first-run-water {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(30px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-empty-illustration .bloom-owl--empty:first-child { clip-path: none; animation: none; }
+  .workspace-empty-illustration .bloom-owl--empty + .bloom-owl--empty, .owl-water-drop { display: none; }
+}
+
+/* The inline GPA capsule must never share a line with its description. */
+#view .grade-gpa-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+#view .grade-gpa-copy > small,#view .grade-gpa-copy > p {
+  display: block;
+  margin: 0;
+}
+#view[data-page="grades"] .panel.grade-gpa .grade-gpa-reading {
+  margin: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px 11px;
+  min-height: 48px;
+  white-space: nowrap;
+}
+#view[data-page="grades"] .panel.grade-gpa .grade-gpa-reading span {
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0;
+  color: #fae1eb;
+}
+
+/* A course-bed panel with no courses explains what will grow, rather than showing disabled filters. */
+#view .garden-bed-panel-empty .garden-bed-head { padding-bottom: 12px; }
+.garden-bed-empty {
+  grid-column: 1/-1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 9px;
+  padding: 17px 12px;
+  margin: 0 0 5px;
+  background: #f2f6e9;
+  border: 1px solid #c9d7ba;
+  border-radius: 14px;
+}
+.garden-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: #f7dbe5;
+  color: #813b52;
+  border: 1px solid #dca1b6;
+}
+.garden-bed-empty b { color: var(--fern-deep); font-size: 15px; }
+.garden-bed-empty p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
+.garden-bed-empty .btn { margin-top: 4px; width: 100%; }
+#view .garden-bed-panel-empty .garden-bed-note {
+  align-items: center;
+  gap: 10px;
+  padding-top: 12px;
+}
+
+@media (max-width: 760px) {
+  #view .onboarding-quest { margin-top: 16px; }
+  #view .onboarding-quest .onboarding-count { padding: 6px 8px; }
+  #view .panel.workspace-empty { grid-template-columns: minmax(0,1fr); gap: 15px; }
+  .workspace-empty-illustration { min-height: 208px; }
+  .owl-scene { margin-bottom: 8px; }
+  #view .workspace-empty-heading .feature-step-icon { width: 38px; height: 38px; }
+}
+html[data-visual="minimal"] #view .onboarding-quest,
+html[data-visual="minimal"] #view .panel.workspace-empty,
+html[data-visual="minimal"] #view .onboarding-quest .onboarding-step { box-shadow: none; background: var(--white); }
+html[data-visual="minimal"] #view .onboarding-quest .onboarding-step.is-next { background: #fbe9ef; }
+html[data-visual="minimal"] #view .panel.workspace-empty { grid-template-columns: minmax(0,1fr); }
+html[data-visual="minimal"] .workspace-empty-illustration { display: none; }

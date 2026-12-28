@@ -65,6 +65,7 @@ function setup(compact = false) {
 test('the Petal Fern stylesheet loads after base and responsive styles', () => {
  const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
  assert.ok(html.includes('href="css/responsive.css"'));
+ assert.match(html, /<title>Bloom — Study Space<\/title>/);
  assert.ok(html.indexOf('href="css/bloom.css"') < html.indexOf('href="css/responsive.css"'));
  assert.ok(html.indexOf('href="css/petal-fern.css"') > html.indexOf('href="css/responsive.css"'));
  assert.match(html, /id="modal" tabindex="-1"/);
@@ -366,4 +367,100 @@ test('Petal Fern keeps rendering workspace pages in Studio and Minimal modes', (
    assert.equal(c.doc.documentElement.dataset.visual,style);
   }
  }
+});
+
+test('a new personal workspace uses the Petal Fern starter state without importing sample data', () => {
+ const c=setup();
+ c.run('leaveSample();startPersonalWorkspace("Empty semester")');
+ const html=c.html();
+ assert.match(html,/studio-hero starter-hero/);
+ assert.match(html,/id="miniGarden"[^>]*aria-label="0 flowers bloomed, 0 scheduled buds"/);
+ assert.match(html,/My garden · 0 blooms/);
+ assert.match(html,/onboarding-panel onboarding-empty/);
+ assert.match(html,/aria-valuemax="3" aria-valuenow="1"/);
+ assert.equal(c.run('state.courses.length'),0);
+ assert.equal(c.run('state.topics.length'),0);
+ assert.equal(c.run('gardenEntries().length'),0);
+ const snapshot=c.run('JSON.stringify(window.BloomApp.snapshot())');
+ c.run('setPage("courses")');
+ assert.match(c.html(),/panel workspace-empty course-empty/);
+ assert.match(c.html(),/data-feature-import="topics"/);
+ assert.match(c.html(),/data-add-course/);
+ assert.doesNotMatch(c.html(),/data-course-filter="all"/);
+ c.run('setPage("grades")');
+ assert.match(c.html(),/aria-label="GPA not yet available"/);
+ assert.match(c.html(),/panel workspace-empty grades-empty/);
+ assert.match(c.html(),/data-feature-import="gradeItems"/);
+ assert.doesNotMatch(c.html(),/data-grade-filter="all"/);
+ c.run('setPage("garden")');
+ assert.match(c.html(),/garden-bed-panel-empty/);
+ assert.match(c.html(),/No course beds yet/);
+ assert.doesNotMatch(c.html(),/data-garden-filter="all"/);
+ assert.equal(c.run('JSON.stringify(window.BloomApp.snapshot())'),snapshot);
+ c.run('state.courses.push(makeSeed().courses[0]);setPage("dashboard")');
+ assert.doesNotMatch(c.html(),/starter-hero/);
+ assert.match(c.html(),/Your study space/);
+});
+
+test('the populated workspace keeps the original dashboard and useful course-bed filters', () => {
+ const c=setup();
+ assert.doesNotMatch(c.html(),/starter-hero/);
+ assert.match(c.html(),/Your study space/);
+ c.run('setPage("garden")');
+ assert.doesNotMatch(c.html(),/No course beds yet/);
+ assert.match(c.html(),/data-garden-filter="all"/);
+ c.run('setPage("grades")');
+ assert.match(c.html(),/data-grade-filter="all"/);
+});
+
+test('the four-step reference quest only offers the next setup action and tracks real progress', () => {
+ const c=setup();
+ c.run('leaveSample();startPersonalWorkspace("My new semester")');
+ const quest=()=>c.html().split('class="onboarding-list"')[1].split('</section>')[0];
+ assert.equal((quest().match(/class="onboarding-step /g)||[]).length,4);
+ assert.equal((quest().match(/aria-current="step"/g)||[]).length,1);
+ assert.equal((quest().match(/<button class="btn primary"/g)||[]).length,1);
+ assert.match(quest(),/Completed/);
+ assert.match(quest(),/data-page="courses"/);
+ assert.match(quest(),/onboarding-check" aria-hidden="true">2</);
+ assert.match(quest(),/onboarding-check" aria-hidden="true">3</);
+ c.run('state.courses.push(makeSeed().courses[0]);state.topics.push({...makeSeed().topics[0],learned:null,due:null,reviews:0});render()');
+ assert.equal((quest().match(/<button class="btn primary"/g)||[]).length,1);
+ assert.match(quest(),/data-first-learn/);
+ c.run('state.topics[0].learned=today;state.topics[0].due=addDays(today,1);render()');
+ assert.match(quest(),/data-add-exam/);
+ assert.match(c.html(),/aria-valuemax="3" aria-valuenow="3"/);
+ c.run('setPage("courses");state.courses=[];state.topics=[];render()');
+ assert.match(c.html(),/owl-scene/);
+ assert.equal((c.html().match(/src="assets\/owl-garden.png"/g)||[]).length,2);
+});
+
+test('sample mode never displays personal first-run UI, including after clearing its data', () => {
+ const c=setup();
+ for (const page of ['dashboard','courses','grades','garden']) {
+  c.run('setPage('+JSON.stringify(page)+')');
+  assert.doesNotMatch(c.html(),/starter-hero|onboarding-quest|workspace-empty|garden-bed-panel-empty|grade-gpa-reading/);
+ }
+ c.run('state.courses=[];state.topics=[];state.exams=[];state.history=[];state.prepHistory=[];state.gradeItems=[];normalizeNew(state)');
+ for (const page of ['dashboard','courses','grades','garden']) {
+  c.run('setPage('+JSON.stringify(page)+')');
+  assert.doesNotMatch(c.html(),/starter-hero|onboarding-quest|workspace-empty|garden-bed-panel-empty|grade-gpa-reading/);
+ }
+});
+
+
+test('first-run hero shares the regular layout and has a next-step action', () => {
+ const c=setup();
+ c.run('leaveSample();startPersonalWorkspace("New semester")');
+ const hero=c.html().split('</section>')[0];
+ assert.match(hero,/studio-title-row/);
+ assert.match(hero,/studio-actions/);
+ assert.match(hero,/class="btn primary studio-cta" data-page="courses">Add course/);
+ assert.match(hero,/Your study space/);
+ assert.match(hero,/My garden · 0 blooms/);
+ const css=readFileSync(new URL('../public/css/petal-fern.css',import.meta.url),'utf8');
+ assert.doesNotMatch(css,/onboarding-step:not\(:last-child\)::after/);
+ assert.doesNotMatch(css,/starter-hero[^{}]*\{[^{}]*min-height:\s*320px/);
+ assert.match(css,/animation: bloom-first-run-owl-water 2.4s steps\(2,end\) infinite/);
+ assert.match(css,/prefers-reduced-motion: reduce/);
 });
