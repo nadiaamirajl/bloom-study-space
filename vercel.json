@@ -7,7 +7,9 @@
     { "source": "/", "destination": "/landing.html" },
     { "source": "/app", "destination": "/index.html" },
     { "source": "/gpa-calculator", "destination": "/gpa-calculator.html" },
-    { "source": "/exam-study-planner", "destination": "/exam-study-planner.html" }
+    { "source": "/exam-study-planner", "destination": "/exam-study-planner.html" },
+    { "source": "/privacy", "destination": "/privacy.html" },
+    { "source": "/feedback", "destination": "/feedback.html" }
   ],
   "headers": [
     {

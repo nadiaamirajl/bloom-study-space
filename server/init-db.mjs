@@ -9,7 +9,8 @@ const pool = new pg.Pool({connectionString:config.databaseUrl,connectionTimeoutM
 try {
   const sql = await readFile(new URL('../db/schema.sql', import.meta.url), 'utf8');
   await pool.query(sql);
-  console.log('Bloom database ready: users, workspaces, sessions and OAuth attempts.');
+  await pool.query(await readFile(new URL('../db/feedback.sql', import.meta.url), 'utf8'));
+  console.log('Bloom database ready: users, workspaces, sessions, OAuth attempts and feedback.');
 } catch (error) {
   console.error('Database setup failed:', error.code || error.message);
   console.error('Check that PostgreSQL is running, the bloom database exists, and DATABASE_URL is correct.');

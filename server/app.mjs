@@ -23,6 +23,7 @@ export function createApp({config,repo,googleClient,app=express()}) {
     });
     next();
   });
+  app.use('/api/feedback', express.json({limit:'12kb',strict:true}));
   app.use('/api', express.json({limit:'2mb',strict:true}));
 
   const googleConfigured = Boolean(config.googleClientId && config.googleClientSecret && googleClient);
@@ -167,19 +168,47 @@ export function createApp({config,repo,googleClient,app=express()}) {
     } catch {err(res,503,'DATABASE_OFFLINE','Could not save to PostgreSQL. Local changes are kept.');}
   });
 
+  // Anonymous, write-only feedback. Never attach cookies/account IDs or study data.
+  app.post('/api/feedback',sameOrigin,async (req,res) => {
+    if (!req.is('application/json')) return err(res,415,'INVALID_TYPE','Send feedback as JSON.');
+    const body=req.body;
+    if (!body || typeof body!=='object' || Array.isArray(body) ||
+        Object.keys(body).some(key=>!['category','area','message','replyEmail','website'].includes(key)) ||
+        (body.website!==undefined && body.website!=='') ||
+        !['suggestion','bug','general','privacy'].includes(body.category) ||
+        !['general','landing','workspace','courses','calendar','assessments','grades','garden','tools','account'].includes(body.area) ||
+        typeof body.message!=='string' || body.message.trim().length<10 || body.message.trim().length>2000 ||
+        body.message.includes('\u0000') ||
+        (body.replyEmail!==undefined && typeof body.replyEmail!=='string')) {
+      return err(res,400,'INVALID_FEEDBACK','Choose a category and write a message of 10–2000 characters.');
+    }
+    const replyEmail=(body.replyEmail||'').trim();
+    if (replyEmail && (replyEmail.length>254 || !/^[^\s@\x00-\x1f]+@[^\s@\x00-\x1f]+\.[^\s@\x00-\x1f]+$/.test(replyEmail))) {
+      return err(res,400,'INVALID_EMAIL','Enter a valid reply email or leave it blank.');
+    }
+    if (!repo) return err(res,503,'FEEDBACK_OFFLINE','Feedback is not available here. Please try the live Bloom website.');
+    try {
+      const id=await repo.submitFeedback({category:body.category,area:body.area,message:body.message.trim(),replyEmail:replyEmail||null});
+      if (!id) return err(res,429,'FEEDBACK_LIMIT','Feedback is busy right now. Please try again later.');
+      res.status(201).json({ok:true,id});
+    } catch {
+      return err(res,503,'FEEDBACK_OFFLINE','Feedback could not be saved. Please try again later.');
+    }
+  });
+
   app.use('/api',(_req,res)=>err(res,404,'NOT_FOUND','API endpoint not found.'));
   // Static files are restricted to public/. The .env file, schema and source backend are never served.
   app.get(/^\/$/,(_req,res)=>res.sendFile('landing.html',{root:publicDir}));
   app.get(/^\/app\/$/,(req,res)=>res.redirect(308,'/app'+new URL(req.originalUrl,'http://localhost').search));
   app.get('/app',(_req,res)=>res.sendFile('index.html',{root:publicDir}));
-  for(const slug of ['gpa-calculator','exam-study-planner']){
+  for(const slug of ['gpa-calculator','exam-study-planner','privacy','feedback']){
     app.get(new RegExp('^/'+slug+'/$'),(req,res)=>res.redirect(308,'/'+slug+new URL(req.originalUrl,'http://localhost').search));
     app.get('/'+slug,(_req,res)=>res.sendFile(slug+'.html',{root:publicDir}));
   }
   app.use(express.static(publicDir,{dotfiles:'deny',index:'index.html',maxAge:0}));
   app.use((_req,res)=>res.status(404).type('text/plain').send('Not found'));
   app.use((error,_req,res,_next)=>{
-    if (error.type==='entity.too.large') return err(res,413,'TOO_LARGE','Workspace is too large. Export a backup.');
+    if (error.type==='entity.too.large') return err(res,413,'TOO_LARGE',_req.path==='/api/feedback'?'Feedback is too long.':'Workspace is too large. Export a backup.');
     if (error instanceof SyntaxError && error.status===400) return err(res,400,'INVALID_JSON','Invalid request.');
     console.error('Bloom request failed.');
     err(res,500,'SERVER_ERROR','Something went wrong on the server.');

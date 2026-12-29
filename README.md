@@ -738,3 +738,47 @@ persistence, and revision conflict handling.
 <p align="center">
   Grow at your own pace.
 </p>
+
+### Privacy policy and feedback
+
+Bloom includes a public [privacy policy](https://bloom-study-space.vercel.app/privacy)
+and a [feedback form](https://bloom-study-space.vercel.app/feedback). Visitors can
+submit suggestions, bug reports, general feedback and privacy requests without
+signing in or allowing product analytics. A reply email is optional. Neither
+support page initializes the analytics collectors; the feedback endpoint stores
+only the submitted fields, reference ID and timestamp, not account IDs or IPs.
+The form does not send email notifications or expose a public submissions list.
+
+**Production database migration (required before deploying):** open the Neon SQL
+Editor for Bloom's production database, paste and run the contents of
+`db/feedback.sql`. It is safe to run again and does not change existing workspace
+tables. For a newly configured local database, `npm run db:init` applies both
+schemas. Standalone `npm run guest` serves the support pages but cannot save
+feedback; the UI reports this rather than claiming success.
+
+Review feedback privately in the Neon SQL Editor (do not share results containing
+messages or emails):
+
+```sql
+SELECT id, created_at, category, area, message, reply_email
+FROM bloom_feedback
+ORDER BY created_at DESC;
+```
+
+Review and remove resolved feedback when no longer necessary. Delete a specific
+submission by its reference ID, after confirming the correct record:
+
+```sql
+-- Replace this example UUID with the reference ID you verified.
+DELETE FROM bloom_feedback WHERE id = '00000000-0000-0000-0000-000000000000';
+```
+
+The shared server-side quota allows up to 60 accepted messages per UTC hour,
+without persistent visitor identifiers. It is a basic anti-spam measure, not
+comprehensive bot protection. Old quota buckets can be removed without touching
+feedback: `DELETE FROM bloom_feedback_quota WHERE hour_start < now() - interval '7 days';`
+
+The privacy policy should be reviewed before wider distribution: confirm the public
+operator/contact identity, service-provider settings and actual retention practices.
+The privacy request category provides a way to contact the maintainer, but requests
+for account access/deletion still require manual handling and identity verification.

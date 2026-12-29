@@ -115,7 +115,7 @@
   notice=document.createElement('aside');
   notice.className='bloom-analytics-notice'+(route==='workspace'?' bloom-analytics-workspace':'');
   notice.setAttribute('aria-label','Optional analytics preferences');
-  notice.innerHTML='<h2>Help Bloom grow?</h2><p>Optional analytics count visits and feature use to improve Bloom. They use a random browser ID, Vercel and PostHog—not your name, email, grades or study notes. No session recordings.</p><p class="bloom-analytics-status"></p><div class="bloom-analytics-actions"><button type="button" data-analytics-choice="allow">Allow analytics</button><button type="button" data-analytics-choice="deny">No thanks</button></div>';
+  notice.innerHTML='<h2>Help Bloom grow?</h2><p>Optional analytics count visits and feature use to improve Bloom. They use a random browser ID, Vercel and PostHog—not your name, email, grades or study notes. No session recordings. <a href="/privacy" target="_blank" rel="noopener" style="text-decoration:underline">Privacy policy</a>.</p><p class="bloom-analytics-status"></p><div class="bloom-analytics-actions"><button type="button" data-analytics-choice="allow">Allow analytics</button><button type="button" data-analytics-choice="deny">No thanks</button></div>';
   const status=notice.querySelector('.bloom-analytics-status');
   status.textContent=privateSignal()?'Your browser privacy preference is respected. Analytics are off.':choice==='allow'?'Analytics are currently allowed.':choice==='deny'?'Analytics are currently off.':'You can change this choice any time.';
   notice.querySelector('[data-analytics-choice="allow"]').disabled=privateSignal();

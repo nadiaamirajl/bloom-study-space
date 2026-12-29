@@ -3,6 +3,21 @@ import { randomUUID } from 'node:crypto';
 export function repository(pool) {
   if (!pool) throw new Error('PostgreSQL is not configured.');
   return {
+    async submitFeedback({category,area,message,replyEmail}) {
+      // Atomic shared quota across serverless instances; no per-visitor identifier.
+      const {rows}=await pool.query(`
+        WITH quota AS (
+          INSERT INTO bloom_feedback_quota (hour_start,submissions)
+          VALUES (date_trunc('hour',now()),1)
+          ON CONFLICT (hour_start) DO UPDATE SET submissions=bloom_feedback_quota.submissions+1
+          WHERE bloom_feedback_quota.submissions<60
+          RETURNING hour_start
+        )
+        INSERT INTO bloom_feedback (id,category,area,message,reply_email)
+        SELECT $1,$2,$3,$4,$5 FROM quota RETURNING id`,
+        [randomUUID(),category,area,message,replyEmail]);
+      return rows[0]?.id||null;
+    },
     async ready() {
       const { rows } = await pool.query(`SELECT
         to_regclass('public.bloom_users') IS NOT NULL

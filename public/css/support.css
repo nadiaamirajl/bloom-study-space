@@ -1,0 +1,45 @@
+/* Only new support pages and the small navigation links. */
+.bloom-support-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;font-size:.84rem;line-height:1.5}
+.bloom-support-links a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.bloom-support-links a:hover{color:#a93461}
+.footer .bloom-footer-links{flex-wrap:wrap;justify-content:flex-end}
+.entry-actions .bloom-support-links{margin-top:11px;color:#536150}
+.settings-action.bloom-support-action{text-decoration:none}
+.support-page .support-shell{width:min(880px,calc(100% - 36px));margin:auto}
+.support-page header{border-bottom:1px solid var(--line);background:var(--cream)}
+.support-page .support-nav{min-height:76px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.support-page .support-hero{padding:34px 0 30px;background:linear-gradient(130deg,#f7d6e1 0%,#faf5e9 80%);border-bottom:1px solid var(--line)}
+.support-page .support-hero-inner{display:flex;align-items:center;gap:24px;justify-content:space-between}
+.support-page .support-hero h1{font-size:clamp(2.5rem,6vw,4rem)}
+.support-page .support-hero p{margin-top:12px;color:var(--muted);max-width:590px}
+.support-page .support-hero img{width:110px;flex:none;image-rendering:pixelated;object-fit:contain}
+.support-page main{padding:30px 0 48px}
+.support-page .support-card{padding:clamp(20px,4vw,36px);border:1px solid #cdd8c4;background:var(--paper);border-radius:24px;box-shadow:0 4px 0 var(--shadow)}
+.support-page .support-card h2{font-size:1.45rem;line-height:1.2;margin-bottom:9px}
+.support-page .support-card p,.support-page .support-card li{line-height:1.65}
+.support-page .support-card p+p{margin-top:10px}
+.support-page .support-card section+section{margin-top:24px;padding-top:23px;border-top:1px solid var(--line)}
+.support-page .support-card ul{padding-left:22px;margin:10px 0 0}
+.support-page .support-card li+li{margin-top:6px}
+.support-page .support-card a:not(.btn){color:var(--fern);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.support-page .support-note{background:#e8eedc;border:1px solid #ccd8be;border-radius:15px;padding:15px 18px;margin-bottom:22px}
+.support-page .support-note p{font-size:.95rem}
+.support-page form{display:grid;gap:18px}
+.support-page label{display:block;font-size:.9rem;font-weight:850;color:var(--fern);margin-bottom:6px}
+.support-page input,.support-page select,.support-page textarea{font:inherit;width:100%;min-width:0;border:1px solid #cbd5c1;background:#fffefa;color:var(--text);border-radius:12px;padding:11px 13px;min-height:46px}
+.support-page textarea{min-height:144px;resize:vertical}
+.support-page textarea:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+.support-page .support-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.support-page .support-hint{font-size:.83rem;color:var(--muted);margin-top:6px}
+.support-page .support-count{text-align:right;font-variant-numeric:tabular-nums}
+.support-page .support-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.support-page .support-trap{position:absolute;left:-10000px;width:1px;height:1px;overflow:hidden}
+.support-page .support-status{border-radius:12px;padding:12px 14px;background:#f8e1e7;color:#7d2447}
+.support-page .support-success{background:#edf2e3;border:1px solid #c4d3b8;border-radius:16px;padding:20px;overflow-wrap:anywhere}
+.support-page .support-success .btn{margin-top:12px}
+.support-page .support-success code{display:block;font-size:.86rem;overflow-wrap:anywhere;color:var(--fern);margin:8px 0}
+.support-page [hidden]{display:none!important}
+.support-page footer{border-top:1px solid var(--line);padding:22px 0 36px;color:var(--muted);font-size:.87rem}
+.support-page footer a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:620px){.support-page .support-fields{grid-template-columns:1fr}.support-page .support-hero img{width:65px}.support-page .support-hero-inner{gap:10px}.support-page .support-nav{min-height:65px}.support-page .support-nav .btn{font-size:.8rem;padding:8px 12px;min-height:38px}}
+@media(prefers-reduced-motion:reduce){.support-page .btn{transition:none}}
