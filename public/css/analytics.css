@@ -1,0 +1,13 @@
+/* Separate, non-blocking production-only preference card; no theme overrides. */
+.bloom-analytics-notice{position:fixed;z-index:1000;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));width:min(355px,calc(100% - 32px));padding:16px;border:1px solid #c7d2bf;border-radius:18px;background:#fffdf8;color:#344839;box-shadow:0 4px 0 #e0e4d6,0 8px 24px #29493718;font:14px/1.45 Nunito,Arial,sans-serif;text-align:left;box-sizing:border-box}
+.bloom-analytics-notice h2{font:600 21px/1.2 Fredoka,Nunito,Arial,sans-serif;color:#345940;margin:0 0 6px;padding:0;background:none;display:block}
+.bloom-analytics-notice p{margin:6px 0;font-size:13px;line-height:1.45}
+.bloom-analytics-notice .bloom-analytics-status{font-size:12px;color:#627365}
+.bloom-analytics-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bloom-analytics-actions button{font:700 13px/1.3 Nunito,Arial,sans-serif;border:1px solid #cad3c1;border-radius:12px;background:#f4f5ed;color:#345940;padding:9px 12px;min-height:44px;cursor:pointer}
+.bloom-analytics-actions button:first-child{background:#345940;color:#fffdf8;border-color:#345940}
+.bloom-analytics-actions button:disabled{opacity:.55;cursor:default}
+.bloom-analytics-actions button:focus-visible,[data-analytics-preferences]:focus-visible{outline:3px solid #73936b;outline-offset:3px}
+.bloom-analytics-link{font:inherit;color:inherit;background:none;border:0;padding:4px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.bloom-analytics-link[hidden]{display:none!important}
+@media(max-width:760px){.bloom-analytics-workspace{bottom:calc(82px + env(safe-area-inset-bottom))}}

@@ -49,7 +49,17 @@ function renderScale(){
     }box.append(div);
   }
 }
-function resetScale(){scale=defaultScale.map(([letter,threshold,points])=>({letter,threshold:String(threshold),points:String(points)}));renderScale();updateGrade();}
+function resetScale(){// Record use only after an edited numerical input produces a valid calculation.
+document.addEventListener?.('change',event=>{
+ if(!event.target.matches?.('input[type="number"],input[type="range"],select'))return;
+ if(!$('st-course-panel').hidden){
+  const r=gradeMath(assessments,num($('st-target-input').value));
+  if(r.validWeights&&(r.current!==null||r.projected!==null||r.required!==null))globalThis.BloomAnalytics?.once('gpa_calculated','course');
+ }else if(!$('st-semester-panel').hidden){
+  const r=gpaMath(gpaRows);if(r.gpa!==null&&!r.invalid)globalThis.BloomAnalytics?.once('gpa_calculated','semester');
+ }else if(cumulativeMath(...['st-prev-gpa','st-prev-credits','st-next-gpa','st-next-credits','st-cum-target'].map(id=>num($(id).value))))globalThis.BloomAnalytics?.once('gpa_calculated','cumulative');
+});
+scale=defaultScale.map(([letter,threshold,points])=>({letter,threshold:String(threshold),points:String(points)}));renderScale();updateGrade();}
 function addAssessment(name='',weight='',score='',scenario='80'){assessments.push({id:uid++,name,weight:String(weight),score:String(score),scenario:String(scenario)});}
 function loadGradeExample(){assessments=[];addAssessment('Assignments',20,90);addAssessment('Midterm exam',30,80);addAssessment('Final exam',50,'',80);$('st-course-name').value='Discrete Mathematics';$('st-course-credits').value=3;$('st-target-input').value=85;$('st-target-range').value=85;renderAssessments();updateGrade();}
 function renderAssessments(){
@@ -145,11 +155,11 @@ function renderTopics(){const body=$('st-topic-rows');body.replaceChildren();for
 function renderBlocked(){const box=$('st-blocked-list');box.replaceChildren();for(const date of [...blocked].sort()){const chip=el('span','st-blocked-chip',date);const rm=el('button','','×');rm.type='button';rm.setAttribute('aria-label','Remove unavailable date '+date);rm.onclick=()=>{blocked.delete(date);renderBlocked();stale();};chip.append(rm);box.append(chip);}}
 function loadExamExample(){topics=[];topic('Modular arithmetic','struggling','high');topic('Graph theory','practice','medium');topic('Relations & functions','confident','low');$('st-exam-name').value='Discrete Mathematics';$('st-exam-start').value=localDay();$('st-exam-date').value=localDay(8);$('st-exam-blocks').value=2;$('st-exam-minutes').value=25;for(const c of $('st-available-days').querySelectorAll('input'))c.checked=true;blocked=new Set();$('st-blocked-date').value='';renderTopics();renderBlocked();generatePlan();}
 function stale(){if(latestPlan){$('st-plan-stale').hidden=false;$('st-download-plan').disabled=true;}}
-function generatePlan(){
+function generatePlan(interactive=false){
  try{
   const opts={from:$('st-exam-start').value,to:$('st-exam-date').value,blocks:num($('st-exam-blocks').value),minutes:num($('st-exam-minutes').value),days:[...$('st-available-days').querySelectorAll('input:checked')].map(c=>Number(c.value)),blocked,topics};
   latestPlan=makePlan(opts);latestPlan.name=$('st-exam-name').value.trim()||'My exam';latestPlan.end=opts.to;
-  set('st-plan-error','');$('st-plan-stale').hidden=true;$('st-download-plan').disabled=false;renderPlan(latestPlan);
+  set('st-plan-error','');$('st-plan-stale').hidden=true;$('st-download-plan').disabled=false;renderPlan(latestPlan);if(interactive)globalThis.BloomAnalytics?.track('exam_plan_generated');
  }catch(e){set('st-plan-error',e.message);stale();}
 }
 const weekday=n=>new Intl.DateTimeFormat('en',{weekday:'short',timeZone:'UTC'}).format(new Date(n));
@@ -175,9 +185,9 @@ listen('st-target-range','input',()=>{$('st-target-input').value=$('st-target-ra
 listen('st-reset-scenarios','click',()=>{for(const r of assessments)r.scenario='80';renderScenarios();updateGrade();});
 listen('st-course-credits','input',updateGrade);listen('st-scale-reset','click',resetScale);
 listen('st-add-to-gpa','click',()=>{const r=gradeMath(assessments,num($('st-target-input').value)),gp=pointsFor(r.projected),c=num($('st-course-credits').value);if(!gp||!valid(c,.01,100))return;
- const name=$('st-course-name').value.trim()||'My course';const existing=gpaRows.find(x=>x.source==='course-projection'&&x.name.toLowerCase()===name.toLowerCase());if(existing){existing.name=name;existing.credits=String(c);existing.grade=String(gp.points);existing.type=r.remaining===0?'confirmed':'projected';}else addGpa(name,c,gp.points,r.remaining===0?'confirmed':'projected','course-projection');renderGpa();updateGpa();tab('semester',true);});
+ const name=$('st-course-name').value.trim()||'My course';const existing=gpaRows.find(x=>x.source==='course-projection'&&x.name.toLowerCase()===name.toLowerCase());if(existing){existing.name=name;existing.credits=String(c);existing.grade=String(gp.points);existing.type=r.remaining===0?'confirmed':'projected';}else addGpa(name,c,gp.points,r.remaining===0?'confirmed':'projected','course-projection');renderGpa();updateGpa();globalThis.BloomAnalytics?.once('gpa_calculated','course');tab('semester',true);});
 listen('st-gpa-example','click',loadGpaExample);listen('st-add-course','click',()=>{addGpa();renderGpa();updateGpa();$('st-gpa-rows').lastElementChild.querySelector('input').focus();});
-listen('st-use-in-cumulative','click',()=>{const r=gpaMath(gpaRows);if(r.gpa===null)return;$('st-next-gpa').value=r.gpa.toFixed(3);$('st-next-credits').value=r.credit;updateCumulative();tab('cumulative',true);});
+listen('st-use-in-cumulative','click',()=>{const r=gpaMath(gpaRows);if(r.gpa===null)return;$('st-next-gpa').value=r.gpa.toFixed(3);$('st-next-credits').value=r.credit;updateCumulative();globalThis.BloomAnalytics?.once('gpa_calculated','semester');tab('cumulative',true);});
 for(const id of ['st-prev-gpa','st-prev-credits','st-next-gpa','st-next-credits','st-cum-target'])listen(id,'input',updateCumulative);
 scale=defaultScale.map(([letter,threshold,points])=>({letter,threshold:String(threshold),points:String(points)}));renderScale();loadGradeExample();loadGpaExample();updateCumulative();tab('course');
 }
@@ -185,7 +195,7 @@ if($('st-exam-page')){
 listen('st-exam-example','click',loadExamExample);listen('st-add-topic','click',()=>{topic();renderTopics();stale();$('st-topic-rows').lastElementChild.querySelector('input').focus();});
 listen('st-block-date','click',()=>{const value=$('st-blocked-date').value;if(dateNum(value)!==null){blocked.add(value);$('st-blocked-date').value='';renderBlocked();stale();}});
 for(const id of ['st-exam-name','st-exam-start','st-exam-date','st-exam-blocks','st-exam-minutes','st-available-days'])listen(id,'input',stale);
-listen('st-generate-plan','click',generatePlan);listen('st-download-plan','click',downloadPlan);
+listen('st-generate-plan','click',()=>generatePlan(true));listen('st-download-plan','click',downloadPlan);
 loadExamExample();
 }
 })();

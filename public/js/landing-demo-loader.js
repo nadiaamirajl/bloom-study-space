@@ -49,7 +49,7 @@ async function buildLandingDemo(){
  // No cloud.js, no network calls, no access to the parent's origin or storage.
  return embedAssets(html
   .replace(/<link\b[^>]*>/gi,tag=>stylesheetPath(tag)?'':tag)
-  .replace(/<script[^>]*src="js\/[^"]+"[^>]*><\/script>/g,'')
+  .replace(/<script[^>]*src="\/?js\/[^"]+"[^>]*><\/script>/g,'')
   .replace('</head>',()=>'<meta http-equiv="Content-Security-Policy" content="'+policy+'"><style>'+embedAssets(css.join('\n'))+'</style></head>')
   .replace('</body>',()=>'<script>'+code.replace(/<\/script/gi,'<\\/script')+'</script></body>'));
 }

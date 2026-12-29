@@ -507,6 +507,25 @@ navigation, and touch-friendly controls support a
 consistent experience across desktop, tablet, and
 mobile devices.
 
+## Product Analytics (Optional)
+
+Bloom uses Vercel Web Analytics for public traffic and PostHog for manually selected product events. Both collectors run only on the official HTTPS production hostname after a visitor actively allows optional analytics. Local development, preview deployments and embedded demo frames are excluded. Visitors can change their choice from the landing/tool footer, welcome screen or workspace Settings; browser Do Not Track and Global Privacy Control signals take precedence.
+
+PostHog receives an anonymous, randomly generated browser identifier and a small allowlist of events and interface categories. It does not receive account identifiers, course names, grades, study notes, form contents or session recordings. Person-profile processing and geolocation enrichment are disabled for those events. No automatic click capture is installed.
+
+| What to measure | PostHog event |
+| --- | --- |
+| Landing and workspace entry | `landing_viewed`, `open_workspace_clicked`, `workspace_opened` |
+| Trying the previews | `demo_started`, `sample_semester_opened` |
+| Creating a workspace and first course | `guest_workspace_created`, `personal_workspace_created`, `first_course_added` |
+| Real study activity | `learning_recorded`, `review_completed` |
+| Daily active / returning workspaces | `workspace_active`, `workspace_returned` |
+| Standalone study tools | `study_tool_clicked`, `gpa_tool_opened`, `gpa_calculated`, `exam_tool_opened`, `exam_plan_generated` |
+
+Use PostHog Activity to verify events after deploying, Trends (unique users) for approximate opted-in browser counts, and Funnels to understand discovery, onboarding and first-course activation. Sample reviews are excluded from real learning events. These metrics do not identify individual people or reconstruct historical usage; browsers that decline, block requests, clear storage or use multiple devices affect counts. Daily activity uses UTC dates.
+
+Vercel Web Analytics must be enabled for the project. Use its dashboard for visits, public paths and traffic sources. Only known public page paths without query strings or fragments are passed through the Vercel pageview filter. If the production domain changes, update the explicit hostname allowlist in `public/js/bloom-analytics.js`. The PostHog project token is a public ingestion identifier; never put personal API keys or server secrets in browser code.
+
 ## Search Discoverability
 
 The landing page and standalone tools include descriptive

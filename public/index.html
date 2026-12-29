@@ -34,7 +34,7 @@
     <p class="entry-account-note" id="entryAccountNote">Google sign-in availability is checked when the app loads.</p>
     <div class="entry-divider"></div>
     <button class="text-btn entry-demo" data-welcome-demo><svg class="bloom-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20v-8m0 1C5 13 3.5 8.5 4 5c5 0 8 2 8 8Zm0 2c0-6 3-8 8-8 .5 4-1 8-8 8Z"/><path d="M8 20h8"/></svg>Explore a sample semester</button>
-    <p class="entry-privacy">Guest progress stays in this browser. You can sign in later.</p>
+    <p class="entry-privacy">Guest progress stays in this browser. You can sign in later.</p><button type="button" class="bloom-analytics-link" data-analytics-preferences hidden>Analytics preferences</button>
   </div>
 </section>
 <div class="app" id="workspaceApp" hidden>
@@ -53,6 +53,7 @@
 <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation" hidden></nav>
 <div class="modal-wrap" id="modalWrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="modal" tabindex="-1"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script defer src="/js/bloom-analytics.js"></script>
 <script defer src="js/01-state-scheduler.js"></script>
 <script defer src="js/02-workspace-ui.js"></script>
 <script defer src="js/03-garden.js"></script>

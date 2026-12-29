@@ -157,7 +157,7 @@ function showHero(newId){
  $('heroDone').textContent=count+' / 2';$('heroMinutes').textContent=(2-count)*25+' min';$('heroBar').style.width=count*50+'%';
  $('heroBloomCount').textContent='Your garden · '+heroFlowers.length+' blooms';$('heroGardenMsg').textContent=count===2?'All study blocks completed!':'Finish a study block to grow a flower.';
  $('heroTasks').innerHTML=heroTasks.map((t,i)=>'<div class="task '+(heroDone[i]?'done':'')+'"><span class="icon tag '+t.tag+'">'+t.icon+'</span><div class="task-content"><strong>'+t.name+'</strong><small>'+t.code+' · Review · '+t.time+' min</small></div><button class="check" data-hero="'+i+'" aria-label="'+(heroDone[i]?'Completed ':'Complete ')+t.name+'" '+(heroDone[i]?'disabled':'')+'>✓</button></div>').join('');
- all('[data-hero]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.hero;if(heroDone[i])return;heroDone[i]=true;const id='hero'+i;heroFlowers.push({id,cid:heroTasks[i].species,bloom:true});showHero(id);const tasks=$('heroTasks');tasks.classList.remove('hero-task-pop');void tasks.offsetWidth;tasks.classList.add('hero-task-pop');poseOwl(heroDone.every(Boolean)?'complete':'garden',false);$('heroFeedback').textContent=heroDone.every(Boolean)?'Nice work! Both demo blocks are complete.':'Study block complete — a new flower has grown.'});
+ all('[data-hero]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.hero;if(heroDone[i])return;globalThis.window?.BloomAnalytics?.once('demo_started','overview');heroDone[i]=true;const id='hero'+i;heroFlowers.push({id,cid:heroTasks[i].species,bloom:true});showHero(id);const tasks=$('heroTasks');tasks.classList.remove('hero-task-pop');void tasks.offsetWidth;tasks.classList.add('hero-task-pop');poseOwl(heroDone.every(Boolean)?'complete':'garden',false);$('heroFeedback').textContent=heroDone.every(Boolean)?'Nice work! Both demo blocks are complete.':'Study block complete — a new flower has grown.'});
  drawHeroGarden(newId);
 }
 $('heroReset').onclick=()=>{heroDone=[false,false];heroFlowers=baseFlowers();$('heroPetals').replaceChildren();poseOwl('idle');showHero()};
@@ -192,7 +192,7 @@ all('.live-feature').forEach(container=>{
  const mode=container.dataset.feature,frame=container.querySelector('iframe'),loading=container.querySelector('.feature-loading');
  const record={container,mode,frame,loading,loaded:false,ready:false,pending:null};records.set(mode,record);
  container.querySelector('[data-reset]').onclick=()=>mount(record);
- container.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>send(record,b.dataset.action));
+ container.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{if(b.dataset.action==='try')globalThis.window?.BloomAnalytics?.once('demo_started',mode);send(record,b.dataset.action)});
 });
 window.addEventListener('message',e=>{
  const data=e.data;if(data?.type!=='bloom-feature-ready'||!records.has(data.mode))return;
@@ -679,3 +679,11 @@ renderExam();renderCalendar();updateGrades();
  window.addEventListener('pageshow',sync);
  sync();
 })();
+
+// Mark interactive feature previews, not passive scrolling or automatic rendering.
+if(typeof document!=='undefined')for(const eventName of ['click','change'])document.addEventListener(eventName,event=>{
+ const control=event.target.closest?.(eventName==='click'?'button':'input,select');
+ const frame=control?.closest?.('.demo-frame');
+ const feature=frame?.closest?.('#assessment,#calendar,#grades')?.id;
+ if(feature)window.BloomAnalytics?.once('demo_started',feature);
+});
