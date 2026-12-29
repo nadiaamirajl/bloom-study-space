@@ -96,6 +96,22 @@ assert.equal(get('gradeNeeded').textContent,'88.0');assert.equal(get('gradeProje
 get('gradeScenario').value='70';get('gradeScenario').oninput();assert.match(get('gradeProjectionState').textContent,/Below target/);get('gradeReset').onclick();assert.equal(get('gradeProjected').textContent,'85.6');
 });
 
+test('SEO metadata points to the public landing page and excludes the workspace',()=>{
+ const origin='https://bloom-study-space.vercel.app';
+ const landing=read('landing.html'),workspace=read('index.html');
+ assert.ok(landing.includes('<link rel="canonical" href="'+origin+'/">'));
+ assert.ok(landing.includes('<meta name="robots" content="index, follow, max-image-preview:large">'));
+ assert.ok(workspace.includes('<meta name="robots" content="noindex, follow">'));
+ assert.ok(landing.includes('property="og:image" content="'+origin+'/assets/bloom-icon.png"'));
+ assert.match(landing,/name="twitter:card" content="summary"/);
+ const schema=JSON.parse(landing.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+ assert.equal(schema['@graph'][0].url,origin+'/');
+ assert.equal(schema['@graph'][1]['@type'],'WebApplication');
+ assert.equal(schema['@graph'][1].applicationCategory,'EducationalApplication');
+ assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),[origin+'/']);
+ assert.ok(read('robots.txt').includes('Sitemap: '+origin+'/sitemap.xml'));
+ assert.doesNotMatch(read('robots.txt'),/^Disallow: \/app/m);
+});
 async function verifyRoutes(origin){
  const landing=await fetch(origin+'/');
  assert.equal(landing.status,200);
@@ -109,6 +125,14 @@ async function verifyRoutes(origin){
  for(const path of ['/index.html','/css/landing.css','/js/landing-demo-loader.js','/js/landing-demo-bridge.js','/js/landing.js','/css/landing-preview.css','/assets/owl-garden.png']){
   assert.equal((await fetch(origin+path)).status,200,path);
  }
+ const robots=await fetch(origin+'/robots.txt');
+ assert.equal(robots.status,200);
+ assert.match(robots.headers.get('content-type'),/^text\/plain/);
+ assert.equal(await robots.text(),read('robots.txt'));
+ const sitemap=await fetch(origin+'/sitemap.xml');
+ assert.equal(sitemap.status,200);
+ assert.match(sitemap.headers.get('content-type'),/^(application|text)\/xml/);
+ assert.equal(await sitemap.text(),read('sitemap.xml'));
  assert.equal((await fetch(origin+'/api/config')).status,200);
 }
 test('Express serves landing and unchanged workspace on separate routes',async t=>{
