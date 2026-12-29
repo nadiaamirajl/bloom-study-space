@@ -172,6 +172,10 @@ export function createApp({config,repo,googleClient,app=express()}) {
   app.get(/^\/$/,(_req,res)=>res.sendFile('landing.html',{root:publicDir}));
   app.get(/^\/app\/$/,(req,res)=>res.redirect(308,'/app'+new URL(req.originalUrl,'http://localhost').search));
   app.get('/app',(_req,res)=>res.sendFile('index.html',{root:publicDir}));
+  for(const slug of ['gpa-calculator','exam-study-planner']){
+    app.get(new RegExp('^/'+slug+'/$'),(req,res)=>res.redirect(308,'/'+slug+new URL(req.originalUrl,'http://localhost').search));
+    app.get('/'+slug,(_req,res)=>res.sendFile(slug+'.html',{root:publicDir}));
+  }
   app.use(express.static(publicDir,{dotfiles:'deny',index:'index.html',maxAge:0}));
   app.use((_req,res)=>res.status(404).type('text/plain').send('Not found'));
   app.use((error,_req,res,_next)=>{

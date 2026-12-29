@@ -131,10 +131,10 @@ function readTimeBudget(prefix,previousMinutes){
  return {timeBudgetEnabled:enabled,minutes:enabled?Number($('#'+prefix+'Minutes').value):previousMinutes};
 }
 function dayLimitModal(day){
- const v=dayLimits(day);
- openModal('Study limit for '+fmt(day),`<p>Only this date changes. Your usual limit stays at ${state.dailyTopicLimit} blocks${state.timeBudgetEnabled?' · '+state.dailyLimit+' min':''} per day.</p><form id="dayLimitForm"><div class="field"><label for="daySlots">Maximum study blocks</label><input type="number" min="1" max="10" id="daySlots" required value="${v.slots}"><small>A maximum, not a daily completion target.</small></div>${timeBudgetFields('day',v.timeBudgetEnabled,v.storedMinutes)}<p class="helper">Completed work stays saved. Required exam dates will not be moved automatically.</p><div class="modal-actions"><button type="button" class="btn" data-reset-day="${day}">Use default</button><button class="btn primary">Save this day</button></div></form>`);
+ const v=studyLimits(state,day);
+ openModal('Study limit for '+fmt(day),`<p>Only this date changes. Your usual limit stays at ${state.dailyTopicLimit} blocks${state.timeBudgetEnabled?' · '+state.dailyLimit+' min':''} per day.</p><form id="dayLimitForm"><label class="check-row"><input type="checkbox" id="dayUnavailable" ${state.__bpxUnavailable?.includes(day)?'checked':''}> Unavailable for study on this date</label><div class="field"><label for="daySlots">Maximum study blocks</label><input type="number" min="1" max="10" id="daySlots" required value="${v.slots}"><small>A maximum, not a daily completion target.</small></div>${timeBudgetFields('day',v.timeBudgetEnabled,v.storedMinutes)}<p class="helper">Completed work stays saved. Required exam dates will not be moved automatically.</p><div class="modal-actions"><button type="button" class="btn" data-reset-day="${day}">Use default</button><button class="btn primary">Save this day</button></div></form>`);
  bindTimeBudget('day');
- $('#dayLimitForm').onsubmit=e=>{e.preventDefault();state.dayOverrides[day]={slots:Number($('#daySlots').value),...readTimeBudget('day',v.storedMinutes)};save();closeModal();render();notify('Daily study limit updated for '+fmt(day)+'.')};
+ $('#dayLimitForm').onsubmit=e=>{e.preventDefault();const blocked=new Set(state.__bpxUnavailable||[]);if($('#dayUnavailable').checked)blocked.add(day);else blocked.delete(day);state.__bpxUnavailable=[...blocked].sort();state.dayOverrides[day]={slots:Number($('#daySlots').value),...readTimeBudget('day',v.storedMinutes)};save();closeModal();render();notify('Daily study limit updated for '+fmt(day)+'.')};
 }
 function prepModal(cid,day){
  const pp=prepPlanFor(day),g=[...pp.booked,...pp.conflicts,...pp.missed].find(x=>groupId(x)===cid);

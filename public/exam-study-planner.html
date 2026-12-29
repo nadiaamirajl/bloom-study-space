@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Exam Study Planner — Plan Your Exam Preparation | Bloom</title>
+<meta name="description" content="Build an exam study plan based on topic confidence, difficulty, availability and daily study capacity.">
+<link rel="canonical" href="https://bloom-study-space.vercel.app/exam-study-planner">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Bloom">
+<meta property="og:title" content="Exam Study Planner — Plan Your Exam Preparation | Bloom">
+<meta property="og:description" content="Build an exam study plan based on topic confidence, difficulty, availability and daily study capacity.">
+<meta property="og:url" content="https://bloom-study-space.vercel.app/exam-study-planner">
+<meta property="og:image" content="https://bloom-study-space.vercel.app/assets/bloom-icon.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Exam Study Planner — Plan Your Exam Preparation | Bloom">
+<meta name="twitter:description" content="Build an exam study plan based on topic confidence, difficulty, availability and daily study capacity.">
+<meta name="twitter:image" content="https://bloom-study-space.vercel.app/assets/bloom-icon.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","name":"Exam Study Planner","url":"https://bloom-study-space.vercel.app/exam-study-planner","description":"Build an exam study plan based on topic confidence, difficulty, availability and daily study capacity.","isPartOf":{"@type":"WebSite","name":"Bloom","url":"https://bloom-study-space.vercel.app/"}},{"@type":"WebApplication","name":"Exam Study Planner by Bloom","url":"https://bloom-study-space.vercel.app/exam-study-planner","description":"Build an exam study plan based on topic confidence, difficulty, availability and daily study capacity.","applicationCategory":"EducationalApplication","operatingSystem":"Any","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}]}</script>
+<link rel="icon" href="/assets/bloom-icon.png">
+<link rel="stylesheet" href="/css/landing.css">
+<script defer src="/js/study-tools.js"></script>
+<link rel="stylesheet" href="/css/study-tools.css">
+</head>
+<body class="study-tool-page" data-tool="exam-study-planner">
+<header class="site-header"><div class="shell nav"><a href="/" class="brand"><img src="/assets/bloom-icon.png" alt=""><span>bloom<span class="dot">.</span></span></a><nav class="nav-links" aria-label="Main navigation"><a href="/#features">Features</a><a href="/#study-tools">Study tools</a><a href="/#guide">Study guide</a></nav><a class="btn primary" href="/app">Open Bloom <span class="landing-arrow" aria-hidden="true"></span></a></div></header>
+<main id="st-pages">
+<section id="st-exam-page" class="st-page">
+    <div class="st-hero st-hero-green"><div class="shell st-hero-inner">
+      <div><a class="st-back" href="/#study-tools"><span class="landing-arrow arrow-left" aria-hidden="true"></span> All study tools</a><h1>Exam Study Planner<span class="dot">.</span></h1><p>A realistic revision plan that starts with what you know, prioritizes what you don't, and makes room for exam practice.</p></div><img class="st-hero-owl" src="/assets/owl-garden.png" alt="" width="110" height="110">
+    </div></div>
+    <div class="shell st-content">
+      <div class="st-tool-grid exam-grid">
+        <section class="panel st-panel">
+          <div class="st-panel-head"><div><h2>Your exam</h2><p>Tell Bloom what you are preparing for.</p></div><button class="text-btn" type="button" id="st-exam-example">Load example</button></div>
+          <div class="st-field-row"><label class="st-span2">Exam name<input id="st-exam-name" maxlength="100" value="Discrete Mathematics"></label><label>Start studying<input id="st-exam-start" type="date"></label><label>Exam date<input id="st-exam-date" type="date"></label><label>Blocks per day<input id="st-exam-blocks" type="number" min="1" max="6" step="1" value="2"></label><label>Minutes per block<input id="st-exam-minutes" type="number" min="10" max="120" step="1" value="25"></label></div>
+          <div class="st-rule"></div><h2>Availability</h2><p class="st-note">Select the days of the week you can study.</p>
+          <div id="st-available-days" class="st-days"><label><input type="checkbox" value="1" checked><span>Mon</span></label><label><input type="checkbox" value="2" checked><span>Tue</span></label><label><input type="checkbox" value="3" checked><span>Wed</span></label><label><input type="checkbox" value="4" checked><span>Thu</span></label><label><input type="checkbox" value="5" checked><span>Fri</span></label><label><input type="checkbox" value="6" checked><span>Sat</span></label><label><input type="checkbox" value="0" checked><span>Sun</span></label></div>
+          <div class="st-blocked-field"><label>Specific unavailable dates (optional)<input type="date" id="st-blocked-date"></label><button class="btn secondary mini-btn" type="button" id="st-block-date">Add date</button></div><div id="st-blocked-list" class="st-blocked-list"></div>
+          <div class="st-rule"></div><h2>Topics to prepare</h2><p class="st-note">Rate how confident you feel and how challenging each topic is. Difficult and unfamiliar topics receive more time.</p>
+          <div class="st-table-scroll"><table class="st-input-table st-topic-table"><thead><tr><th>Topic</th><th>Confidence</th><th>Difficulty</th><th><span class="st-sr">Remove</span></th></tr></thead><tbody id="st-topic-rows"></tbody></table></div>
+          <div class="st-row-summary"><span id="st-topic-count"></span><button class="btn secondary mini-btn" id="st-add-topic" type="button"><span class="st-plus">+</span> Add topic</button></div>
+          <p class="st-note" id="st-plan-error" role="alert"></p>
+          <div class="st-actions"><button type="button" id="st-generate-plan" class="btn primary st-full">Build my study plan <span class="landing-arrow" aria-hidden="true"></span></button></div>
+        </section>
+        <aside class="st-results">
+          <div class="panel st-panel st-plan-summary"><div class="st-panel-head"><div><h2>Your study plan</h2><p id="st-plan-title">Discrete Mathematics</p></div><span class="st-status" id="st-plan-fit">Plan fits</span></div>
+          <div id="st-plan-stale" class="st-warning" hidden>You've edited your inputs. Build the plan again to update the results.</div>
+          <div class="st-plan-stats"><div><strong id="st-plan-topics">0/0</strong><span>Topics covered</span></div><div><strong id="st-plan-duration">0 min</strong><span>Study time</span></div><div><strong id="st-plan-blocks">0</strong><span>Study blocks</span></div></div>
+          <div class="st-progress"><i id="st-plan-progress"></i></div><div id="st-plan-warning" class="st-warning" hidden></div>
+          <div class="st-rule"></div><div class="st-plan-heading"><h2>Study journey</h2><span id="st-plan-date-label" class="st-note"></span></div>
+          <div class="st-plan-journey" id="st-journey"></div><div class="st-actions"><button type="button" class="btn secondary" id="st-download-plan">Download schedule</button></div></div>
+          <div class="panel st-panel st-small-info"><img src="/assets/owl-study.png" alt="" width="62" height="62"><p>A study block is a focused session. Adjust your availability or start earlier if everything doesn't fit.</p></div>
+        </aside>
+      </div>
+      <div class="st-continue st-continue-green"><img src="/assets/owl-garden.png" alt="" width="78" height="78"><div><h2>Make revision part of your semester<span class="dot">.</span></h2><p>With Bloom, record your learning, get adaptive review dates and work toward upcoming assessments in one place.</p></div><a class="btn primary" href="/app">Open study space <span class="landing-arrow" aria-hidden="true"></span></a></div>
+      <div class="st-end"><a href="/gpa-calculator">Try Grade &amp; GPA Planner <span class="landing-arrow" aria-hidden="true"></span></a><span>Your plan stays on this page and is not saved to Bloom.</span></div>
+    </div>
+  </section>
+
+</main>
+<footer class="shell tool-footer"><span>Bloom · your study space</span></footer>
+</body>
+</html>

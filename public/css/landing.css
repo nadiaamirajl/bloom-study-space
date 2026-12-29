@@ -189,3 +189,39 @@ button.cal-task:hover{transform:translateY(-2px);box-shadow:0 3px 0 #bcb8cb}
 }
 .landing-arrow.arrow-down { transform:rotate(90deg); }
 .preview-toolbar .landing-arrow { flex-basis:15px; width:15px; height:15px; }
+
+/* Free tools section only; existing landing styles are unchanged. */
+.bloom-free-tools{background:#eef1e2;border-block:1px solid #dce1ce}
+.free-tool-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;max-width:960px;margin:auto}
+.free-tool-card{display:block;border:1px solid #cbd4be;border-radius:24px;background:var(--paper);box-shadow:0 5px 0 var(--shadow);overflow:hidden;transition:transform .2s,box-shadow .2s}
+.free-tool-card:hover{transform:translateY(-4px);box-shadow:0 9px 0 var(--shadow)}
+.free-tool-preview{height:220px;padding:24px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;gap:10px}
+.free-tool-preview-gpa{background:#f7dce6}.free-tool-preview-plan{background:#e3ecd4}
+.free-mini-paper{width:min(100%,290px);background:var(--paper);border:1px solid #d8dacd;border-radius:16px;padding:14px 17px;box-shadow:0 4px 0 #b9c5ab70}
+.free-mini-title{font-weight:850;font-size:.78rem;color:var(--muted)}
+.free-mini-paper>strong{display:block;font:600 2rem var(--head);color:var(--fern);margin:2px 0}
+.free-mini-paper>strong small{font:700 .85rem var(--body);color:var(--muted)}
+.free-mini-bar{height:7px;background:#e5eadb;border-radius:20px;margin:7px 0 9px;overflow:hidden}.free-mini-bar i{display:block;width:96.25%;height:100%;background:#83a36b;border-radius:20px}
+.free-mini-row{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.8rem;padding:7px 0;border-bottom:1px solid #e3e5d9}.free-mini-row:last-child{border:0;padding-bottom:0}.free-mini-row b{color:var(--fern)}
+.free-mini-date{font-size:.68rem;background:#e5ecd9;color:var(--fern);border-radius:6px;min-width:38px;padding:5px;text-align:center;font-weight:900}.free-mini-date.practice{background:#f8eac3;color:#76571f}.free-mini-date.final{background:#f6d8e3;color:#872a51}.free-mini-date+span{flex:1}
+.free-tool-preview img{width:76px;height:76px;object-fit:contain;image-rendering:pixelated;align-self:flex-end;animation:bob 3.4s ease-in-out infinite}
+.free-tool-copy{padding:24px 25px 28px}.free-tool-copy h3{font:600 1.6rem var(--head);color:var(--ink)}.free-tool-copy p{color:var(--muted);margin:8px 0 18px}.free-tool-link{display:flex;align-items:center;gap:9px;font-weight:850;color:var(--fern)}
+@media(max-width:850px){.free-tool-preview{padding:18px}.free-tool-preview img{width:56px;height:56px}}
+@media(max-width:620px){.free-tool-grid{grid-template-columns:1fr}.free-tool-preview{height:190px}}
+@media(prefers-reduced-motion:reduce){.free-tool-card{transition:none}.free-tool-card:hover{transform:none}.free-tool-preview img{animation:none}}
+
+/* Same optical-centered arrow system for footer, back links and scroll control. */
+.landing-arrow.arrow-up{transform:rotate(-90deg)}
+.landing-arrow.arrow-up-right{transform:rotate(-45deg)}
+.landing-arrow.arrow-left{transform:rotate(180deg)}
+.landing-footer-link,.st-back{display:inline-flex;align-items:center;gap:5px}
+.landing-footer-link .landing-arrow,.st-back .landing-arrow{width:16px;height:16px;flex-basis:16px}
+.preview-toolbar [data-action="home"]{display:inline-flex;align-items:center;gap:4px}
+.landing-back-top{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));z-index:25;display:grid;place-items:center;width:46px;height:46px;border:1px solid #c9d5bd;border-radius:50%;background:#fffdf8;color:var(--fern);box-shadow:0 3px 0 #d4dfc9;cursor:pointer;transition:background .18s,transform .18s}
+.landing-back-top[hidden]{display:none!important}
+.landing-back-top:hover{background:#e6ecd9;transform:translateY(-2px)}
+.landing-back-top:focus-visible{outline:3px solid var(--fern);outline-offset:3px}
+.landing-back-top .landing-arrow{width:20px;height:20px}
+#top:focus{outline:none}
+@media(max-width:720px){.landing-back-top{right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.landing-back-top{transition:none}.landing-back-top:hover{transform:none}}

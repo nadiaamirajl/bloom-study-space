@@ -157,7 +157,7 @@ function studyLimits(s,d){
  const storedMinutes=validBudget(o?.minutes)?o.minutes:validBudget(s.dailyLimit)?s.dailyLimit:90;
  return {slots:o?.slots??s.dailyTopicLimit,timeBudgetEnabled:enabled,storedMinutes,minutes:enabled?storedMinutes:Infinity};
 }
-const dayLimits=d=>studyLimits(state,d);
+const dayLimits=d=>state.__bpxUnavailable?.includes(d)?{...studyLimits(state,d),slots:0,minutes:0}:studyLimits(state,d);
 const capacityText=(slots,minutes)=>Math.max(0,slots)+' free block'+(slots===1?'':'s')+(Number.isFinite(minutes)?' · '+Math.max(0,minutes)+' min available':' · No time limit');
 const usedSlots=d=>completed(d).length+completedPrep(d).length+completedExtra(d).length;
 const usedMinutes=d=>completed(d).reduce((n,h)=>n+h.minutes,0)+completedPrep(d).reduce((n,h)=>n+h.minutes,0)+completedExtra(d).reduce((n,h)=>n+h.minutes,0);
@@ -229,7 +229,7 @@ function buildDistributedPlan(pending,pins){
  for(const e of exams){
   const topics=examTopics(e),covered=coveredExamTopics(e),start=prepStart(e),end=prepEnd(e),first=start>today?start:today;
   // Unintroduced material first, then weaker topics; preserve course order for ties.
-  const todo=topics.filter(t=>!covered.has(t.id)).sort((a,b)=>Number(!!a.learned)-Number(!!b.learned)||(a.mastery||0)-(b.mastery||0));
+  const todo=topics.filter(t=>!covered.has(t.id)).sort((a,b)=>Number(!!a.learned)-Number(!!b.learned)||((!lastRating(a)&&a.__bpxConfidence&&a.__bpxConfidence!=='unknown')?({low:0,medium:1,high:2}[a.__bpxConfidence]??0):(a.mastery||0))-((!lastRating(b)&&b.__bpxConfidence&&b.__bpxConfidence!=='unknown')?({low:0,medium:1,high:2}[b.__bpxConfidence]??0):(b.mastery||0))||(({hard:2,normal:1,easy:0}[b.__bpxDifficulty]??1)-({hard:2,normal:1,easy:0}[a.__bpxDifficulty]??1)));
   const max=prepTopicsPerBlock(e),groups=[],missing=[];
   const preferredEnd=prepPreferredEnd(e);
   const info=byExam[e.id]={start,end,preferredEnd,total:topics.length,covered:[...covered],groups,missing,status:'Plan fits'};
@@ -316,7 +316,7 @@ function buildPlan(){
 const plan=()=>planCache||(planCache=buildPlan());
 const scheduled=t=>plan().dateById[t.id]||null;
 const forDate=d=>plan().byDate[d]||[];
-const events=d=>{let ts=forDate(d).map(t=>({id:t.id,course:t.course,title:t.title,type:'review'}));let es=state.exams.filter(e=>e.date===d).map(e=>({course:e.course,title:e.name,type:'exam'}));let hs=completed(d).map(h=>state.topics.find(t=>t.id===h.topic)).filter(Boolean).map(t=>({course:t.course,title:t.title,type:'done'}));const pp=prepPlanFor(d);let prep=[...pp.booked,...pp.conflicts,...pp.missed].map(g=>({course:g.course,title:groupLabel(g),type:g.status==='conflict'?'conflict':d<today?'missed':'prep'}));let ph=completedPrep(d).map(h=>({course:h.course,title:h.label,type:'done'}));const cls=state.topics.filter(t=>t.classDate===d).map(t=>({course:t.course,title:'Class: '+t.title,type:'class'}));const extra=extraSessionsFor(d).map(x=>({id:x.id,course:x.course,title:x.title,type:x.done?'extra-done':d<today?'extra-missed':pp.extraConflicts.some(z=>z.id===x.id)?'extra-conflict':'extra'}));const dl=deadlinesOn(d).map(x=>({id:x.id,course:x.course,title:x.title,type:"deadline",deadline:x}));return [...es,...dl,...prep,...extra,...ts,...cls,...ph,...hs]};
+const events=d=>{let ts=forDate(d).map(t=>({id:t.id,course:t.course,title:t.title,type:'review'}));let es=state.exams.filter(e=>e.date===d).map(e=>({course:e.course,title:e.name,type:'exam',assessmentType:assessmentKind(e)}));let hs=completed(d).map(h=>state.topics.find(t=>t.id===h.topic)).filter(Boolean).map(t=>({course:t.course,title:t.title,type:'done'}));const pp=prepPlanFor(d);let prep=[...pp.booked,...pp.conflicts,...pp.missed].map(g=>({course:g.course,title:groupLabel(g),type:g.status==='conflict'?'conflict':d<today?'missed':'prep'}));let ph=completedPrep(d).map(h=>({course:h.course,title:h.label,type:'done',calendarActivity:'preparation'}));const cls=state.topics.filter(t=>t.classDate===d).map(t=>({course:t.course,title:'Class: '+t.title,type:'class'}));const extra=extraSessionsFor(d).map(x=>({id:x.id,course:x.course,title:x.title,type:x.done?'extra-done':d<today?'extra-missed':pp.extraConflicts.some(z=>z.id===x.id)?'extra-conflict':'extra'}));const dl=deadlinesOn(d).map(x=>({id:x.id,course:x.course,title:x.title,type:"deadline",deadline:x}));return [...es,...dl,...prep,...extra,...ts,...cls,...ph,...hs]};
 // The mascot is purely presentational; completed sessions still control garden growth.
 function bloomOwl(pose='idle',placement=''){
  const safePose=['idle','study','garden','complete'].includes(pose)?pose:'idle';

@@ -665,3 +665,17 @@ function updateGrades(animate=false){
 ['gradeAssignment','gradeQuiz','gradeMidterm'].forEach(id=>$(id).onchange=()=>{if($(id).value!=='')$(id).value=Math.max(0,Math.min(100,Number($(id).value)));updateGrades(true)});
 $('gradeReset').onclick=()=>{[['gradeAssignment',90],['gradeQuiz',80],['gradeMidterm',82],['gradeTarget',85],['gradeScenario',90]].forEach(([id,v])=>$(id).value=v);updateGrades(true)};
 renderExam();renderCalendar();updateGrades();
+
+// Only show the unobtrusive scroll control after the user leaves the hero.
+(function initLandingBackTop(){
+ const button=$('landingBackTop');if(!button)return;
+ const sync=()=>{button.hidden=(window.scrollY||0)<Math.min(600,Math.max(280,(window.innerHeight||600)*.6));};
+ button.onclick=()=>{
+  $('top')?.focus({preventScroll:true});
+  window.scrollTo({top:0,behavior:reduced()?'instant':'smooth'});
+ };
+ window.addEventListener('scroll',sync,{passive:true});
+ window.addEventListener('resize',sync);
+ window.addEventListener('pageshow',sync);
+ sync();
+})();

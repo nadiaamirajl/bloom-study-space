@@ -24,6 +24,12 @@
   </a>
 </p>
 
+<p align="center">
+  <a href="https://bloom-study-space.vercel.app/gpa-calculator">Grade &amp; GPA Planner</a>
+  ·
+  <a href="https://bloom-study-space.vercel.app/exam-study-planner">Exam Study Planner</a>
+</p>
+
 ## About
 
 Bloom is a personalized study space designed to help
@@ -54,6 +60,8 @@ authorized beta users.
   scheduling, and grade projection demonstrations.
 - Reset demonstrations independently without changing personal
   or sample semester progress.
+- Return to the top while scrolling using a floating control,
+  with reduced-motion support.
 - Learn how to use Bloom through expandable study guides and
   answers to frequently asked questions.
 - Open the full study space to explore a sample semester,
@@ -62,6 +70,26 @@ authorized beta users.
 Landing page demonstrations use temporary sample data. They
 are separate from the full application's sample semester,
 guest storage, and cloud synchronization.
+
+### Standalone Study Tools
+
+Use these browser-based planners without creating a semester
+or signing in. They run independently of the workspace and
+do not save results to personal study data.
+
+- [Grade & GPA Planner](https://bloom-study-space.vercel.app/gpa-calculator):
+  calculate weighted course grades, find the score needed to reach
+  a target, simulate pending assessment scores, and estimate
+  semester and cumulative GPA using credits.
+- [Exam Study Planner](https://bloom-study-space.vercel.app/exam-study-planner):
+  set an exam date, topic confidence and difficulty, daily study
+  capacity, weekly availability, and unavailable dates. Review
+  the suggested schedule and capacity warnings, then download
+  the plan as a CSV file.
+
+The tools are designed for one-off planning. Open the full
+study space to manage ongoing reviews, actual grades,
+multiple semesters, and long-term learning progress.
 
 ### Personalized Study Dashboard
 
@@ -77,6 +105,13 @@ guest storage, and cloud synchronization.
 - Personalize courses with color labels.
 - Customize study strategies for individual courses.
 - Organize learning topics and assessment goals.
+- Scan course progress, upcoming assessment goals, and urgent
+  deadlines in the All courses view.
+- Expand individual course details when needed. The first
+  course with topics opens initially; other courses stay
+  collapsed. Expand all and Collapse all controls remain available.
+- Access the complete topic list and course actions in an
+  individual course view.
 
 ### Adaptive Spaced Repetition
 
@@ -102,7 +137,14 @@ their completed study history.
 
 ### Assessment-Aware Scheduling
 
-- Manage quizzes, midterms, and final exams.
+- Manage quizzes, midterms, and final exams in the Assessments tab.
+- Track submissions separately in the Deadlines tab. Pending
+  deadlines and a count of deadlines due within three days or
+  overdue remain visible in the tab navigation.
+- Filter assessment goals by course and type; past-dated
+  assessments appear in a collapsible history list.
+- Keep important assessment warnings visible when a course or
+  type filter hides the corresponding goal.
 - Map learning topics to individual assessments.
 - Prioritize reviews based on assessment urgency,
   review dates, and learning performance.
@@ -131,11 +173,22 @@ their completed study history.
 - Detect insufficient preparation capacity before an exam.
 - Preserve ideal spaced repetition intervals and fixed
   H-2/H-1 preparation dates.
+- Review exam readiness based on studied topics and recall
+  ratings, not a predicted exam score.
+- Preview a preparation plan with topic confidence, difficulty,
+  estimated study duration, and unavailable dates. Review the
+  capacity results and explicitly apply the plan when satisfied;
+  editing a draft does not change the saved schedule.
 
 ### Interactive Calendar
 
 - View study sessions, assessments, and deadlines.
 - Navigate monthly and mobile-friendly weekly views.
+- Combine course and activity filters for reviews, study,
+  assessment preparation, exams, deadlines, and classes.
+  Narrow assessments by type when needed.
+- Filters only change what is displayed; they do not change
+  the underlying schedule or available study capacity.
 - Distinguish reviews, deadlines, and assessments through
   coordinated course-based colors and visual indicators.
 - Highlight required exam preparation sessions.
@@ -148,12 +201,35 @@ their completed study history.
 
 ### Grade Tracker
 
-- Record assessment scores and grading weights.
-- Monitor academic performance and earned points.
-- Calculate the scores needed to achieve target grades.
-- Simulate possible results for ungraded components.
-- Customize grading scales and track GPA based on
-  course credits and recorded final grades.
+- Record actual assessment scores and grading weights;
+  distinguish unreleased scores from recorded results.
+- Monitor weighted current grades, earned points, and the
+  scores needed to achieve target course grades.
+- Use the What-if Simulator to explore pending assessment
+  scores without replacing actual grades.
+- Compare confirmed and projected semester GPA, including
+  credit coverage and the average needed on unconfirmed credits
+  to reach a target GPA.
+- Customize the grading scale and projection score thresholds.
+  Confirmed GPA uses official letter grades and course credits;
+  projected results remain estimates.
+- In All courses, scan grade summaries and selectively reveal
+  grade components and simulations. The first eligible course
+  opens initially; individual course views stay fully detailed.
+
+### Cumulative GPA & Graduation Planning
+
+- Add previous semesters individually with their GPA and credits.
+- Calculate running, credit-weighted cumulative GPA (IPK).
+- Model the current semester's expected GPA, graduation credit
+  requirements, and a target cumulative GPA.
+- Estimate the average needed across remaining credits and
+  identify targets that are not achievable under the 4.00 scale.
+- Explore future GPA scenarios without changing confirmed grades.
+
+Check your university's official grading and graduation honors
+requirements; Bloom estimates academic outcomes but does not
+determine eligibility for honors.
 
 ### Flexible Study Capacity
 
@@ -186,6 +262,9 @@ their completed study history.
 - Maintain a browser-based guest workspace.
 - Return to the welcome screen without signing out
   or resetting personal progress.
+- Follow a contextual Help & guide, first-visit tips, and
+  expandable explanations of review ratings, planning,
+  grade estimates, and other features.
 
 ### Interactive Sample Semester
 
@@ -325,7 +404,11 @@ bloom-study-space/
 │   ├── css/
 │   ├── js/
 │   ├── landing.html
-│   └── index.html
+│   ├── index.html
+│   ├── gpa-calculator.html
+│   ├── exam-study-planner.html
+│   ├── robots.txt
+│   └── sitemap.xml
 ├── server/
 ├── db/
 │   └── schema.sql
@@ -338,17 +421,20 @@ bloom-study-space/
 └── README.md
 ```
 
-The public landing page is served at `/` and the full study
-space at `/app`. Express, the standalone guest server, and
-Vercel provide the same routes. Successful Google OAuth
-sign-in returns users to the full study space.
+The public landing page is served at `/`, the full study
+space at `/app`, and standalone tools at
+`/gpa-calculator` and `/exam-study-planner`. Express,
+the standalone guest server, and Vercel provide the same routes.
+Successful Google OAuth sign-in returns users to the full study space.
 
 The landing page uses `public/landing.html` with its own
 styles and JavaScript. Workspace-based feature previews load
 the installed application assets and run in sandboxed frames
 with memory-only storage and network access disabled.
 Focused assessment, calendar, and grade demonstrations also
-use independent sample state.
+use independent sample state. The standalone tools use
+`public/js/study-tools.js` for browser-side calculations
+without calling the workspace API.
 
 Guest workspace data is persisted through LocalStorage.
 
@@ -394,13 +480,21 @@ Study Space browser title.
 
 The design is implemented in `public/css/bloom.css` and
 `public/css/petal-fern.css`, with responsive layout rules
-retained in `public/css/responsive.css`. Studio and
-Minimal appearance preferences remain available.
+retained in `public/css/responsive.css`.
+`public/css/study-upgrades.css` contains scoped workspace
+refinements, including grade simulations, navigation tabs,
+and progressive disclosure. Studio and Minimal appearance
+preferences remain available.
 
 The landing page carries the same Petal Fern palette,
 rounded buttons, owl mascot, and pixel-art garden into
-responsive feature demonstrations, with restrained motion
-and reduced-motion support.
+responsive feature demonstrations, coordinated arrow icons,
+a floating back-to-top control, and reduced-motion support.
+
+Courses and Grades use progressive disclosure to keep
+large semesters manageable. User-selected open cards remain
+open through workspace rerenders; assessment and deadline
+tabs keep exam preparation and submissions easy to find.
 
 Course colors establish a consistent visual identity
 throughout the workspace. The calendar uses different
@@ -413,6 +507,20 @@ navigation, and touch-friendly controls support a
 consistent experience across desktop, tablet, and
 mobile devices.
 
+## Search Discoverability
+
+The landing page and standalone tools include descriptive
+page titles, meta descriptions, canonical URLs, social sharing
+metadata, and structured data. `robots.txt` and `sitemap.xml`
+describe the public routes; the workspace entry page uses
+`noindex` to request exclusion from search results.
+
+The public sitemap is available at
+[https://bloom-study-space.vercel.app/sitemap.xml](https://bloom-study-space.vercel.app/sitemap.xml).
+It can be submitted in Google Search Console to help Google
+discover the public pages. Indexing and search rankings are
+not guaranteed.
+
 ## Deployment
 
 Bloom is deployed on Vercel with Neon providing
@@ -422,10 +530,20 @@ hosted PostgreSQL storage.
 | --- | --- |
 | [Bloom landing page](https://bloom-study-space.vercel.app/) | Interactive demonstrations, feature guides, and FAQ |
 | [Study space](https://bloom-study-space.vercel.app/app) | Workspace, guest mode, sample semester, and authentication |
+| [Grade & GPA Planner](https://bloom-study-space.vercel.app/gpa-calculator) | Standalone course, semester, and cumulative grade planning |
+| [Exam Study Planner](https://bloom-study-space.vercel.app/exam-study-planner) | Standalone exam preparation and downloadable study schedules |
 
 The production Git branch is `main`. When the GitHub
 repository and that branch are connected to the Vercel
-project, pushing a commit to `main` triggers a deployment.
+project, pushing or merging a commit to `main` triggers
+a production deployment. Feature branches can be tested
+with preview deployments before merging.
+
+Before publishing, run `npm test` and verify the changes in the
+local guest workspace. After pushing, check the production
+deployment status and source commit in Vercel's Deployments
+view, then smoke-test the public landing page, study tools,
+and workspace.
 
 The production application uses the existing Express
 backend through Vercel's deployment environment.
@@ -485,14 +603,24 @@ The workspace test suite covers:
 - Backend APIs and database operations.
 - Authentication flows using mocked Google responses.
 - Synchronization conflicts and account isolation.
+- GPA projections, weighted semester history, graduation
+  forecasts, and grade simulation isolation.
+- Exam readiness and preparation preview isolation.
+- Calendar filters, assessment and deadline navigation,
+  and course/grade detail disclosures.
+- Contextual help and workspace-specific view preferences.
 
-The landing page tests cover:
+The landing page and study tool tests cover:
 
 - Loading the workspace's declared styles in cascade order.
 - Sandbox isolation, temporary demonstration state, interactive
   feature controls, and timeline connectors.
 - Landing and study-space routing in both local servers.
-- Vercel route configuration.
+- Vercel route configuration, public metadata, and sitemap.
+- Standalone grade and GPA calculations, exam schedule capacity,
+  and tool interaction behavior.
+- Consistent landing navigation icons and floating back-to-top
+  behavior.
 
 ### Database Testing
 
@@ -553,6 +681,16 @@ persistence, and revision conflict handling.
 - [x] Consistent Study Space branding across Overview and browser title
 - [x] Interactive landing page with independent feature demos
 - [x] Feature usage guides, FAQ, and separate workspace routing
+- [x] Search metadata, public sitemap, and robots configuration
+- [x] Standalone Grade & GPA Planner and Exam Study Planner
+- [x] Confirmed and projected GPA, grade simulations, and target planning
+- [x] Credit-weighted semester history and graduation GPA forecasts
+- [x] Exam readiness and configurable preparation previews
+- [x] Course, activity, and assessment type calendar filters
+- [x] Contextual help, onboarding tips, and scheduling explanations
+- [x] Course and grade detail disclosures
+- [x] Separate assessment and deadline tabs with urgency indicators
+- [x] Floating landing page back-to-top navigation
 
 ### Backend & Deployment
 

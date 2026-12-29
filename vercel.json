@@ -5,7 +5,9 @@
   "trailingSlash": false,
   "rewrites": [
     { "source": "/", "destination": "/landing.html" },
-    { "source": "/app", "destination": "/index.html" }
+    { "source": "/app", "destination": "/index.html" },
+    { "source": "/gpa-calculator", "destination": "/gpa-calculator.html" },
+    { "source": "/exam-study-planner", "destination": "/exam-study-planner.html" }
   ],
   "headers": [
     {

@@ -9,7 +9,7 @@ function getLandingDemo(){
  return landingDemoPromise;
 }
 async function buildLandingDemo(){
- const scripts=['01-state-scheduler.js','02-workspace-ui.js','03-garden.js','04-dashboard-calendar.js','05-study-actions.js','06-grades-import.js','07-bootstrap.js','landing-demo-bridge.js'];
+ const scripts=['01-state-scheduler.js','02-workspace-ui.js','03-garden.js','04-calendar-filters.js','04-dashboard-calendar.js','05-study-actions.js','06-grades-import.js','07-bootstrap.js','landing-demo-bridge.js'];
  const names=['bloom-icon.png','google-g.svg','lotus-atlas.png','owl-complete.png','owl-garden.png','owl-idle.png','owl-study.png','pond.png'];
  async function resource(path){
   const response=await fetch(path,{credentials:'omit'});
@@ -33,7 +33,7 @@ async function buildLandingDemo(){
   const match=attr('href')?.match(/^(?:\.\/|\/)?(css\/[a-z0-9_.-]+\.css)(?:\?[^#]*)?$/i);
   return match?'/'+match[1]:null;
  };
- const styles=[...(html.match(/<link\b[^>]*>/gi)||[]).map(stylesheetPath).filter(Boolean),'/css/landing-preview.css'];
+ const styles=[...(html.match(/<link\b[^>]*>/gi)||[]).map(stylesheetPath).filter(path=>path&&path!=='/css/study-upgrades.css'),'/css/landing-preview.css'];
  if(styles.length===1)throw new Error('Workspace stylesheet links not found');
  const [css,js,images]=await Promise.all([
   Promise.all(styles.map(read)),
@@ -44,7 +44,7 @@ async function buildLandingDemo(){
  const embedAssets=value=>names.reduce((s,name)=>s.replaceAll('../assets/'+name,assets[name]).replaceAll('assets/'+name,assets[name]),value);
  const policy="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src data: blob:; connect-src 'none'; worker-src blob:; form-action 'none'; base-uri 'none'";
  const assetJSON=JSON.stringify(assets).replaceAll('<','\\u003c');
- const prelude="const previewStorage=(()=>{const v=new Map();return {getItem:k=>v.get(k)??null,setItem:(k,x)=>v.set(k,String(x)),removeItem:k=>v.delete(k)}})();\nconst DEMO_ASSETS="+assetJSON+";\n";
+ const prelude="window.__bloomLandingDemo=true;\nconst previewStorage=(()=>{const v=new Map();return {getItem:k=>v.get(k)??null,setItem:(k,x)=>v.set(k,String(x)),removeItem:k=>v.delete(k)}})();\nconst DEMO_ASSETS="+assetJSON+";\n";
  const code=prelude+js.map(source=>embedAssets(source.replaceAll('localStorage','previewStorage').replaceAll('assets/owl-${safePose}.png',"${DEMO_ASSETS['owl-'+safePose+'.png']}"))).join('\n');
  // No cloud.js, no network calls, no access to the parent's origin or storage.
  return embedAssets(html

@@ -108,7 +108,7 @@ test('SEO metadata points to the public landing page and excludes the workspace'
  assert.equal(schema['@graph'][0].url,origin+'/');
  assert.equal(schema['@graph'][1]['@type'],'WebApplication');
  assert.equal(schema['@graph'][1].applicationCategory,'EducationalApplication');
- assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),[origin+'/']);
+ assert.deepEqual([...read('sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m=>m[1]),[origin+'/',origin+'/gpa-calculator',origin+'/exam-study-planner']);
  assert.ok(read('robots.txt').includes('Sitemap: '+origin+'/sitemap.xml'));
  assert.doesNotMatch(read('robots.txt'),/^Disallow: \/app/m);
 });
@@ -125,6 +125,15 @@ async function verifyRoutes(origin){
  for(const path of ['/index.html','/css/landing.css','/js/landing-demo-loader.js','/js/landing-demo-bridge.js','/js/landing.js','/css/landing-preview.css','/assets/owl-garden.png']){
   assert.equal((await fetch(origin+path)).status,200,path);
  }
+ for(const slug of ['gpa-calculator','exam-study-planner']){
+  const page=await fetch(origin+'/'+slug);
+  assert.equal(page.status,200);
+  assert.equal(await page.text(),read(slug+'.html'));
+  const normalized=await fetch(origin+'/'+slug+'/?x=1',{redirect:'manual'});
+  assert.equal(normalized.status,308);
+  assert.equal(normalized.headers.get('location'),'/'+slug+'?x=1');
+ }
+ for(const path of ['/css/free-tools.css','/js/free-tools.mjs','/css/study-tools.css','/js/study-tools.js','/css/study-upgrades.css','/js/04-calendar-filters.js','/js/08-workspace-upgrades.js','/js/09-ux-refinements.js'])assert.equal((await fetch(origin+path)).status,200);
  const robots=await fetch(origin+'/robots.txt');
  assert.equal(robots.status,200);
  assert.match(robots.headers.get('content-type'),/^text\/plain/);
@@ -157,5 +166,31 @@ test('Vercel rewrites keep landing and workspace distinct',()=>{
  const config=JSON.parse(fs.readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
  assert.equal(config.rewrites.find(r=>r.source==='/').destination,'/landing.html');
  assert.equal(config.rewrites.find(r=>r.source==='/app').destination,'/index.html');
+ assert.equal(config.rewrites.find(r=>r.source==='/gpa-calculator').destination,'/gpa-calculator.html');
+ assert.equal(config.rewrites.find(r=>r.source==='/exam-study-planner').destination,'/exam-study-planner.html');
  assert.equal(config.trailingSlash,false);
+});
+
+
+test('landing footer arrows and floating back-to-top behavior are consistent and accessible',()=>{
+ const html=read('landing.html'),css=read('css/landing.css');
+ assert.match(html,/GitHub <span class="landing-arrow arrow-up-right"/);
+ assert.match(html,/class="landing-arrow arrow-up" aria-hidden="true"><\/span> Back to top/);
+ assert.doesNotMatch(html,/GitHub ↗|↑ Back to top|↶ Back/);
+ assert.match(html,/id="landingBackTop"[^>]*aria-label="Back to top" hidden/);
+ assert.match(html,/<main id="top" tabindex="-1">/);
+ assert.match(css,/\.landing-back-top\[hidden\]\{display:none!important\}/);
+ const listeners={},calls=[],button={hidden:true},top={focus:opts=>calls.push(['focus',opts.preventScroll])};
+ let reduce=false;
+ const window={scrollY:0,innerHeight:800,addEventListener:(name,fn)=>listeners[name]=fn,scrollTo:opts=>calls.push(['scroll',opts.top,opts.behavior])};
+ const context=vm.createContext({window,$:id=>id==='landingBackTop'?button:top,reduced:()=>reduce});
+ const source=read('js/landing.js');
+ vm.runInContext(source.slice(source.indexOf('(function initLandingBackTop(){')),context);
+ assert.equal(button.hidden,true);
+ window.scrollY=800;listeners.scroll();assert.equal(button.hidden,false);
+ button.onclick();assert.deepEqual(calls,[['focus',true],['scroll',0,'smooth']]);
+ reduce=true;button.onclick();assert.deepEqual(calls.at(-1),['scroll',0,'instant']);
+ window.scrollY=0;listeners.scroll();assert.equal(button.hidden,true);
+ window.scrollY=700;listeners.pageshow();assert.equal(button.hidden,false);
+ for(const name of ['gpa-calculator.html','exam-study-planner.html'])assert.match(read(name),/class="landing-arrow arrow-left" aria-hidden="true"><\/span> All study tools/);
 });
