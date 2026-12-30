@@ -26,7 +26,7 @@ const server=http.createServer(async(req,res)=>{
       res.end(req.method==='HEAD'?undefined:JSON.stringify(guestStatus));
       return;
     }
-    const publicRoutes={'/':'landing.html','/app':'index.html','/gpa-calculator':'gpa-calculator.html','/exam-study-planner':'exam-study-planner.html','/privacy':'privacy.html','/feedback':'feedback.html'};
+    const publicRoutes={'/':'landing.html','/app':'index.html','/gpa-calculator':'gpa-calculator.html','/exam-study-planner':'exam-study-planner.html','/privacy':'privacy.html','/feedback':'feedback.html','/pricing':'pricing.html','/terms':'terms.html','/refunds':'refunds.html'};
     if(pathname !== '/' && pathname.endsWith('/') && Object.hasOwn(publicRoutes,pathname.slice(0,-1))){
       res.writeHead(308,{Location:pathname.slice(0,-1)+new URL(req.url,'http://localhost').search});res.end();return;
     }

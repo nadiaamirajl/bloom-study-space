@@ -1,4 +1,7 @@
 import express from 'express';
+import {registerCalendarRoutes} from './calendar-routes.mjs';
+import {registerPaymentRoutes,paymentEnabled} from './payment-routes.mjs';
+import {registerLibraryRoutes} from './library-routes.mjs';
 import { fileURLToPath } from 'node:url';
 import {
   randomToken,tokenHash,SESSION_SECONDS,ATTEMPT_SECONDS,SESSION_COOKIE,ATTEMPT_COOKIE,
@@ -12,7 +15,7 @@ const publicUser = row => ({id:row.id,email:row.email,displayName:row.display_na
 const err = (res, status, code, message) => res.status(status).json({code,message});
 const expiry = seconds => new Date(Date.now() + seconds * 1000);
 
-export function createApp({config,repo,googleClient,app=express()}) {
+export function createApp({config,repo,googleClient,libraryRepo,storage,paymentRepo,midtrans,calendarRepo,calendarProvider,releaseGuard,app=express()}) {
   app.disable('x-powered-by');
   app.use((req,res,next) => {
     res.set({
@@ -26,6 +29,11 @@ export function createApp({config,repo,googleClient,app=express()}) {
   app.use('/api/feedback', express.json({limit:'12kb',strict:true}));
   app.use('/api', express.json({limit:'2mb',strict:true}));
 
+  if(releaseGuard)app.use('/api',async(req,res,next)=>{
+    if(req.path==='/health')return next();
+    if(!await releaseGuard())return err(res,503,'RELEASE_DATABASE','Release database has not been verified. Contact support.');
+    next();
+  });
   const googleConfigured = Boolean(config.googleClientId && config.googleClientSecret && googleClient);
   const allowedAccount = email => !config.allowedGoogleEmails?.length ||
     config.allowedGoogleEmails.includes(String(email).trim().toLowerCase());
@@ -67,7 +75,7 @@ export function createApp({config,repo,googleClient,app=express()}) {
   app.get('/api/config',async (_req,res) => {
     const databaseReady = await dbReady();
     res.json({googleConfigured,databaseReady,configured:googleConfigured&&databaseReady,
-      loginUrl:config.origin+'/api/auth/google'});
+      loginUrl:config.origin+'/api/auth/google',billingAvailable:paymentEnabled(config,paymentRepo,midtrans),managedPlus:!!config.release?.strict&&paymentEnabled(config,paymentRepo,midtrans),paymentSandbox:!config.release?.live});
   });
 
   app.get('/api/auth/session',async (req,res) => {
@@ -196,15 +204,36 @@ export function createApp({config,repo,googleClient,app=express()}) {
     }
   });
 
+  registerPaymentRoutes(app,{config,paymentRepo,midtrans,requireUser,sameOrigin,libraryRepo,calendarAvailable:!!(calendarRepo&&calendarProvider),servicesReady:!!(libraryRepo&&storage&&calendarRepo&&calendarProvider)});
+  registerLibraryRoutes(app,{config,libraryRepo,storage,requireUser,sameOrigin});
+  registerLibraryRoutes(app,{config,libraryRepo,storage,requireUser,sameOrigin,prefix:'/api/paid-library',paidGate:async(req,res,next)=>{
+    if(!paymentEnabled(config,paymentRepo,midtrans)||!config.release?.managed&&!config.paymentBeta.emails.includes(String(req.bloomUser.email).trim().toLowerCase()))return err(res,404,'PAYMENT_DISABLED','Local payment sandbox is unavailable.');
+    try{
+      if(!(await paymentRepo.entitlement(req.bloomUser.id)).active)return err(res,403,'PLUS_REQUIRED','An active Plus pass is required. Open billing.');
+      next();
+    }catch{return err(res,503,'BILLING_OFFLINE','Unable to verify Plus access. Try again.')}
+  }});
+  registerLibraryRoutes(app,{config,libraryRepo,storage,requireUser,sameOrigin,prefix:'/api/library-recovery',recovery:true,paidGate:async(req,res,next)=>{
+    if(!paymentEnabled(config,paymentRepo,midtrans))return err(res,404,'PAYMENT_DISABLED','Billing is unavailable.');
+    try{
+      if(!await paymentRepo.hasHistory(req.bloomUser.id)&&!await libraryRepo?.hasSavedMaterials?.(req.bloomUser.id))return err(res,403,'NO_LIBRARY_HISTORY','No paid Study Library history.');
+      next();
+    }catch{return err(res,503,'BILLING_OFFLINE','Unable to check access. Try again.')}
+  }});
+  registerCalendarRoutes(app,{config,calendarRepo,calendarProvider,paymentRepo,midtrans,requireUser,sameOrigin});
   app.use('/api',(_req,res)=>err(res,404,'NOT_FOUND','API endpoint not found.'));
   // Static files are restricted to public/. The .env file, schema and source backend are never served.
   app.get(/^\/$/,(_req,res)=>res.sendFile('landing.html',{root:publicDir}));
   app.get(/^\/app\/$/,(req,res)=>res.redirect(308,'/app'+new URL(req.originalUrl,'http://localhost').search));
   app.get('/app',(_req,res)=>res.sendFile('index.html',{root:publicDir}));
-  for(const slug of ['gpa-calculator','exam-study-planner','privacy','feedback']){
+  for(const slug of ['gpa-calculator','exam-study-planner','privacy','feedback','pricing','terms','refunds']){
     app.get(new RegExp('^/'+slug+'/$'),(req,res)=>res.redirect(308,'/'+slug+new URL(req.originalUrl,'http://localhost').search));
     app.get('/'+slug,(_req,res)=>res.sendFile(slug+'.html',{root:publicDir}));
   }
+  app.get(['/billing','/billing/','/billing.html'],(_req,res)=>{
+    if(!paymentEnabled(config,paymentRepo,midtrans))return res.status(404).type('text/plain').send('Not found');
+    return res.sendFile('billing.html',{root:publicDir});
+  });
   app.use(express.static(publicDir,{dotfiles:'deny',index:'index.html',maxAge:0}));
   app.use((_req,res)=>res.status(404).type('text/plain').send('Not found'));
   app.use((error,_req,res,_next)=>{

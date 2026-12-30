@@ -9,7 +9,10 @@
     { "source": "/gpa-calculator", "destination": "/gpa-calculator.html" },
     { "source": "/exam-study-planner", "destination": "/exam-study-planner.html" },
     { "source": "/privacy", "destination": "/privacy.html" },
-    { "source": "/feedback", "destination": "/feedback.html" }
+    { "source": "/feedback", "destination": "/feedback.html" },
+    { "source": "/pricing", "destination": "/pricing.html" },
+    { "source": "/terms", "destination": "/terms.html" },
+    { "source": "/refunds", "destination": "/refunds.html" }
   ],
   "headers": [
     {

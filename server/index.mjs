@@ -1,7 +1,7 @@
 import { config } from './config.mjs';
 import { createRuntime } from './runtime.mjs';
 
-const {app,pool,repo,googleClient} = createRuntime();
+const {app,pool,repo,googleClient} = createRuntime(undefined,config);
 const server = app.listen(config.port,config.host,async()=>{
   console.log('Bloom is running at '+config.origin);
   let ready=false;
