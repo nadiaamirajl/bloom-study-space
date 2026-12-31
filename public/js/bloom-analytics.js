@@ -1,23 +1,25 @@
 /* Optional product analytics. Do not read study data, account IDs, URLs or form values.
-   Only trusted top-level production pages can enable the two collectors. */
+   Only trusted top-level production pages can enable the optional collector. */
 (function(){
  'use strict';
- const hosts=new Set(['bloom-study-space.vercel.app']);
- const routes={'/':'landing','/landing.html':'landing','/app':'workspace','/app/':'workspace','/index.html':'workspace','/gpa-calculator':'gpa','/gpa-calculator.html':'gpa','/exam-study-planner':'exam','/exam-study-planner.html':'exam'};
+ const hosts=new Set(['bloom.hellobloomlrn.workers.dev']);
+ const routes={'/':'landing','/landing.html':'landing','/app':'workspace','/app/':'workspace','/index.html':'workspace','/gpa-calculator':'gpa','/gpa-calculator.html':'gpa','/exam-study-planner':'exam','/exam-study-planner.html':'exam','/pricing':'pricing','/pricing/':'pricing','/pricing.html':'pricing','/billing':'billing','/billing/':'billing','/billing.html':'billing'};
  const route=routes[window.location.pathname];
  if(window.top!==window||window.__bloomLandingDemo||window.location.protocol!=='https:'||!hosts.has(window.location.hostname)||!route)return;
  const KEY='bloom.analytics.v1.',TOKEN='phc_tmHQgKmAAZVS4abJkW6BhqakqmvMnXzx5EDgNNtp8pUk',ENDPOINT='https://us.i.posthog.com/i/v0/e/';
  const actions={
-  landing:new Set(['landing_viewed','demo_started','open_workspace_clicked','study_tool_clicked']),
-  workspace:new Set(['workspace_opened','sample_semester_opened','guest_workspace_created','personal_workspace_created','first_course_added','learning_recorded','review_completed','workspace_active','workspace_returned']),
+  landing:new Set(['landing_viewed','demo_started','open_workspace_clicked','study_tool_clicked','pricing_open_clicked']),
+  workspace:new Set(['workspace_opened','sample_semester_opened','guest_workspace_created','personal_workspace_created','first_course_added','learning_recorded','review_completed','workspace_active','workspace_returned','pricing_open_clicked','billing_open_clicked']),
   gpa:new Set(['gpa_tool_opened','gpa_calculated','open_workspace_clicked','demo_started','study_tool_clicked']),
-  exam:new Set(['exam_tool_opened','exam_plan_generated','open_workspace_clicked','demo_started','study_tool_clicked'])
+  exam:new Set(['exam_tool_opened','exam_plan_generated','open_workspace_clicked','demo_started','study_tool_clicked']),
+  pricing:new Set(['pricing_viewed','billing_open_clicked','open_workspace_clicked']),
+  billing:new Set(['billing_viewed','checkout_started','checkout_paid_observed','open_workspace_clicked','pricing_open_clicked'])
  };
  const privateSignal=()=>navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||window.doNotTrack==='1';
  const read=k=>{try{return localStorage.getItem(KEY+k)}catch{return null}};
  const write=(k,v)=>{try{localStorage.setItem(KEY+k,v);return true}catch{return false}};
  const remove=k=>{try{localStorage.removeItem(KEY+k)}catch{}};
- let choice=read('consent'),visitor=null,mode=null,lastMode=null,activeDay=null,viewSent=false,vercelLoaded=false,notice=null;
+ let choice=read('consent'),visitor=null,mode=null,lastMode=null,activeDay=null,viewSent=false,notice=null;
  const sent=new Set();
  const enabled=()=>choice==='allow'&&!privateSignal();
  const getID=()=>{
@@ -32,7 +34,7 @@
    if(!enabled()||!actions[route].has(event))return false;
    // Never accept an arbitrary property object or identifier from the caller.
    // These small enums describe the interface, not a student's data.
-   const properties={surface:route,$process_person_profile:false,$geoip_disable:true};
+   const properties={surface:route,deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true};
    if(route==='workspace'&&['welcome','sample','guest','account'].includes(mode))properties.mode=mode;
    if(event==='demo_started'&&['overview','courses','reviews','assessment','calendar','grades','garden','gpa','exam'].includes(detail))properties.feature=detail;
    if(event==='study_tool_clicked'&&['gpa','exam'].includes(detail))properties.tool=detail;
@@ -73,29 +75,10 @@
   lastMode=mode;
   activeWorkspace();
  }
- function initVercel(){
-  if(vercelLoaded||!enabled())return;
-  vercelLoaded=true;
-  window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};
-  window.va('beforeSend',event=>{
-   if(!enabled()||event.type!=='pageview')return null;
-   try{
-    const url=new URL(event.url,window.location.origin);
-    if(url.origin!==window.location.origin||!routes[url.pathname])return null;
-    // Vercel receives the known public path only, without query or hash.
-    url.search='';url.hash='';
-    return {...event,url:url.toString()};
-   }catch{return null}
-  });
-  const script=document.createElement('script');
-  script.defer=true;script.src='/_vercel/insights/script.js';script.referrerPolicy='no-referrer';
-  document.head.append(script);
- }
  function activate(){
   if(!enabled())return;
-  initVercel();
   if(!viewSent){
-   const event={landing:'landing_viewed',workspace:'workspace_opened',gpa:'gpa_tool_opened',exam:'exam_tool_opened'}[route];
+   const event={landing:'landing_viewed',workspace:'workspace_opened',gpa:'gpa_tool_opened',exam:'exam_tool_opened',pricing:'pricing_viewed',billing:'billing_viewed'}[route];
    viewSent=track(event);
   }
   if(mode)workspaceMode(mode);
@@ -115,7 +98,7 @@
   notice=document.createElement('aside');
   notice.className='bloom-analytics-notice'+(route==='workspace'?' bloom-analytics-workspace':'');
   notice.setAttribute('aria-label','Optional analytics preferences');
-  notice.innerHTML='<h2>Help Bloom grow?</h2><p>Optional analytics count visits and feature use to improve Bloom. They use a random browser ID, Vercel and PostHog—not your name, email, grades or study notes. No session recordings. <a href="/privacy" target="_blank" rel="noopener" style="text-decoration:underline">Privacy policy</a>.</p><p class="bloom-analytics-status"></p><div class="bloom-analytics-actions"><button type="button" data-analytics-choice="allow">Allow analytics</button><button type="button" data-analytics-choice="deny">No thanks</button></div>';
+  notice.innerHTML='<h2>Help Bloom grow?</h2><p>Optional analytics count visits and feature use to improve Bloom. They use a random browser ID and PostHog—not your name, email, grades or study notes. No session recordings. <a href="/privacy" target="_blank" rel="noopener" style="text-decoration:underline">Privacy policy</a>.</p><p class="bloom-analytics-status"></p><div class="bloom-analytics-actions"><button type="button" data-analytics-choice="allow">Allow analytics</button><button type="button" data-analytics-choice="deny">No thanks</button></div>';
   const status=notice.querySelector('.bloom-analytics-status');
   status.textContent=privateSignal()?'Your browser privacy preference is respected. Analytics are off.':choice==='allow'?'Analytics are currently allowed.':choice==='deny'?'Analytics are currently off.':'You can change this choice any time.';
   notice.querySelector('[data-analytics-choice="allow"]').disabled=privateSignal();
@@ -136,6 +119,8 @@
    if(url.origin!==window.location.origin)return;
    const next=routes[url.pathname];
    if(next==='workspace'&&route!=='workspace')once('open_workspace_clicked');
+   if(next==='pricing'&&route!=='pricing')once('pricing_open_clicked');
+   if(next==='billing'&&route!=='billing')once('billing_open_clicked');
    if(next==='gpa'||next==='exam')once('study_tool_clicked',next);
   }catch{}
  });

@@ -77,7 +77,7 @@ assert.match(template,/flex-wrap:nowrap!important/);
 new vm.Script(template.match(/<script>([\s\S]*?)<\/script>/)[1]);
 const landing=read('landing.html');
 assert.equal((landing.match(/sandbox="allow-scripts allow-modals allow-downloads"/g)||[]).length,3);
-assert.equal((landing.match(/href="\/app"/g)||[]).length,3);
+assert.equal((landing.match(/href="\/app"/g)||[]).length,4);
 assert.doesNotMatch(landing,/data:image\//);
 
 assert.equal(get('heroDone').textContent,'0 / 2');btnMap.h0.onclick();assert.equal(get('heroDone').textContent,'1 / 2');
@@ -122,10 +122,10 @@ async function verifyRoutes(origin){
  const normalized=await fetch(origin+'/app/?auth=success',{redirect:'manual'});
  assert.equal(normalized.status,308);
  assert.equal(normalized.headers.get('location'),'/app?auth=success');
- for(const path of ['/index.html','/css/landing.css','/js/landing-demo-loader.js','/js/landing-demo-bridge.js','/js/landing.js','/css/landing-preview.css','/assets/owl-garden.png']){
+ for(const path of ['/index.html','/css/landing.css','/js/landing-demo-loader.js','/js/landing-demo-bridge.js','/js/landing.js','/css/landing-preview.css','/css/bloom-plus-discovery.css','/js/bloom-plus-discovery.js','/assets/owl-garden.png']){
   assert.equal((await fetch(origin+path)).status,200,path);
  }
- for(const slug of ['gpa-calculator','exam-study-planner']){
+ for(const slug of ['gpa-calculator','exam-study-planner','pricing']){
   const page=await fetch(origin+'/'+slug);
   assert.equal(page.status,200);
   assert.equal(await page.text(),read(slug+'.html'));
@@ -193,4 +193,14 @@ test('landing footer arrows and floating back-to-top behavior are consistent and
  window.scrollY=0;listeners.scroll();assert.equal(button.hidden,true);
  window.scrollY=700;listeners.pageshow();assert.equal(button.hidden,false);
  for(const name of ['gpa-calculator.html','exam-study-planner.html'])assert.match(read(name),/class="landing-arrow arrow-left" aria-hidden="true"><\/span> All study tools/);
+});
+
+test('pricing discovery is accessible on landing without embedding a checkout or replacing existing CTAs',()=>{
+ const landing=read('landing.html'),workspace=read('index.html'),pricing=read('pricing.html');
+ assert.match(landing,/<nav class="nav-links"[^>]*>[\s\S]*?href="\/pricing">Pricing<\/a><\/nav>/);
+ assert.match(landing,/class="mobile-pricing-link" href="\/pricing">Pricing/);
+ assert.match(landing,/<section class="section bloom-plan-section"[\s\S]*?Bloom Free[\s\S]*?Bloom Plus[\s\S]*?Coming soon[\s\S]*?Rp12\.900[\s\S]*?Rp49\.000[\s\S]*?Purchases are not open yet[\s\S]*?class="final-cta"/);
+ assert.match(landing,/<footer[\s\S]*?href="\/pricing">Pricing/);
+ assert.match(workspace,/id="bloomSidebarPlus"[^>]*hidden/);
+ assert.match(pricing,/name="robots" content="noindex, *follow"/);
 });

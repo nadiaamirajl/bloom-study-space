@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 const source=readFileSync(new URL('../public/js/bloom-analytics.js',import.meta.url),'utf8');
 const key='bloom.analytics.v1.';
-function boot({path='/',host='bloom-study-space.vercel.app',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29'}={}){
+function boot({path='/',host='bloom.hellobloomlrn.workers.dev',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29'}={}){
  const requests=[],head=[],body=[],docHandlers={},winHandlers={};
  function element(){
   const children=new Map(),handlers={};
@@ -25,7 +25,7 @@ function boot({path='/',host='bloom-study-space.vercel.app',protocol='https:',if
 }
 const events=b=>b.requests.map(r=>r.payload.event);
 test('Only the top-level official HTTPS site can initialize analytics',()=>{
- for(const o of [{host:'localhost',protocol:'http:'},{host:'preview.vercel.app'},{iframe:true},{path:'/api/workspace'},{protocol:'http:'}]){
+ for(const o of [{host:'localhost',protocol:'http:'},{host:'preview.vercel.app'},{host:'bloom-study-space.vercel.app'},{host:'bloom-staging.hellobloomlrn.workers.dev'},{host:'random.hellobloomlrn.workers.dev'},{iframe:true},{path:'/api/workspace'},{protocol:'http:'}]){
   const b=boot(o);assert.equal(b.analytics,undefined);assert.equal(b.requests.length,0);assert.equal(b.head.length,0);
  }
 });
@@ -35,7 +35,7 @@ test('Consent is optional; declining sends no data or analytics requests',()=>{
  assert.equal(b.stored.has(key+'browser'),false);assert.equal(b.head.some(n=>n.tagName==='script'||n.src),false);
  const again=boot({stored:b.stored});assert.equal(again.requests.length,0);assert.equal(again.body.length,0);
 });
-test('Explicit opt-in enables anonymous manual events and sanitizes Vercel URLs',()=>{
+test('Explicit opt-in enables anonymous manual events without a Vercel collector',()=>{
  const b=boot();b.select('allow');assert.deepEqual(events(b),['landing_viewed']);
  assert.equal(b.analytics.track('unknown'),false);
  b.analytics.once('demo_started','overview');b.analytics.once('demo_started','overview');
@@ -43,14 +43,12 @@ test('Explicit opt-in enables anonymous manual events and sanitizes Vercel URLs'
  assert.deepEqual(events(b),['landing_viewed','demo_started','demo_started']);
  const [first,second,third]=b.requests.map(r=>r.payload);
  assert.match(first.distinct_id,/^bloom-[a-f0-9-]{36}$/);assert.equal(first.distinct_id,second.distinct_id);
- assert.deepEqual(second.properties,{surface:'landing',$process_person_profile:false,$geoip_disable:true,feature:'overview'});
- assert.deepEqual(third.properties,{surface:'landing',$process_person_profile:false,$geoip_disable:true});
+ assert.deepEqual(second.properties,{surface:'landing',deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true,feature:'overview'});
+ assert.deepEqual(third.properties,{surface:'landing',deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true});
  assert.equal(b.requests[0].opts.credentials,'omit');assert.equal(b.requests[0].opts.referrerPolicy,'no-referrer');
- assert.ok(b.head.some(n=>n.src==='/_vercel/insights/script.js'));
- const beforeSend=Array.from(b.window.vaq[0])[1];
- assert.equal(beforeSend({type:'pageview',url:'https://bloom-study-space.vercel.app/?email=private#x'}).url,'https://bloom-study-space.vercel.app/');
- assert.equal(beforeSend({type:'event',url:'https://bloom-study-space.vercel.app/'}),null);
- b.preferences();b.select('deny');assert.equal(beforeSend({type:'pageview',url:'https://bloom-study-space.vercel.app/'}),null);
+ assert.equal(b.head.some(n=>n.src),false);
+ assert.equal(b.window.vaq,undefined);
+ b.preferences();b.select('deny');
  assert.equal(b.analytics.track('landing_viewed'),false);assert.equal(b.stored.has(key+'browser'),false);
 });
 test('Global privacy signals override stored consent',()=>{
@@ -76,15 +74,52 @@ test('Standalone calculators cannot submit input values as analytics properties'
  const b=boot({path:'/gpa-calculator',stored:new Map([[key+'consent','allow']])});
  b.analytics.once('gpa_calculated','cumulative');b.analytics.track('gpa_calculated',{grade:4,course:'private'});
  assert.deepEqual(events(b),['gpa_tool_opened','gpa_calculated','gpa_calculated']);
- assert.deepEqual(b.requests[1].payload.properties,{surface:'gpa',$process_person_profile:false,$geoip_disable:true,calculation:'cumulative'});
- assert.deepEqual(b.requests[2].payload.properties,{surface:'gpa',$process_person_profile:false,$geoip_disable:true});
+ assert.deepEqual(b.requests[1].payload.properties,{surface:'gpa',deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true,calculation:'cumulative'});
+ assert.deepEqual(b.requests[2].payload.properties,{surface:'gpa',deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true});
 });
 test('Production pages install the opt-in script; embedded demos exclude it',()=>{
- for(const path of ['index.html','landing.html','gpa-calculator.html','exam-study-planner.html']){
+ for(const path of ['index.html','landing.html','gpa-calculator.html','exam-study-planner.html','pricing.html','billing.html']){
   const html=readFileSync(new URL('../public/'+path,import.meta.url),'utf8');
   assert.match(html,/<script defer src="\/js\/bloom-analytics\.js"><\/script>/);
  }
  const loader=readFileSync(new URL('../public/js/landing-demo-loader.js',import.meta.url),'utf8');
  assert.doesNotMatch(loader,/bloom-analytics\.js/);
  assert.match(loader,/connect-src 'none'/);
+});
+
+test('Pricing and checkout funnel only sends fixed categories after consent',()=>{
+ const stored=new Map([[key+'consent','allow']]);
+ const p=boot({path:'/pricing',stored});
+ p.analytics.once('billing_open_clicked');p.analytics.once('billing_open_clicked');
+ p.analytics.track('checkout_started');
+ assert.deepEqual(events(p),['pricing_viewed','billing_open_clicked']);
+ const b=boot({path:'/billing',stored});
+ b.analytics.once('checkout_started');
+ b.analytics.once('checkout_paid_observed',{order:'private',amount:12900});
+ b.analytics.once('checkout_paid_observed',{order:'another-private'});
+ assert.deepEqual(events(b),['billing_viewed','checkout_started','checkout_paid_observed']);
+ assert.equal(b.requests[0].payload.distinct_id,p.requests[0].payload.distinct_id);
+ assert.deepEqual(b.requests[2].payload.properties,{surface:'billing',deployment:'cloudflare_production',$process_person_profile:false,$geoip_disable:true});
+ assert.equal(JSON.stringify(b.requests).includes('private'),false);
+ const denied=boot({path:'/billing'});denied.analytics.once('checkout_started');assert.equal(denied.requests.length,0);
+});
+
+test('Real billing handler observes only server-verified matching orders; popup callbacks grant nothing',async()=>{
+ const billing=readFileSync(new URL('../public/js/bloom-billing.js',import.meta.url),'utf8');
+ const handler=billing.slice(billing.indexOf('async function openCheckout('),billing.indexOf('function button('));
+ for(const [sandbox,serverOrder,expected] of [
+  [false,{id:'test-order',state:'paid'},['checkout_started','checkout_paid_observed']],
+  [false,{id:'test-order',state:'pending'},['checkout_started']],
+  [false,{id:'different-order',state:'paid'},['checkout_started']],
+  [true,{id:'test-order',state:'paid'},[]]
+ ]){
+  const events=[];
+  const open=runInNewContext(handler+'\nopenCheckout',{
+   data:{sandbox},validSnapToken:()=>true,
+   request:async()=>({order:serverOrder}),refresh:async()=>{},
+   window:{BloomAnalytics:{once:event=>events.push(event)}}
+  });
+  await open({id:'test-order',snapToken:'test-token'},{pay:(_token,callbacks)=>callbacks.onSuccess({status:'paid'})});
+  assert.deepEqual(events,expected);
+ }
 });

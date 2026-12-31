@@ -1,0 +1,42 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "bloom",
+	"main": "server/worker.mjs",
+	"compatibility_date": "2026-12-17",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"fetch_redirect_error"
+	],
+	"workers_dev": true,
+	"preview_urls": false,
+	"assets": {
+		"directory": "./public",
+		"binding": "ASSETS",
+		"html_handling": "none",
+		"not_found_handling": "none",
+		"run_worker_first": [
+			"/",
+			"/api",
+			"/api/*",
+			"/app*",
+			"/billing*",
+			"/pricing*",
+			"/privacy*",
+			"/terms*",
+			"/refunds*",
+			"/feedback*",
+			"/gpa-calculator*",
+			"/exam-study-planner*",
+			"/landing.html",
+			"/index.html"
+		]
+	},
+	"vars": {
+		"APP_ORIGIN": "https://bloom.hellobloomlrn.workers.dev",
+		"BLOOM_RELEASE_MODE": "production",
+		"BLOOM_LIVE_READY": "true",
+		"BLOOM_LIVE_CHECKOUT_OPEN": "false",
+		"BLOOM_LIVE_EMAILS": "",
+		"BLOOM_LIVE_GOOGLE_CALENDAR_REDIRECT_URI": "https://bloom.hellobloomlrn.workers.dev/api/calendar/google/callback"
+		}
+}

@@ -9,8 +9,19 @@
     "dev": "node --watch server/index.mjs",
     "guest": "node scripts/dev-server.mjs",
     "db:init": "node server/init-db.mjs",
-    "test": "node tests/smoke.cjs && node --test tests/backend.test.mjs tests/review-priority.test.mjs tests/study-capacity.test.mjs tests/exam-preparation.test.mjs tests/responsive-ui.test.mjs tests/landing.test.mjs tests/free-tools.test.mjs tests/study-tools-math.test.mjs tests/study-tools-ui.test.mjs tests/workspace-upgrades.test.mjs tests/analytics.test.mjs tests/feedback.test.mjs",
-    "test:db": "node --test tests/database.test.mjs"
+    "test": "node tests/smoke.cjs && node --test tests/backend.test.mjs tests/review-priority.test.mjs tests/study-capacity.test.mjs tests/exam-preparation.test.mjs tests/responsive-ui.test.mjs tests/landing.test.mjs tests/free-tools.test.mjs tests/study-tools-math.test.mjs tests/study-tools-ui.test.mjs tests/workspace-upgrades.test.mjs tests/analytics.test.mjs tests/feedback.test.mjs tests/bloom-plus.test.mjs tests/library-storage.test.mjs tests/payment-sandbox.test.mjs tests/calendar.test.mjs tests/commercial.test.mjs tests/merchant-readiness.test.mjs tests/security.test.mjs tests/metrics-monitoring.test.mjs",
+    "test:db": "node --test tests/database.test.mjs",
+    "billing:status": "node scripts/commercial-status.mjs",
+    "worker:dev": "CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler dev --local",
+    "worker:check": "wrangler deploy --dry-run --outdir .wrangler/dry-run",
+    "worker:deploy": "wrangler deploy --keep-vars",
+    "worker:secrets": "node scripts/upload-staging-secrets.mjs",
+    "security:check": "node scripts/security-check.mjs",
+    "backup:create": "node scripts/security-backup.mjs create",
+    "backup:verify": "node scripts/security-backup.mjs verify",
+    "backup:drill": "node scripts/security-backup.mjs drill",
+    "privacy:review": "node scripts/privacy-review.mjs",
+    "metrics:report": "node scripts/metrics-report.mjs"
   },
   "engines": {
     "node": ">=18"
@@ -22,6 +33,7 @@
     "pg": "^8.16.3"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.4"
+    "@electric-sql/pglite": "^0.6.4",
+    "wrangler": "4.177.0"
   }
 }

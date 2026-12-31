@@ -60,12 +60,19 @@ export function googleIdentity(payload, expectedNonce) {
 }
 
 const object = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-const id = value => typeof value === 'string' && value.length > 0 && value.length <= 200;
+const id = value => typeof value === 'string' && /^[A-Za-z0-9_-]{1,200}$/.test(value) && !['__proto__','constructor','prototype'].includes(value);
+const color = value => value===undefined || typeof value==='string' && /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(value);
+function safeTree(value,depth=0){
+  if(depth>40)return false;
+  if(value===null||['string','number','boolean'].includes(typeof value))return true;
+  if(Array.isArray(value))return value.every(v=>safeTree(v,depth+1));
+  return object(value)&&Object.entries(value).every(([k,v])=>!['__proto__','constructor','prototype'].includes(k)&&safeTree(v,depth+1));
+}
 const row = value => object(value) && id(value.id);
 const arrays = ['courses', 'topics', 'exams', 'history'];
 export function validSemester(s) {
   return object(s) && arrays.every(k => Array.isArray(s[k])) &&
-    s.courses.every(c => row(c) && typeof c.name === 'string') &&
+    s.courses.every(c => row(c) && typeof c.name === 'string' && color(c.color) && color(c.pale)) &&
     s.topics.every(t => row(t) && typeof t.title === 'string' && id(t.course)) &&
     s.exams.every(e => row(e) && typeof e.name === 'string' && id(e.course)) &&
     s.history.every(object) &&
@@ -78,7 +85,7 @@ export function validateWorkspace(workspace) {
       !workspace.archive.every(validSemester) || workspace.state.entryPending === true) {
     return false;
   }
-  return Buffer.byteLength(JSON.stringify(workspace), 'utf8') <= MAX_WORKSPACE_BYTES;
+  return safeTree(workspace) && Buffer.byteLength(JSON.stringify(workspace), 'utf8') <= MAX_WORKSPACE_BYTES;
 }
 
 export const validRevision = revision => Number.isSafeInteger(revision) && revision >= 0 && revision < 2147483647;

@@ -29,6 +29,7 @@ function update(message){
   const el=document.querySelector('.cloud-status');
   if(el)el.textContent=message;
   app()?.renderAccount();
+  window.BloomPlus?.refreshStorage?.();
 }
 function clearTimer(){if(timer!==null)clearTimeout(timer);timer=null;}
 function scheduleSync(){
@@ -208,6 +209,7 @@ async function importGuest(){
   update('Guest progress copied. Saving it to your account…');scheduleSync();open();
 }
 async function logout(){
+  if(window.BloomPlus?.canLeave&&!window.BloomPlus.canLeave()){update('Study Library has unsaved changes or an upload in progress. Save or back up the library before signing out.');return;}
   clearTimer();if(inFlight)await inFlight;
   if(ready&&dirty)await syncNow();
   if(dirty&&!confirm('Some changes are only on this browser. Sign out anyway? The local account copy will be kept.'))return;
@@ -267,9 +269,10 @@ async function initialize(){
     }
   }
   app().renderAccount();refreshIfOpen();
+  if(config.billingAvailable){window.dispatchEvent(new Event("bloom:billing-ready"));}
 }
 function start(){
-  window.BloomCloud={open,connect,accountInfo,onLocalSave,get configured(){return config.configured;},get checking(){return initialCheck;}};
+  window.BloomCloud={open,connect,accountInfo,onLocalSave,get configured(){return config.configured;},get billingAvailable(){return config.billingAvailable===true;},get managedPlus(){return config.managedPlus===true;},get billingAccount(){return user?.id||null;},get paymentSandbox(){return config.paymentSandbox!==false;},get checking(){return initialCheck;},get libraryReady(){return Boolean(user&&ready&&!conflict&&!hydrating);},get calendarRevision(){return user&&ready&&!conflict&&!hydrating&&!dirty&&!inFlight&&revision>0?revision:null;}};
   app()?.renderAccount();
   document.addEventListener('click',e=>{const b=e.target.closest('[data-cloud-action]');if(b)void action(b.dataset.cloudAction);});
   window.addEventListener('online',()=>{if(user&&dirty&&!conflict){if(ready)scheduleSync();else void reconnect();}});

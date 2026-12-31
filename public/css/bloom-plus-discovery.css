@@ -1,0 +1,66 @@
+/* R24: additive Plus discovery surfaces; no shared component overrides. */
+.mobile-pricing-link { display: none; }
+.bloom-plan-section { padding-top: 20px; }
+.bloom-plan-section .section-heading { margin-bottom: 30px; }
+.bloom-plan-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; max-width: 840px; margin: 0 auto; }
+.bloom-plan-card { display: flex; flex-direction: column; min-width: 0; padding: 25px; border: 1.5px solid #c9d6c0; border-radius: 22px; background: #fffdf8; box-shadow: 0 4px 0 #dce4d3; }
+.bloom-plan-card-plus { background: #f8e2e9; border-color: #dbb0c1; box-shadow: 0 4px 0 #e6c1cf; }
+.bloom-plan-card h3 { font-family: var(--head); font-size: 1.55rem; line-height: 1.2; color: #455f42; margin: 0; }
+.bloom-plan-card-plus h3 { color: #8b3255; }
+.bloom-plan-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bloom-plan-status { font-size: .72rem; font-weight: 800; color: #853552; background: #fff8f9; padding: 4px 9px; border: 1px solid #dfb6c6; border-radius: 999px; white-space: nowrap; }
+.bloom-plan-card .bloom-plan-price { margin: 15px 0 4px; font-family: var(--head); font-weight: 700; font-size: clamp(1.65rem,3.3vw,2.25rem); line-height: 1.25; letter-spacing: -.03em; color: #365a43; font-variant-numeric: tabular-nums; }
+.bloom-plan-card-plus .bloom-plan-price { color: #9e365a; }
+.bloom-plan-price small { font-family: var(--body, inherit); font-size: .78rem; font-weight: 700; letter-spacing: 0; color: #746b60; white-space: nowrap; }
+.bloom-plan-card > p:not(.bloom-plan-price) { color: #69655d; font-size: .94rem; margin: 0; }
+.bloom-plan-features { margin: 19px 0 22px; padding: 17px 0 0; border-top: 1px solid #d9dcd0; list-style: none; display: grid; gap: 11px; font-size: .91rem; font-weight: 700; color: #4c5947; }
+.bloom-plan-card-plus .bloom-plan-features { border-color: #e2bfcd; color: #664858; }
+.bloom-plan-features li { position: relative; padding-left: 21px; line-height: 1.45; }
+.bloom-plan-features li::before { content: '✓'; position: absolute; left: 0; color: #52764c; font-weight: 900; }
+.bloom-plan-card-plus .bloom-plan-features li::before { color: #a83159; }
+.bloom-plan-card > .btn { margin-top: auto; align-self: flex-start; }
+.bloom-plan-bottom { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 25px; text-align: center; }
+.bloom-plan-bottom a { display: inline-flex; align-items: center; gap: 9px; color: #365a43; font-weight: 800; text-decoration: underline; text-underline-offset: 4px; }
+.bloom-plan-bottom small { color: #69655d; font-size: .8rem; }
+@media (min-width: 721px) and (max-width: 850px) {
+  .site-header .nav-links { gap: 12px; font-size: .84rem; }
+  .site-header .nav { gap: 12px; }
+}
+@media (max-width: 720px) {
+  .mobile-pricing-link { display: inline-flex; align-items: center; margin-left: auto; padding: 6px 4px; min-height: 40px; font-weight: 800; font-size: .8rem; color: #365a43; white-space: nowrap; }
+  .bloom-plan-grid { grid-template-columns: minmax(0,1fr); gap: 14px; max-width: 460px; }
+  .bloom-plan-section { padding-top: 12px; }
+  .bloom-plan-section .section-heading { margin-bottom: 24px; }
+  .bloom-plan-card { padding: 20px; }
+}
+@media (max-width: 350px) {
+  .site-header .brand { gap: 5px; font-size: 1.55rem; }
+  .site-header .brand img { width: 33px; height: 33px; }
+  .mobile-pricing-link { font-size: .75rem; padding-inline: 2px; }
+}
+
+/* Workspace: one sidebar affordance and small contextual links. */
+.bloom-sidebar-plus[hidden] { display: none !important; }
+.bloom-sidebar-plus { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; align-items: center; gap: 8px; text-decoration: none; color: #87334f; background: #f5e3e8; border: 1px solid #dbc0cb; border-radius: 10px; padding: 9px 8px; margin-top: 12px; min-height: 44px; font-size: 12px; font-weight: 850; line-height: 1.25; }
+.bloom-sidebar-plus:hover { background: #f1d7e0; }
+.bloom-plus-mark { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; font-size: 19px; line-height: 1; font-weight: 800; border-radius: 7px; color: #853552; background: #efd0dc; }
+.bloom-plus-arrow { color: #a05a73; font-size: 17px; line-height: 1; }
+.bloom-context-plus { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 8px; margin: -2px 0 14px; }
+.bloom-context-plus a { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 7px; color: #82425c; font-weight: 750; font-size: 13px; text-decoration: none; padding: 6px 2px; min-height: 31px; }
+.bloom-context-plus a:hover > .bloom-context-label { text-decoration: underline; text-underline-offset: 3px; }
+.bloom-context-plus .bloom-plus-mark { font-size: 15px; width: 19px; height: 19px; border-radius: 6px; }
+.bloom-plus-pill { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 7px; background: #f5dee6; border: 1px solid #e5bdcd; color: #87334f; font-size: 10px; font-weight: 800; }
+.bloom-context-plus small { font-size: 12px; color: var(--muted,#6b6e62); }
+.bloom-plus-more { text-decoration: none; }
+.bloom-plus-more .mobile-more-icon { color: #853552; background: #f3dbe4; }
+.bloom-plus-plan-modal { display: grid; gap: 14px; }
+.bloom-plus-plan-modal .bloom-plan-current { padding: 15px; background: #edf2e7; color: #365a43; border: 1px solid #cfddc3; border-radius: 12px; }
+.bloom-plan-current b { display: block; font-size: 16px; }
+.bloom-plan-current p { margin-top: 4px; color: #496344; }
+.bloom-plus-plan-modal .modal-actions a { text-decoration: none; }
+@media (max-width: 760px) {
+  .bloom-sidebar-plus { display: none; }
+  .bloom-context-plus { gap: 3px 8px; margin-bottom: 11px; }
+  .bloom-context-plus a { font-size: 12px; min-height: 36px; }
+  .bloom-context-plus small { font-size: 11px; }
+}
