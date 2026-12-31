@@ -25,7 +25,16 @@ const available=managed?release.enabled:local;
 const payEmails=managed?release.invited:Object.freeze((env.BLOOM_PAYMENT_BETA_EMAILS||env.BLOOM_STORAGE_BETA_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
 const storeEmails=managed?release.invited:Object.freeze((env.BLOOM_STORAGE_BETA_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
 const configuredDatabase=managed?val('DATABASE_URL'):env.DATABASE_URL?.trim()||'';
-if(managed&&configuredDatabase&&configuredDatabase===env.DATABASE_URL?.trim())throw Error('Use a separate database URL for the managed release.');
+function destination(value){
+  try{const u=new URL(value);return ['postgres:','postgresql:'].includes(u.protocol)?u.hostname.replace(/-pooler(?=\.)/,'')+':'+(u.port||5432)+decodeURIComponent(u.pathname):null;}catch{return null}
+}
+if(managed&&configuredDatabase){
+  for(const other of [env.DATABASE_URL,env[release.live?'BLOOM_STAGE_DATABASE_URL':'BLOOM_LIVE_DATABASE_URL']]){
+    if(other?.trim()&&(configuredDatabase===other.trim()||destination(configuredDatabase)&&destination(configuredDatabase)===destination(other.trim())))throw Error('Use a separate database URL for the managed release.');
+  }
+}
+const calendarTokenKey=val('CALENDAR_TOKEN_KEY');
+if(calendarTokenKey&&!/^[0-9a-f]{64}$/i.test(calendarTokenKey))throw Error('Calendar token key must be 32 random bytes encoded as hex.');
 return Object.freeze({
   release,
   port, host,
@@ -49,7 +58,7 @@ return Object.freeze({
   }),
   calendarBeta: Object.freeze({
     enabled: available&&(managed||env.BLOOM_CALENDAR_BETA==='true')&&val('GOOGLE_CALENDAR_REDIRECT_URI')===originUrl.origin+'/api/calendar/google/callback',
-    clientId:val('GOOGLE_CALENDAR_CLIENT_ID'),clientSecret:val('GOOGLE_CALENDAR_CLIENT_SECRET'),
+    clientId:val('GOOGLE_CALENDAR_CLIENT_ID'),clientSecret:val('GOOGLE_CALENDAR_CLIENT_SECRET'),tokenKey:calendarTokenKey,
     redirectUri: originUrl.origin+'/api/calendar/google/callback'
   }),
   allowedGoogleEmails: managed&&release.mode==='staging'?release.invited:Object.freeze((env.BLOOM_ALLOWED_GOOGLE_EMAILS || '')

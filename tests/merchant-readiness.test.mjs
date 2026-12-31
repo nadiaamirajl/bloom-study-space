@@ -13,7 +13,7 @@ test('staging defaults are closed and the release uses its own public client key
  const c=buildConfig(config.vars);
  assert.equal(c.origin,host);assert.equal(c.release.enabled,false);assert.equal(c.release.purchasesOpen,false);
  assert.equal(c.databaseUrl,'');assert.equal(c.paymentBeta.clientKey,'');assert.equal(c.paymentBeta.isProduction,false);
- const stage=buildConfig({...config.vars,BLOOM_STAGE_READY:'true',BLOOM_STAGE_EMAILS:'test@example.test',BLOOM_STAGE_DATABASE_URL:'postgres://fake:fake@stage.example.test/db',BLOOM_STAGE_GOOGLE_CLIENT_ID:'fake',BLOOM_STAGE_GOOGLE_CLIENT_SECRET:'fake',BLOOM_STAGE_MIDTRANS_CLIENT_KEY:'Mid-client-test',MIDTRANS_CLIENT_KEY:'Mid-client-unused'});
+ const stage=buildConfig({...config.vars,BLOOM_STAGE_CHECKOUT_OPEN:'false',BLOOM_STAGE_READY:'true',BLOOM_STAGE_EMAILS:'test@example.test',BLOOM_STAGE_DATABASE_URL:'postgres://fake:fake@stage.example.test/db',BLOOM_STAGE_GOOGLE_CLIENT_ID:'fake',BLOOM_STAGE_GOOGLE_CLIENT_SECRET:'fake',BLOOM_STAGE_MIDTRANS_CLIENT_KEY:'Mid-client-test',MIDTRANS_CLIENT_KEY:'Mid-client-unused'});
  assert.equal(stage.release.enabled,true);assert.equal(stage.release.purchasesOpen,false);
  assert.equal(stage.paymentBeta.clientKey,'Mid-client-test');assert.equal(stage.paymentBeta.isProduction,false);
  assert.equal(validSnapClientKey(stage.paymentBeta.clientKey),true);
@@ -49,7 +49,7 @@ test('merchant pages link to terms, refunds, contact and accurate prices; legal 
  for(const content of [terms,refunds])assert.match(content,/2026-12-31-r30a/);
  for(const content of [terms,pricing])assert.match(content,/Rp49\.000/);
  assert.match(terms,/Rp12\.900/);assert.match(terms,/lang="id"/);assert.match(refunds,/lang="id"/);
- assert.match(privacy,/Cloudflare/);assert.match(privacy,/Cloudflare staging does not load/);
+ assert.match(privacy,/Cloudflare/);assert.match(privacy,/Staging, local development and embedded demos do not send these events/);
 });
 
 test('provider rejects missing Snap token even if a redirect looks valid',async()=>{

@@ -7,3 +7,11 @@ coverage/
 .vercel
 .wrangler/
 .dev.vars*
+
+# Private operational files
+backups/
+*.pgdump
+*.pgbackup
+*.dump
+*.pem
+*.key

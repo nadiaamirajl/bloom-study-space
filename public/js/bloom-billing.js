@@ -39,10 +39,14 @@ function loadSnap(){
 async function openCheckout(order,snap){
  if(!validSnapToken(order.snapToken))throw Error('Checkout is not ready. Check your existing order in payment history.');
  await new Promise((resolve,reject)=>{
-  try{snap.pay(order.snapToken,{onSuccess:resolve,onPending:resolve,onError:resolve,onClose:resolve})}
+  try{
+   snap.pay(order.snapToken,{onSuccess:resolve,onPending:resolve,onError:resolve,onClose:resolve});
+   if(data?.sandbox===false)window.BloomAnalytics?.once('checkout_started');
+  }
   catch{reject(Error('Could not open checkout. Resume the existing order from payment history.'))}
  });
  const result=await request('/api/billing/orders/'+encodeURIComponent(order.id)+'/check',{});
+ if(data?.sandbox===false&&result.order?.id===order.id&&result.order.state==='paid')window.BloomAnalytics?.once('checkout_paid_observed');
  await refresh();
  return result.order?.state==='paid'?'Payment verified. Your Plus pass is active.':result.order?.state==='pending'?'Payment is not verified yet. Check payment in your history before paying again.':'Payment status updated. See your payment history.';
 }

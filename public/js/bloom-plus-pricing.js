@@ -32,8 +32,8 @@ document.addEventListener('click',ev=>{
  const d=b.dataset;
  if(d.bpBilling)setPeriod(d.bpBilling);
  else if(d.bpStory!==undefined){showStory(Number(d.bpStory));updateStory();}
- else if(d.bpEnter==='free')location.assign('/app');
- else if(billingAvailable&&('bpGuideStart' in d||d.bpFeature))location.assign('/billing');
+ else if(d.bpEnter==='free'){window.BloomAnalytics?.once('open_workspace_clicked');location.assign('/app');}
+ else if(billingAvailable&&('bpGuideStart' in d||d.bpFeature)){window.BloomAnalytics?.once('billing_open_clicked');location.assign('/billing');}
  else if(local&&('bpGuideStart' in d||d.bpFeature))location.assign('/app?plus=preview');
 });
 const requestedFeature=new URLSearchParams(location.search).get('feature');

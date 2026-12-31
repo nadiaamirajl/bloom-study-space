@@ -22,6 +22,15 @@ export function tokenVault(secret){
   }
  };
 }
+export function calendarTokenVault(clientSecret,tokenKey){
+  const legacy=tokenVault(clientSecret);
+  if(!tokenKey)return {...legacy,upgrade:()=>null};
+  if(!/^[0-9a-f]{64}$/i.test(tokenKey))throw Error('Invalid Calendar token key.');
+  const current=tokenVault(Buffer.from(tokenKey,'hex'));
+  const open=(user,value)=>value?.startsWith('v2.')?current.open(user,value.slice(3)):legacy.open(user,value);
+  const seal=(user,token)=>'v2.'+current.seal(user,token);
+  return {seal,open,upgrade:(user,value)=>value?.startsWith('v2.')?null:seal(user,open(user,value))};
+}
 export function authorizationURL(config,a,email){
  const url=new URL('https://accounts.google.com/o/oauth2/v2/auth');
  url.search=new URLSearchParams({client_id:config.clientId,redirect_uri:config.redirectUri,response_type:'code',
@@ -30,7 +39,7 @@ export function authorizationURL(config,a,email){
  return url.toString();
 }
 export function googleCalendar(config,fetcher=fetch,verify){
- const vault=tokenVault(config.clientSecret);
+ const vault=calendarTokenVault(config.clientSecret,config.tokenKey);
  const oauth=new OAuth2Client(config.clientId,config.clientSecret,config.redirectUri);
  async function request(url,options,allowed=[]){
   let r;
@@ -53,6 +62,7 @@ export function googleCalendar(config,fetcher=fetch,verify){
  }
  return {
   authorize:(a,email)=>authorizationURL(config,a,email),
+  upgradeCipher:(user,cipher)=>vault.upgrade(user,cipher),
   async exchange(user,email,code,a){
    const t=await tokenRequest({grant_type:'authorization_code',code,code_verifier:a.verifier,redirect_uri:config.redirectUri});
    if(!t.refresh_token||!t.id_token||!String(t.scope||'').split(' ').includes(CALENDAR_SCOPE))throw fail('CALENDAR_CONSENT','Grant Calendar access and try again.',403);

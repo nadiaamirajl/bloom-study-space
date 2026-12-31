@@ -27,6 +27,7 @@ export function calendarRepository(pool){
      // Reuse the checked-out transaction client (Workers have a max:1 pool).
      readWorkspace:()=>repository(c).readWorkspace(user),
      async connect(cipher){await c.query('INSERT INTO bloom_calendar_connections(user_id,refresh_cipher,connected_at) VALUES($1,$2,now()) ON CONFLICT(user_id) DO UPDATE SET refresh_cipher=EXCLUDED.refresh_cipher,connected_at=now(),updated_at=now()',[user,cipher])},
+     async upgradeCipher(cipher){await c.query('UPDATE bloom_calendar_connections SET refresh_cipher=$2,updated_at=now() WHERE user_id=$1',[user,cipher])},
      async calendar(id){await c.query('UPDATE bloom_calendar_connections SET calendar_id=$2,updated_at=now() WHERE user_id=$1',[user,id])},
      async disconnect(){await c.query('UPDATE bloom_calendar_connections SET refresh_cipher=NULL,updated_at=now() WHERE user_id=$1',[user]);await c.query('DELETE FROM bloom_calendar_preferences WHERE user_id=$1',[user])},
      async save(semester,prefs,result){await c.query('INSERT INTO bloom_calendar_preferences(user_id,semester_id,prefs,result) VALUES($1,$2,$3::jsonb,$4::jsonb) ON CONFLICT(user_id,semester_id) DO UPDATE SET prefs=EXCLUDED.prefs,result=EXCLUDED.result,last_sync=now()',[user,semester,JSON.stringify(prefs),JSON.stringify(result)])}

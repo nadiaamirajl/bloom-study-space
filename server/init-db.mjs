@@ -15,6 +15,7 @@ try {
   await pool.query(await readFile(new URL('../db/payments.sql', import.meta.url), 'utf8'));
   await pool.query(await readFile(new URL('../db/calendar.sql', import.meta.url), 'utf8'));
   await pool.query(await readFile(new URL('../db/commercial.sql', import.meta.url), 'utf8'));
+  await pool.query(await readFile(new URL('../db/security.sql', import.meta.url), 'utf8'));
   if(config.release.managed||config.release.local)await initializeRelease(pool,config.release.mode);
   console.log('Bloom database ready: users, workspaces, sessions, OAuth attempts and feedback.');
 } catch (error) {

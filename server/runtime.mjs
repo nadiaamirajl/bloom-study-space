@@ -9,6 +9,7 @@ import {midtransProvider} from './midtrans.mjs';
 import {calendarRepository} from './calendar-repository.mjs';
 import {googleCalendar} from './google-calendar.mjs';
 import { createApp } from './app.mjs';
+import {rateLimitRepository} from './http-protection.mjs';
 
 export function createRuntime(app,config,{worker=false}={}) {
   const pool = config.databaseUrl
@@ -28,5 +29,5 @@ export function createRuntime(app,config,{worker=false}={}) {
   const calendarProvider=config.calendarBeta.enabled&&config.calendarBeta.clientId&&config.calendarBeta.clientSecret&&paymentRepo?googleCalendar(config.calendarBeta):null;
   const calendarRepo=calendarProvider&&pool?calendarRepository(pool):null;
   const releaseGuard=config.release.strict&&(!config.release.managed||config.release.enabled)?()=>pool&&releaseMatches(pool,config.release.mode):null;
-  return {app:createApp({config,releaseGuard,repo,googleClient,app,libraryRepo,storage,paymentRepo,midtrans,calendarProvider,calendarRepo}),pool,repo,googleClient,paymentRepo,midtrans};
+  return {app:createApp({config,releaseGuard,worker,rateLimit:pool&&config.release.managed?rateLimitRepository(pool):null,repo,googleClient,app,libraryRepo,storage,paymentRepo,midtrans,calendarProvider,calendarRepo}),pool,repo,googleClient,paymentRepo,midtrans};
 }

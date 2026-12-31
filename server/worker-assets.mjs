@@ -4,9 +4,11 @@ const pages=new Map([
   ['/feedback','/feedback.html'],['/gpa-calculator','/gpa-calculator.html'],
   ['/exam-study-planner','/exam-study-planner.html']
 ]);
-const headerValues={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY'};
+import {securityHeaders,isBillingPath} from './http-protection.mjs';
+function decodePath(path){try{return decodeURIComponent(path)}catch{return path}}
 export async function servePublic(request,assets,{staging,billingAvailable}){
   const url=new URL(request.url);
+  const headerValues=securityHeaders({https:url.protocol==='https:',billing:isBillingPath(decodePath(url.pathname))});
   if(!['GET','HEAD'].includes(request.method))return new Response('Method not allowed',{status:405,headers:{Allow:'GET, HEAD',...headerValues}});
   let path;
   try{path=decodeURIComponent(url.pathname)}catch{return new Response('Not found',{status:404})}

@@ -55,6 +55,8 @@ export function registerCalendarRoutes(app,{config,calendarRepo,calendarProvider
     if(!ops.row?.refresh_cipher)return {error:new CalendarError('CALENDAR_CONNECT','Connect Google Calendar first.',409)};
     try{
      const client=await calendarProvider.client(user,ops.row.refresh_cipher);
+     const upgraded=calendarProvider.upgradeCipher?.(user,ops.row.refresh_cipher);
+     if(upgraded)await ops.upgradeCipher(upgraded);
      let id=ops.row.calendar_id;
      const info=id?(client.info?await client.info(id):await client.exists(id)?{}:null):null;
      if(!info){

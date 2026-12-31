@@ -15,19 +15,19 @@
 </p>
 
 <p align="center">
-  <a href="https://bloom-study-space.vercel.app">
+  <a href="https://bloom.hellobloomlrn.workers.dev">
     Explore Bloom
   </a>
   ·
-  <a href="https://bloom-study-space.vercel.app/app">
+  <a href="https://bloom.hellobloomlrn.workers.dev/app">
     Open Study Space
   </a>
 </p>
 
 <p align="center">
-  <a href="https://bloom-study-space.vercel.app/gpa-calculator">Grade &amp; GPA Planner</a>
+  <a href="https://bloom.hellobloomlrn.workers.dev/gpa-calculator">Grade &amp; GPA Planner</a>
   ·
-  <a href="https://bloom-study-space.vercel.app/exam-study-planner">Exam Study Planner</a>
+  <a href="https://bloom.hellobloomlrn.workers.dev/exam-study-planner">Exam Study Planner</a>
 </p>
 
 ## About
@@ -41,13 +41,35 @@ It aims to make managing coursework, preparing for
 assessments, and tracking learning progress more
 manageable without overwhelming students.
 
-Bloom is currently available as a hosted beta.
+Bloom is currently available as a hosted beta on Cloudflare Workers.
 Visitors can explore interactive feature demonstrations and
 step-by-step guides on the landing page, then open the full
 study space to try a sample semester or create a personal
-workspace in guest mode. Google authentication
-and cloud synchronization are currently available to
-authorized beta users.
+workspace in guest mode. Google sign-in and cloud workspace synchronization
+are available subject to the configured account access rules.
+
+Bloom Plus integrations have been tested in staging. Live checkout remains
+closed while merchant approval and production payment verification are pending.
+Sandbox payments are simulations, not revenue.
+
+## Current release status
+
+As of 1 January 2027 (R30E.2), the production and staging deployments have
+completed the owner's security and analytics regression checks.
+
+| Milestone | Status |
+| --- | --- |
+| R30A — Staging readiness | Staging Worker configured and tested |
+| R30B — Payments | Sandbox integration tested; merchant approval and live payment verification pending |
+| R30C — Google integrations | Existing OAuth and Calendar configuration tested; final-domain branding review pending |
+| R30D — Production setup | Production Worker, Neon database and private Storage configured and tested |
+| R30E.1 — Security and data protection | Backup verification, local restore drill, security migration and production regression completed |
+| R30E.2 — Analytics and monitoring | Production analytics, weekly retention, capacity reporting and infrastructure monitoring configured and tested |
+| R30E.3 — Product polish | Planned |
+
+No live sales, user-growth claims or uptime guarantees are implied by these
+milestones. The next step is an onboarding and usability review before a broader
+launch.
 
 ## Features
 
@@ -77,11 +99,11 @@ Use these browser-based planners without creating a semester
 or signing in. They run independently of the workspace and
 do not save results to personal study data.
 
-- [Grade & GPA Planner](https://bloom-study-space.vercel.app/gpa-calculator):
+- [Grade & GPA Planner](https://bloom.hellobloomlrn.workers.dev/gpa-calculator):
   calculate weighted course grades, find the score needed to reach
   a target, simulate pending assessment scores, and estimate
   semester and cumulative GPA using credits.
-- [Exam Study Planner](https://bloom-study-space.vercel.app/exam-study-planner):
+- [Exam Study Planner](https://bloom.hellobloomlrn.workers.dev/exam-study-planner):
   set an exam date, topic confidence and difficulty, daily study
   capacity, weekly availability, and unavailable dates. Review
   the suggested schedule and capacity warnings, then download
@@ -303,13 +325,16 @@ saved to the user's personal workspace.
 | Layer | Technology |
 | --- | --- |
 | Frontend | HTML, CSS, Vanilla JavaScript |
-| Backend | Node.js, Express.js |
+| Backend | Node.js, Express.js (local); Cloudflare Workers (hosted) |
 | Database | PostgreSQL (Neon) |
 | Authentication | Google OAuth 2.0 |
 | Local persistence | Browser LocalStorage |
 | Graphics | Canvas 2D, pixel art assets |
 | Testing | Node.js Test Runner, PGlite |
-| Deployment | Vercel |
+| File storage | Supabase Storage (private Study Library) |
+| Payments | Midtrans (sandbox tested; live checkout closed) |
+| Analytics | PostHog (optional, production only) |
+| Deployment | Cloudflare Workers; Vercel (legacy) |
 
 ## Getting Started
 
@@ -349,7 +374,8 @@ With the guest server running, open:
 - [Bloom Plus sample workspace](http://localhost:5173/app?plus=preview)
 
 The explicit loopback preview starts an isolated sample semester. The usual
-`/app` remains Free, and the live website does not load the Plus feature module.
+local guest `/app` remains Free. Hosted Plus access is controlled separately by
+server-verified entitlements and release configuration.
 Pricing is discoverable in the landing header, footer and plan comparison.
 The workspace offers a small Plus link in the sidebar (More on mobile),
 contextual links in Courses, Assessments and Calendar, and a plan summary
@@ -370,25 +396,22 @@ with external resource requests restricted. Only open HTML from trusted
 sources; quiz scores from external files or links are manually recorded.
 
 The proposed pricing is Rp12,900/month or Rp49,000 for a six-month pass.
-The pricing page is a noindex pre-launch page, not a checkout.
-Google Drive, Forms, Calendar connections and in-app/email/calendar
-notification delivery are explicitly simulated, not connected services.
+In this local preview, pricing is informational and does not start a live checkout.
+Integration demonstrations in this preview are simulated; the later R27–R30
+sections document separately tested Storage, billing and Google Calendar workflows.
 
-Before a commercial launch, configure secure server-side billing and
-subscription entitlements, private file storage with per-user authorization,
-Google OAuth scopes/token storage and consent, and reminder delivery.
-Do not enable public Plus access or accept payments until those pieces
-are implemented and tested. No AI API, payment SDK, storage provider,
-or additional Google OAuth scopes are needed for this preview.
+The local preview needs no AI API, payment SDK, storage provider, or additional
+Google OAuth scopes. For current commercial readiness and remaining launch gates,
+see the R30 release status and runbooks.
 
 
 ### Run with PostgreSQL
 
-Configure a local PostgreSQL database and copy
-`.env.example` to `.env`:
+For a fresh clone, configure a separate local PostgreSQL database and create
+`.env` only if it does not already exist. Never overwrite an existing environment:
 
 ```bash
-cp .env.example .env
+test -f .env || cp .env.example .env
 ```
 
 Set `DATABASE_URL` to your database connection string,
@@ -455,7 +478,10 @@ bloom-study-space/
 │   └── schema.sql
 ├── scripts/
 ├── tests/
+├── docs/
 ├── app.mjs
+├── wrangler.jsonc
+├── wrangler.production.jsonc
 ├── vercel.json
 ├── .env.example
 ├── package.json
@@ -464,8 +490,8 @@ bloom-study-space/
 
 The public landing page is served at `/`, the full study
 space at `/app`, and standalone tools at
-`/gpa-calculator` and `/exam-study-planner`. Express,
-the standalone guest server, and Vercel provide the same routes.
+`/gpa-calculator` and `/exam-study-planner`. The local Express and guest servers
+and the hosted Cloudflare Worker serve the application routes.
 Successful Google OAuth sign-in returns users to the full study space.
 
 The landing page uses `public/landing.html` with its own
@@ -483,9 +509,10 @@ The scheduling engine coordinates adaptive spaced
 repetition, assessment preparation, and individual
 study capacity while preserving learning history.
 
-The Express backend provides authenticated workspace
-storage and revision-aware synchronization with
-PostgreSQL.
+The local Express backend and hosted Worker provide authenticated workspace
+storage and revision-aware synchronization with PostgreSQL. Study Library
+file bytes are stored separately in private Supabase Storage. Payment orders
+and verified entitlements are stored in PostgreSQL.
 
 Sample semesters run in an isolated, temporary workspace
 to prevent demonstration activities from affecting
@@ -550,7 +577,7 @@ mobile devices.
 
 ## Product Analytics (Optional)
 
-Bloom uses Vercel Web Analytics for public traffic and PostHog for manually selected product events. Both collectors run only on the official HTTPS production hostname after a visitor actively allows optional analytics. Local development, preview deployments and embedded demo frames are excluded. Visitors can change their choice from the landing/tool footer, welcome screen or workspace Settings; browser Do Not Track and Global Privacy Control signals take precedence.
+The current Cloudflare production website uses the existing PostHog project for manually selected page and product events. The collector runs only on the official HTTPS production hostname after a visitor actively allows optional analytics. Local development, preview deployments and embedded demo frames are excluded. Visitors can change their choice from the landing/tool/pricing/billing footer, welcome screen or workspace Settings; browser Do Not Track and Global Privacy Control signals take precedence.
 
 PostHog receives an anonymous, randomly generated browser identifier and a small allowlist of events and interface categories. It does not receive account identifiers, course names, grades, study notes, form contents or session recordings. Person-profile processing and geolocation enrichment are disabled for those events. No automatic click capture is installed.
 
@@ -561,11 +588,14 @@ PostHog receives an anonymous, randomly generated browser identifier and a small
 | Creating a workspace and first course | `guest_workspace_created`, `personal_workspace_created`, `first_course_added` |
 | Real study activity | `learning_recorded`, `review_completed` |
 | Daily active / returning workspaces | `workspace_active`, `workspace_returned` |
+| Pricing and checkout | `pricing_viewed`, `billing_viewed`, `checkout_started`, `checkout_paid_observed` |
 | Standalone study tools | `study_tool_clicked`, `gpa_tool_opened`, `gpa_calculated`, `exam_tool_opened`, `exam_plan_generated` |
 
 Use PostHog Activity to verify events after deploying, Trends (unique users) for approximate opted-in browser counts, and Funnels to understand discovery, onboarding and first-course activation. Sample reviews are excluded from real learning events. These metrics do not identify individual people or reconstruct historical usage; browsers that decline, block requests, clear storage or use multiple devices affect counts. Daily activity uses UTC dates.
 
-Vercel Web Analytics must be enabled for the project. Use its dashboard for visits, public paths and traffic sources. Only known public page paths without query strings or fragments are passed through the Vercel pageview filter. If the production domain changes, update the explicit hostname allowlist in `public/js/bloom-analytics.js`. The PostHog project token is a public ingestion identifier; never put personal API keys or server secrets in browser code.
+Filter new events by `deployment = cloudflare_production`. Browser-observed checkout results are not accounting records. The old Vercel deployment is separate; the updated collector does not run there. If the production domain changes, update the explicit hostname allowlist in `public/js/bloom-analytics.js`. The PostHog project token is a public ingestion identifier; never put personal API keys or server secrets in browser code.
+
+For account, payment and capacity counts, use `npm run metrics:report -- production` (or `staging` for a separate sandbox report). The local report reads existing database timestamps and verified payment records in a read-only transaction; no public admin API or new database tables are required. See [Analytics & monitoring runbook](docs/R30E-ANALYTICS.md) for deployment, privacy, interpretation and free-plan usage checks.
 
 ## Search Discoverability
 
@@ -575,65 +605,75 @@ metadata, and structured data. `robots.txt` and `sitemap.xml`
 describe the public routes; the workspace entry page uses
 `noindex` to request exclusion from search results.
 
-The public sitemap is available at
-[https://bloom-study-space.vercel.app/sitemap.xml](https://bloom-study-space.vercel.app/sitemap.xml).
-It can be submitted in Google Search Console to help Google
-discover the public pages. Indexing and search rankings are
+The existing SEO metadata and sitemap originate from the legacy Vercel release.
+Before switching the canonical domain or submitting a new sitemap in Google
+Search Console, update the canonical URLs, social metadata, robots and sitemap
+together and verify the final public hostname. Indexing and search rankings are
 not guaranteed.
 
 ## Deployment
 
-Bloom is deployed on Vercel with Neon providing
-hosted PostgreSQL storage.
+Cloudflare Workers is the active hosted environment. The previous Vercel
+deployment is a legacy environment, not the source of production analytics.
+Staging and production use separate release configurations, database targets,
+Storage buckets and secrets.
 
-| Route | Purpose |
+| Environment | Purpose |
 | --- | --- |
-| [Bloom landing page](https://bloom-study-space.vercel.app/) | Interactive demonstrations, feature guides, and FAQ |
-| [Study space](https://bloom-study-space.vercel.app/app) | Workspace, guest mode, sample semester, and authentication |
-| [Grade & GPA Planner](https://bloom-study-space.vercel.app/gpa-calculator) | Standalone course, semester, and cumulative grade planning |
-| [Exam Study Planner](https://bloom-study-space.vercel.app/exam-study-planner) | Standalone exam preparation and downloadable study schedules |
+| [Production](https://bloom.hellobloomlrn.workers.dev) | Public Bloom website, with live checkout closed |
+| [Staging](https://bloom-staging.hellobloomlrn.workers.dev) | Regression checks and sandbox payments |
+| Local (`npm run guest` / `npm start`) | Guest preview or local development with a separate local database |
 
-The production Git branch is `main`. When the GitHub
-repository and that branch are connected to the Vercel
-project, pushing or merging a commit to `main` triggers
-a production deployment. Feature branches can be tested
-with preview deployments before merging.
+The production website exposes the [study space](https://bloom.hellobloomlrn.workers.dev/app),
+[Grade & GPA Planner](https://bloom.hellobloomlrn.workers.dev/gpa-calculator),
+[Exam Study Planner](https://bloom.hellobloomlrn.workers.dev/exam-study-planner) and
+[pricing](https://bloom.hellobloomlrn.workers.dev/pricing).
 
-Before publishing, run `npm test` and verify the changes in the
-local guest workspace. After pushing, check the production
-deployment status and source commit in Vercel's Deployments
-view, then smoke-test the public landing page, study tools,
-and workspace.
+### Release workflow
 
-The production application uses the existing Express
-backend through Vercel's deployment environment.
+1. Review source changes, run `npm test` and `npm run security:check`.
+2. Run `npm run worker:check` and verify that it targets staging.
+3. Deploy staging and complete the relevant functional regression tests.
+4. Back up production if the release involves database changes; verify the
+   backup and any required migration before modifying production.
+5. Perform a production dry run with
+   `npx wrangler deploy --config wrangler.production.jsonc --dry-run`.
+   Verify the Worker name, release environment, existing origin and readiness
+   variables. Keep live checkout closed while payment approval is pending.
+6. Only after review, deploy the tested production build using the existing
+   production configuration and `--keep-vars`, then smoke-test production.
+7. Record the tested Git commit and deployed Worker version. A manual Wrangler
+   deployment does not create a Git commit. Review connected Git deployment
+   integrations before merging into `main`, particularly the legacy Vercel
+   integration.
 
-### Environment Variables
+Keep provider credentials in private local environment files or Worker secrets.
+The example environment file documents variable names, not real values.
+Do not commit database dumps, credentials, encryption keys, private reports
+or user data. Review Wrangler configuration for private values before committing.
 
-| Variable | Purpose |
-| --- | --- |
-| `DATABASE_URL` | PostgreSQL connection string |
-| `APP_ORIGIN` | Application base URL |
-| `GOOGLE_CLIENT_ID` | Google OAuth client identifier |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
-| `BLOOM_ALLOWED_GOOGLE_EMAILS` | Optional Google account allowlist |
+### Operational documentation
 
-Production credentials are managed through Vercel's
-environment variables and are not stored in GitHub.
+- [R30A — Staging setup](docs/R30A-STAGING.md)
+- [R30E.1 — Security and backup runbook](docs/R30E-SECURITY.md)
+- [R30E.2 — Analytics and monitoring runbook](docs/R30E-ANALYTICS.md)
 
-Preview deployments operate in guest mode to keep
-production authentication and database access separate.
+### Maintenance
 
-### Deployment Status
+Review Cloudflare error rates and request usage, Neon database usage,
+Supabase storage and egress, and PostHog product behavior weekly. Keep a
+private, dated snapshot of the read-only production metrics report:
 
-- Frontend and Express backend deployed on Vercel.
-- Hosted PostgreSQL database configured through Neon.
-- Google authentication configured for authorized beta users.
-- Cloud synchronization validated in the hosted environment.
-- Local and production smoke testing completed.
+```bash
+mkdir -p "$HOME/.bloom-metrics"
+npm run metrics:report -- production > "$HOME/.bloom-metrics/bloom-$(date +%Y-%m-%d).json"
+```
 
-Public Google account registration is not currently
-available during the restricted beta period.
+Check that the report succeeded before treating the saved file as a snapshot.
+The baseline report was saved by the owner on 1 January 2027. Internal reports
+remain outside Git; visitor counts from PostHog are approximate opted-in
+browser counts, not registered accounts. Verified payment order values are
+not net revenue.
 
 ## Testing
 
@@ -763,8 +803,11 @@ persistence, and revision conflict handling.
 - [x] Synchronization conflict handling
 - [x] Local end-to-end testing
 - [x] Hosted PostgreSQL configuration
-- [x] Vercel deployment
+- [x] Legacy Vercel deployment
+- [x] Cloudflare staging and production deployment
 - [x] Production smoke testing
+- [x] Security and backup/restore testing
+- [x] Optional product analytics and infrastructure monitoring
 - [x] Hosted beta release
 
 ### Future Development
@@ -772,6 +815,9 @@ persistence, and revision conflict handling.
 - [ ] Further illustration refinement
 - [ ] Further mobile experience improvements
 - [ ] User feedback and usability testing
+- [ ] R30E.3 onboarding, responsive layout and usability polish
+- [ ] Final-domain metadata and OAuth branding review
+- [ ] Midtrans merchant approval and live payment validation
 - [ ] Public launch preparation
 
 ---
@@ -782,15 +828,15 @@ persistence, and revision conflict handling.
 
 ### Privacy policy and feedback
 
-Bloom includes a public [privacy policy](https://bloom-study-space.vercel.app/privacy)
-and a [feedback form](https://bloom-study-space.vercel.app/feedback). Visitors can
+Bloom includes a public [privacy policy](https://bloom.hellobloomlrn.workers.dev/privacy)
+and a [feedback form](https://bloom.hellobloomlrn.workers.dev/feedback). Visitors can
 submit suggestions, bug reports, general feedback and privacy requests without
 signing in or allowing product analytics. A reply email is optional. Neither
 support page initializes the analytics collectors; the feedback endpoint stores
 only the submitted fields, reference ID and timestamp, not account IDs or IPs.
 The form does not send email notifications or expose a public submissions list.
 
-**Production database migration (required before deploying):** open the Neon SQL
+**Historical feedback migration (already applied to the tested release; for a new environment only):** open the Neon SQL
 Editor for Bloom's production database, paste and run the contents of
 `db/feedback.sql`. It is safe to run again and does not change existing workspace
 tables. For a newly configured local database, `npm run db:init` applies both
@@ -1107,6 +1153,6 @@ Official setup references:
 - Midtrans status API: https://docs.midtrans.com/reference/get-transaction-status
 - Komdigi PSE criteria: https://pse.komdigi.go.id/panduan/kriteria-pendaftaran-pse-lingkup-privat
 
-## R30A merchant verification and Workers staging
+## R30A merchant verification and Workers staging (development history)
 
-See [R30A staging setup](docs/R30A-STAGING.md) for the additive database migration, local Snap Popup test, Cloudflare deployment and staged credential setup. The existing application UI and Free planner remain unchanged. Deployment defaults to a locked, staging-only guest website; commercial activation is a separate step.
+See [R30A staging setup](docs/R30A-STAGING.md) for the additive database migration, local Snap Popup test, Cloudflare deployment and staged credential setup. The existing application UI and Free planner remain unchanged. The original deployment scaffold defaults to a locked staging configuration. The current release status and deployment section above supersede the original staging-only instructions; commercial activation remains a separate step.

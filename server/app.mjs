@@ -1,4 +1,5 @@
 import express from 'express';
+import {securityHeaders,isBillingPath,publicBurstAllowed,accountQuota} from './http-protection.mjs';
 import {registerCalendarRoutes} from './calendar-routes.mjs';
 import {registerPaymentRoutes,paymentEnabled} from './payment-routes.mjs';
 import {registerLibraryRoutes} from './library-routes.mjs';
@@ -15,16 +16,18 @@ const publicUser = row => ({id:row.id,email:row.email,displayName:row.display_na
 const err = (res, status, code, message) => res.status(status).json({code,message});
 const expiry = seconds => new Date(Date.now() + seconds * 1000);
 
-export function createApp({config,repo,googleClient,libraryRepo,storage,paymentRepo,midtrans,calendarRepo,calendarProvider,releaseGuard,app=express()}) {
+export function createApp({config,repo,googleClient,libraryRepo,storage,paymentRepo,midtrans,calendarRepo,calendarProvider,releaseGuard,rateLimit,worker=false,app=express()}) {
   app.disable('x-powered-by');
   app.use((req,res,next) => {
     res.set({
-      'X-Content-Type-Options':'nosniff',
-      'Referrer-Policy':'no-referrer',
-      'X-Frame-Options':'DENY',
+      ...securityHeaders({https:config.secureCookie,billing:isBillingPath(req.path)}),
       'Cache-Control':'no-store'
     });
     next();
+  });
+  if(!worker)app.use('/api',(req,res,next)=>{
+    if(publicBurstAllowed(req.originalUrl.split('?')[0],req.socket.remoteAddress,req.method))return next();
+    return res.set('Retry-After','60').status(429).json({code:'RATE_LIMIT',message:'Too many requests. Try again shortly.'});
   });
   app.use('/api/feedback', express.json({limit:'12kb',strict:true}));
   app.use('/api', express.json({limit:'2mb',strict:true}));
@@ -62,6 +65,12 @@ export function createApp({config,repo,googleClient,libraryRepo,storage,paymentR
       if (!user) return err(res,401,'SESSION_EXPIRED','Sign in again to continue syncing.');
       if (!allowedAccount(user.email)) return err(res,403,'ACCESS_RESTRICTED','This account is not approved for the hosted preview.');
       req.bloomUser=user;
+      const quota=accountQuota(req.originalUrl.split('?')[0],req.method);
+      if(rateLimit&&quota){
+        try{
+          if(!await rateLimit(user.id,quota))return res.set('Retry-After',String(quota.seconds)).status(429).json({code:'RATE_LIMIT',message:'Too many requests. Try again shortly.'});
+        }catch{return err(res,503,'SECURITY_OFFLINE','Request protection is temporarily unavailable. Try again.');}
+      }
       next();
     } catch {return err(res,503,'DATABASE_OFFLINE','Database temporarily unavailable. Local changes are kept.');}
   }
