@@ -6,7 +6,7 @@ import {buildConfig} from '../server/config-core.mjs';
 import {validSnapClientKey,midtransProvider} from '../server/midtrans.mjs';
 import {stagingSecrets} from '../scripts/upload-staging-secrets.mjs';
 
-const host='https://bloom-staging.hellobloomlrn.workers.dev';
+const host='https://staging.bloomlrn.app';
 const config=JSON.parse(await readFile(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
 
 test('staging defaults are closed and the release uses its own public client key and credentials',()=>{

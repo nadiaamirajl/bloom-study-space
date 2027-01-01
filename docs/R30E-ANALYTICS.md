@@ -52,7 +52,7 @@ npm run metrics:report -- production
 npx wrangler deploy --config wrangler.production.jsonc --dry-run --outdir .wrangler/dry-run-live
 ```
 
-Check you are targeting `bloom` / `production`, with the current origin `https://bloom.hellobloomlrn.workers.dev`, your existing live database and `BLOOM_LIVE_READY=true`. Keep `BLOOM_LIVE_CHECKOUT_OPEN=false` until Midtrans approves production **and** the live payment readiness checklist is complete. Do not copy sandbox credentials to production. If your existing config name differs, use that existing path instead. Merge the optional logs property only if you choose to enable it.
+Check you are targeting `bloom` / `production`, with the current origin `https://bloomlrn.app`, your existing live database and `BLOOM_LIVE_READY=true`. Keep `BLOOM_LIVE_CHECKOUT_OPEN=false` until Midtrans approves production **and** the live payment readiness checklist is complete. Do not copy sandbox credentials to production. If your existing config name differs, use that existing path instead. Merge the optional logs property only if you choose to enable it.
 
 ```sh
 npx wrangler deploy --config wrangler.production.jsonc --keep-vars

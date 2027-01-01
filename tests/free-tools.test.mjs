@@ -47,7 +47,7 @@ test('both tools have distinct public metadata, real landing links and static he
  assert.ok(landing.indexOf('id="features"')<landing.indexOf('id="free-tools"'));
  assert.ok(landing.indexOf('id="free-tools"')<landing.indexOf('id="guide"'));
  for(const slug of ['gpa-calculator','exam-study-planner']){
-  const html=read(slug+'.html'),url='https://bloom-study-space.vercel.app/'+slug;
+  const html=read(slug+'.html'),url='https://bloomlrn.app/'+slug;
   assert.ok(landing.includes('href="/'+slug+'"'));
   assert.ok(html.includes('<link rel="canonical" href="'+url+'">'));
   assert.match(html,/<meta name="description"/);assert.match(html,/<h1>/);

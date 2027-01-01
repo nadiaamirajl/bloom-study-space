@@ -15,19 +15,19 @@
 </p>
 
 <p align="center">
-  <a href="https://bloom.hellobloomlrn.workers.dev">
+  <a href="https://bloomlrn.app">
     Explore Bloom
   </a>
   ·
-  <a href="https://bloom.hellobloomlrn.workers.dev/app">
+  <a href="https://bloomlrn.app/app">
     Open Study Space
   </a>
 </p>
 
 <p align="center">
-  <a href="https://bloom.hellobloomlrn.workers.dev/gpa-calculator">Grade &amp; GPA Planner</a>
+  <a href="https://bloomlrn.app/gpa-calculator">Grade &amp; GPA Planner</a>
   ·
-  <a href="https://bloom.hellobloomlrn.workers.dev/exam-study-planner">Exam Study Planner</a>
+  <a href="https://bloomlrn.app/exam-study-planner">Exam Study Planner</a>
 </p>
 
 ## About
@@ -99,11 +99,11 @@ Use these browser-based planners without creating a semester
 or signing in. They run independently of the workspace and
 do not save results to personal study data.
 
-- [Grade & GPA Planner](https://bloom.hellobloomlrn.workers.dev/gpa-calculator):
+- [Grade & GPA Planner](https://bloomlrn.app/gpa-calculator):
   calculate weighted course grades, find the score needed to reach
   a target, simulate pending assessment scores, and estimate
   semester and cumulative GPA using credits.
-- [Exam Study Planner](https://bloom.hellobloomlrn.workers.dev/exam-study-planner):
+- [Exam Study Planner](https://bloomlrn.app/exam-study-planner):
   set an exam date, topic confidence and difficulty, daily study
   capacity, weekly availability, and unavailable dates. Review
   the suggested schedule and capacity warnings, then download
@@ -605,11 +605,10 @@ metadata, and structured data. `robots.txt` and `sitemap.xml`
 describe the public routes; the workspace entry page uses
 `noindex` to request exclusion from search results.
 
-The existing SEO metadata and sitemap originate from the legacy Vercel release.
-Before switching the canonical domain or submitting a new sitemap in Google
-Search Console, update the canonical URLs, social metadata, robots and sitemap
-together and verify the final public hostname. Indexing and search rankings are
-not guaranteed.
+The SEO metadata, social previews and sitemap use the canonical production
+domain, `https://bloomlrn.app`. Submit its sitemap in Google Search Console
+after checking the deployed site. Staging and the old Workers hostnames are
+not intended for indexing. Indexing and search rankings are not guaranteed.
 
 ## Deployment
 
@@ -620,14 +619,18 @@ Storage buckets and secrets.
 
 | Environment | Purpose |
 | --- | --- |
-| [Production](https://bloom.hellobloomlrn.workers.dev) | Public Bloom website, with live checkout closed |
-| [Staging](https://bloom-staging.hellobloomlrn.workers.dev) | Regression checks and sandbox payments |
+| [Production](https://bloomlrn.app) | Public Bloom website, with live checkout closed |
+| [Staging](https://staging.bloomlrn.app) | Regression checks and sandbox payments |
 | Local (`npm run guest` / `npm start`) | Guest preview or local development with a separate local database |
 
-The production website exposes the [study space](https://bloom.hellobloomlrn.workers.dev/app),
-[Grade & GPA Planner](https://bloom.hellobloomlrn.workers.dev/gpa-calculator),
-[Exam Study Planner](https://bloom.hellobloomlrn.workers.dev/exam-study-planner) and
-[pricing](https://bloom.hellobloomlrn.workers.dev/pricing).
+The production website exposes the [study space](https://bloomlrn.app/app),
+[Grade & GPA Planner](https://bloomlrn.app/gpa-calculator),
+[Exam Study Planner](https://bloomlrn.app/exam-study-planner) and
+[pricing](https://bloomlrn.app/pricing).
+
+The former Workers URLs remain enabled during migration for existing links,
+local-data export and Midtrans review/webhooks. Use the new domains for sign-in,
+sync and new checkout sessions. See the [domain migration runbook](docs/DOMAIN-MIGRATION.md).
 
 ### Release workflow
 
@@ -638,7 +641,7 @@ The production website exposes the [study space](https://bloom.hellobloomlrn.wor
    backup and any required migration before modifying production.
 5. Perform a production dry run with
    `npx wrangler deploy --config wrangler.production.jsonc --dry-run`.
-   Verify the Worker name, release environment, existing origin and readiness
+   Verify the Worker name, release environment, canonical origin and readiness
    variables. Keep live checkout closed while payment approval is pending.
 6. Only after review, deploy the tested production build using the existing
    production configuration and `--keep-vars`, then smoke-test production.
@@ -828,8 +831,8 @@ persistence, and revision conflict handling.
 
 ### Privacy policy and feedback
 
-Bloom includes a public [privacy policy](https://bloom.hellobloomlrn.workers.dev/privacy)
-and a [feedback form](https://bloom.hellobloomlrn.workers.dev/feedback). Visitors can
+Bloom includes a public [privacy policy](https://bloomlrn.app/privacy)
+and a [feedback form](https://bloomlrn.app/feedback). Visitors can
 submit suggestions, bug reports, general feedback and privacy requests without
 signing in or allowing product analytics. A reply email is optional. Neither
 support page initializes the analytics collectors; the feedback endpoint stores

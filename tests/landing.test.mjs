@@ -99,7 +99,7 @@ get('gradeScenario').value='70';get('gradeScenario').oninput();assert.match(get(
 });
 
 test('SEO metadata points to the public landing page and excludes the workspace',()=>{
- const origin='https://bloom-study-space.vercel.app';
+ const origin='https://bloomlrn.app';
  const landing=read('landing.html'),workspace=read('index.html');
  assert.ok(landing.includes('<link rel="canonical" href="'+origin+'/">'));
  assert.ok(landing.includes('<meta name="robots" content="index, follow, max-image-preview:large">'));

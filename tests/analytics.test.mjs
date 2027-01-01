@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 const source=readFileSync(new URL('../public/js/bloom-analytics.js',import.meta.url),'utf8');
 const key='bloom.analytics.v1.';
-function boot({path='/',host='bloom.hellobloomlrn.workers.dev',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29',enabled=true}={}){
+function boot({path='/',host='bloomlrn.app',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29',enabled=true}={}){
  const requests=[],head=[],body=[],docHandlers={},winHandlers={};
  function element(){
   const children=new Map(),handlers={};
@@ -29,7 +29,7 @@ test('Release gate pauses all analytics even with previously stored consent',()=
  assert.equal(b.analytics,undefined);assert.equal(b.requests.length,0);assert.equal(b.body.length,0);
 });
 test('Only the top-level official HTTPS site can initialize analytics',()=>{
- for(const o of [{host:'localhost',protocol:'http:'},{host:'preview.vercel.app'},{host:'bloom-study-space.vercel.app'},{host:'bloom-staging.hellobloomlrn.workers.dev'},{host:'random.hellobloomlrn.workers.dev'},{iframe:true},{path:'/api/workspace'},{protocol:'http:'}]){
+ for(const o of [{host:'localhost',protocol:'http:'},{host:'preview.vercel.app'},{host:'bloom-study-space.vercel.app'},{host:'staging.bloomlrn.app'},{host:'bloom.hellobloomlrn.workers.dev'},{host:'bloom-staging.hellobloomlrn.workers.dev'},{host:'random.hellobloomlrn.workers.dev'},{iframe:true},{path:'/api/workspace'},{protocol:'http:'}]){
   const b=boot(o);assert.equal(b.analytics,undefined);assert.equal(b.requests.length,0);assert.equal(b.head.length,0);
  }
 });

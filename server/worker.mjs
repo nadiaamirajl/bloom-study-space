@@ -32,6 +32,7 @@ export default {
       }
       return monitorResponse(config.release.mode,path,request.method,await servePublic(request,bindings.ASSETS,{
         staging:config.release.mode==='staging',
+        canonicalOrigin:config.origin,
         async billingAvailable(){
           const {pool,paymentRepo,midtrans}=createRuntime(undefined,config,{worker:true});
           try{return paymentEnabled(config,paymentRepo,midtrans)}finally{await pool?.end()}

@@ -9,7 +9,7 @@
     "dev": "node --watch server/index.mjs",
     "guest": "node scripts/dev-server.mjs",
     "db:init": "node server/init-db.mjs",
-    "test": "node tests/smoke.cjs && node --test tests/backend.test.mjs tests/review-priority.test.mjs tests/study-capacity.test.mjs tests/exam-preparation.test.mjs tests/responsive-ui.test.mjs tests/landing.test.mjs tests/free-tools.test.mjs tests/study-tools-math.test.mjs tests/study-tools-ui.test.mjs tests/workspace-upgrades.test.mjs tests/analytics.test.mjs tests/feedback.test.mjs tests/bloom-plus.test.mjs tests/library-storage.test.mjs tests/payment-sandbox.test.mjs tests/calendar.test.mjs tests/commercial.test.mjs tests/merchant-readiness.test.mjs tests/security.test.mjs tests/metrics-monitoring.test.mjs tests/privacy-rights.test.mjs tests/i18n.test.mjs",
+    "test": "node tests/smoke.cjs && node --test tests/backend.test.mjs tests/review-priority.test.mjs tests/study-capacity.test.mjs tests/exam-preparation.test.mjs tests/responsive-ui.test.mjs tests/landing.test.mjs tests/free-tools.test.mjs tests/study-tools-math.test.mjs tests/study-tools-ui.test.mjs tests/workspace-upgrades.test.mjs tests/analytics.test.mjs tests/feedback.test.mjs tests/bloom-plus.test.mjs tests/library-storage.test.mjs tests/payment-sandbox.test.mjs tests/calendar.test.mjs tests/commercial.test.mjs tests/merchant-readiness.test.mjs tests/security.test.mjs tests/metrics-monitoring.test.mjs tests/privacy-rights.test.mjs tests/i18n.test.mjs tests/domain-migration.test.mjs",
     "test:db": "node --test tests/database.test.mjs",
     "billing:status": "node scripts/commercial-status.mjs",
     "worker:dev": "CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV=false wrangler dev --local",

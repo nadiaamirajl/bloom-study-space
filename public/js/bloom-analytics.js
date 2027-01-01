@@ -5,7 +5,7 @@
  // Keep collection paused until the privacy and provider review is approved.
  const COLLECTION_ENABLED=false;
  if(!COLLECTION_ENABLED)return;
- const hosts=new Set(['bloom.hellobloomlrn.workers.dev']);
+ const hosts=new Set(['bloomlrn.app']);
  const routes={'/':'landing','/landing.html':'landing','/app':'workspace','/app/':'workspace','/index.html':'workspace','/gpa-calculator':'gpa','/gpa-calculator.html':'gpa','/exam-study-planner':'exam','/exam-study-planner.html':'exam','/pricing':'pricing','/pricing/':'pricing','/pricing.html':'pricing','/billing':'billing','/billing/':'billing','/billing.html':'billing'};
  const route=routes[window.location.pathname];
  if(window.top!==window||window.__bloomLandingDemo||window.location.protocol!=='https:'||!hosts.has(window.location.hostname)||!route)return;

@@ -19,7 +19,7 @@ Open `http://localhost:5173/pricing`. Sign in, open billing, accept the terms, s
 
 ## 2. Deploy the public staging site (no payment enabled)
 
-Your existing Hello World Worker is `bloom-staging`. The default config targets `https://bloom-staging.hellobloomlrn.workers.dev`; check your actual Worker URL before deploying. If it differs, update `APP_ORIGIN` and the staging Calendar callback in `wrangler.jsonc` to the exact HTTPS origin.
+The existing Worker is `bloom-staging`. Its canonical custom domain is `https://staging.bloomlrn.app`, declared in `wrangler.jsonc` with the exact APP_ORIGIN and Calendar callback. The previous Workers URL stays enabled for migration and merchant review. See [domain migration](DOMAIN-MIGRATION.md).
 
 ```sh
 npx wrangler login
@@ -27,7 +27,7 @@ npm run worker:check
 npm run worker:deploy
 ```
 
-Log in to the Cloudflare account that owns the existing Worker and remain on the Workers Free plan. The check bundles without publishing; deploy replaces only the `bloom-staging` Worker and uploads `public/` assets. The config is staging-only, with `BLOOM_STAGE_READY=false` and `BLOOM_STAGE_CHECKOUT_OPEN=false`. Do not deploy with live keys. If dashboard variables already exist, verify the two flags after every deploy. Do not add credentials to `wrangler.jsonc`, source files, or Git. Local `.env` values are for Node development; Cloudflare uses its own variables and secrets. For local Worker emulation, don't import local `.env`; use the explicit staging-only `.dev.vars` (gitignored) if needed.
+Log in to the Cloudflare account that owns the existing Worker and remain on the Workers Free plan. The check bundles without publishing; deploy replaces only the `bloom-staging` Worker and uploads `public/` assets. The config is staging-only; for a fresh setup without validated credentials, use `BLOOM_STAGE_READY=false` and `BLOOM_STAGE_CHECKOUT_OPEN=false`. The existing approved-tester staging environment has already enabled readiness and sandbox checkout; preserve those settings unless deliberately closing checkout. Do not deploy with live keys. If dashboard variables already exist, verify the two flags after every deploy. Do not add credentials to `wrangler.jsonc`, source files, or Git. Local `.env` values are for Node development; Cloudflare uses its own variables and secrets. For local Worker emulation, don't import local `.env`; use the explicit staging-only `.dev.vars` (gitignored) if needed.
 
 Open the HTTPS staging URL from an incognito browser. Expected while checkout is closed:
 
@@ -40,18 +40,18 @@ Open the HTTPS staging URL from an incognito browser. Expected while checkout is
 
 Use free allowances only, and stop rather than upgrade if you reach a quota. The existing R29 database and live Free deployment are not staging. Create an empty staging PostgreSQL database with its own connection URL, and a private Supabase bucket `study-materials-staging`. Prefer separate test storage credentials; never reuse a production bucket. Configure Google sign-in for this staging URL using a separate OAuth web client and the exact callback:
 
-`https://bloom-staging.hellobloomlrn.workers.dev/api/auth/google/callback`
+`https://staging.bloomlrn.app/api/auth/google/callback`
 
 Use the separately configured Calendar OAuth project with its own callback:
 
-`https://bloom-staging.hellobloomlrn.workers.dev/api/calendar/google/callback`
+`https://staging.bloomlrn.app/api/calendar/google/callback`
 
 Add any allowed test account(s) to the Google testing audience and Bloom staging allowlist. Set up the **Sandbox** Midtrans Client Key, Server Key and webhook signature secret. The Client Key may be sent to the signed-in browser to initialize Snap. Check the actual Sandbox dashboard; keys on that dashboard can use either `SB-Mid-client-...` or `Mid-client-...`. Never rewrite the key yourself. The staging release still uses Sandbox API and script URLs, independent of the prefix. The Server Key and signature secret must never be exposed to the browser.
 
 Add staging settings locally to your untracked `.env` without replacing the R29 local credentials or default mode. With `BLOOM_STAGE_DATABASE_URL`, `BLOOM_STAGE_GOOGLE_CLIENT_ID`, `BLOOM_STAGE_GOOGLE_CLIENT_SECRET` and `BLOOM_STAGE_EMAILS` configured, initialize the separate staging database explicitly:
 
 ```sh
-BLOOM_RELEASE_MODE=staging APP_ORIGIN=https://bloom-staging.hellobloomlrn.workers.dev BLOOM_STAGE_READY=true npm run db:init
+BLOOM_RELEASE_MODE=staging APP_ORIGIN=https://staging.bloomlrn.app BLOOM_STAGE_READY=true npm run db:init
 ```
 
 This command marks the target database as staging. Do not run it against the local/test or production database. Keep a backup; the release guard refuses a database marked for another environment.
@@ -80,7 +80,7 @@ The Worker config defines APP_ORIGIN, release mode, and Calendar redirect. Confi
 
 Set `BLOOM_STAGE_CHECKOUT_OPEN=true` only when ready to simulate purchases. In Midtrans **Sandbox**, configure payment notification URL as:
 
-`https://bloom-staging.hellobloomlrn.workers.dev/api/billing/notification`
+`https://staging.bloomlrn.app/api/billing/notification`
 
 Complete the same sandbox checklist on the HTTPS URL, including payment status checks, storage, calendar reminders, expired pass recovery and a second account denied access to the first account's order. Keep all `BLOOM_LIVE_*` settings disabled/unset. Restore checkout closed if anything fails. No real payments are taken by this configuration.
 

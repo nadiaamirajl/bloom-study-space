@@ -31,7 +31,7 @@ function workspace(hostname='localhost',search='?plus=preview',fetcher=undefined
  return {run,guest,context,document,listeners,storage};
 }
 test('ordinary Free and live URLs never initialize Plus, even with the preview query',()=>{
- for(const [host,query] of [['bloom-study-space.vercel.app','?plus=preview'],['localhost','']]){
+ for(const [host,query] of [['bloomlrn.app','?plus=preview'],['staging.bloomlrn.app','?plus=preview'],['bloom-study-space.vercel.app','?plus=preview'],['localhost','']]){
   const {run,guest}=workspace(host,query);
   assert.equal(run('typeof window.BloomPlus'),'undefined');
   assert.equal(run('JSON.stringify(state)'),guest);
@@ -111,7 +111,7 @@ test('Free workspace discovery is contextual, non-duplicating and does not chang
  assert.equal(run('document.getElementById("bloomSidebarPlus").hidden'),true);
 });
 test('live plan is informational and explicit Plus sample does not duplicate Free promotions',()=>{
- const live=workspace('bloom-study-space.vercel.app','');
+ const live=workspace('bloomlrn.app','');
  live.run('startWelcomeDemo();setPage("settings")');
  const listener=live.listeners.click.find(fn=>String(fn).includes('data-bloom-plus-plan'));
  listener({target:{closest:s=>s==='[data-bloom-plus-plan]'?{}:null},preventDefault(){}});
@@ -128,7 +128,7 @@ test('pricing contextual links select the matching story with no public upgrade 
   const elements=new Map(),featureButton={disabled:false,textContent:''},plusText={};
   const tabs=[0,1,2].map(i=>({dataset:{bpStory:String(i)},setAttribute(k,v){this[k]=v}}));
   const document={getElementById(id){if(!elements.has(id))elements.set(id,{innerHTML:'',textContent:'',querySelector:s=>s==='[data-bp-feature]'?featureButton:plusText});return elements.get(id)},querySelectorAll:s=>s==='[data-bp-story]'?tabs:[],addEventListener(){}};
-  vm.runInNewContext(read('js/bloom-plus-pricing.js'),{document,location:{hostname:'bloom-study-space.vercel.app',search:'?feature='+feature},URLSearchParams});
+  vm.runInNewContext(read('js/bloom-plus-pricing.js'),{document,location:{hostname:'bloomlrn.app',search:'?feature='+feature},URLSearchParams});
   assert.equal(tabs[story]['aria-pressed'],'true');
   assert.equal(featureButton.disabled,true);
  }

@@ -8,6 +8,9 @@
 		"fetch_redirect_error"
 	],
 	"workers_dev": true,
+	"routes": [
+		{"pattern": "staging.bloomlrn.app", "custom_domain": true}
+	],
 	"preview_urls": false,
 	"assets": {
 		"directory": "./public",
@@ -28,15 +31,17 @@
 			"/gpa-calculator*",
 			"/exam-study-planner*",
 			"/landing.html",
-			"/index.html"
+			"/index.html",
+			"/robots.txt",
+			"/sitemap.xml"
 		]
 	},
 	"vars": {
-		"APP_ORIGIN": "https://bloom-staging.hellobloomlrn.workers.dev",
+		"APP_ORIGIN": "https://staging.bloomlrn.app",
 		"BLOOM_RELEASE_MODE": "staging",
 		"BLOOM_STAGE_READY": "true",
 		"BLOOM_STAGE_CHECKOUT_OPEN": "true",
 		"BLOOM_STAGE_EMAILS": "nadiaamirajl@gmail.com",
-		"BLOOM_STAGE_GOOGLE_CALENDAR_REDIRECT_URI": "https://bloom-staging.hellobloomlrn.workers.dev/api/calendar/google/callback"
+		"BLOOM_STAGE_GOOGLE_CALENDAR_REDIRECT_URI": "https://staging.bloomlrn.app/api/calendar/google/callback"
 	}
 }
