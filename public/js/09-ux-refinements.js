@@ -4,8 +4,9 @@
 const view=()=>document.getElementById('view');
 const icon=(size=17)=>`<svg class="bloom-icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></svg>`;
 const h=(text)=>esc(String(text));
-const detail=(title,content,extra='')=>`<details class="bux-disclosure ${extra}"><summary>${icon(15)}<span>${h(title)}</span>${uiIcon('chevron',13)}</summary><div class="bux-detail-body">${content}</div></details>`;
-const paragraphs=items=>items.map(([a,b])=>`<p><b>${h(a)}</b> ${h(b)}</p>`).join('');
+const uiCopy=text=>h(bloomT(text));
+const detail=(title,content,extra='')=>`<details class="bux-disclosure ${extra}"><summary>${icon(15)}<span>${uiCopy(title)}</span>${uiIcon('chevron',13)}</summary><div class="bux-detail-body">${content}</div></details>`;
+const paragraphs=items=>items.map(([a,b])=>`<p><b>${uiCopy(a)}</b> ${uiCopy(b)}</p>`).join('');
 const guideData={
  dashboard:{label:'Your study space',intro:'Start here for the study sessions you can do today.',tip:'Record learning after studying something new. Review recalls it later. Extra study adds practice without changing review intervals.',items:[
  ['Record learning','After a lecture or self-study, record a topic and the date you first learned it. Regular reviews are planned if its course strategy enables them.'],
@@ -80,7 +81,7 @@ function journeySteps(){
 }
 function helpHTML(selected='start'){
  const steps=journeySteps(),startOpen=selected==='start';
- return `<div id="bux-help-center"><p class="helper">Learn one feature at a time. You can return to this guide whenever you need it.</p><details class="bux-guide-section bux-get-started" ${startOpen?'open':''}><summary><span class="bux-guide-icon">${uiIcon('seed',19)}</span><span><b>Getting started</b><small>${sampleContext?'Try these steps in the sample, then create your own semester.':'A simple path through your first days.'}</small></span>${uiIcon('chevron',16)}</summary><div class="bux-guide-body"><ol class="bux-journey-list">${steps.map((s,i)=>`<li><span class="bux-journey-mark ${!sampleContext&&s.done?'done':''}">${!sampleContext&&s.done?uiIcon('check',14):i+1}</span><div><b>${h(s.name)}${s.optional?' <small>· Optional</small>':''}</b><p>${h(s.desc)}</p><button type="button" class="text-btn" data-bux-nav="${s.page}">Open ${s.page==='dashboard'?'Overview':guideData[s.page]?.label||'page'} ${uiIcon('arrow',13)}</button></div></li>`).join('')}</ol>${sampleContext?'':`<button type="button" class="text-btn" data-bux-checklist>Show setup checklist ${uiIcon('arrow',13)}</button>`}</div></details>${Object.entries(guideData).map(([key,g])=>`<details class="bux-guide-section" ${selected===key?'open':''}><summary><span class="bux-guide-icon">${uiIcon(guideIcon[key],19)}</span><span><b>${h(g.label)}</b><small>${h(g.intro)}</small></span>${uiIcon('chevron',16)}</summary><div class="bux-guide-body">${paragraphs(g.items)}<button type="button" class="text-btn" data-bux-nav="${key==='cumulative'?'cumulative':pageHref[key]}">Open ${key==='review'?'Overview':key==='cumulative'?'Cumulative GPA planner':g.label} ${uiIcon('arrow',14)}</button></div></details>`).join('')}<div class="modal-actions"><button type="button" class="btn primary" data-close>Done</button></div></div>`;
+ return bloomHTML`<div id="bux-help-center"><p class="helper">Learn one feature at a time. You can return to this guide whenever you need it.</p><details class="bux-guide-section bux-get-started" ${startOpen?'open':''}><summary><span class="bux-guide-icon">${uiIcon('seed',19)}</span><span><b>Getting started</b><small>${bloomT(sampleContext?'Try these steps in the sample, then create your own semester.':'A simple path through your first days.')}</small></span>${uiIcon('chevron',16)}</summary><div class="bux-guide-body"><ol class="bux-journey-list">${steps.map((s,i)=>bloomHTML`<li><span class="bux-journey-mark ${!sampleContext&&s.done?'done':''}">${!sampleContext&&s.done?uiIcon('check',14):i+1}</span><div><b>${uiCopy(s.name)}${s.optional?bloomMarkup(' <small>· Optional</small>'):''}</b><p>${uiCopy(s.desc)}</p><button type="button" class="text-btn" data-bux-nav="${s.page}">Open ${s.page==='dashboard'?bloomT('Overview'):bloomT(guideData[s.page]?.label||'page')} ${uiIcon('arrow',13)}</button></div></li>`).join('')}</ol>${sampleContext?'':bloomHTML`<button type="button" class="text-btn" data-bux-checklist>Show setup checklist ${uiIcon('arrow',13)}</button>`}</div></details>${Object.entries(guideData).map(([key,g])=>bloomHTML`<details class="bux-guide-section" ${selected===key?'open':''}><summary><span class="bux-guide-icon">${uiIcon(guideIcon[key],19)}</span><span><b>${uiCopy(g.label)}</b><small>${uiCopy(g.intro)}</small></span>${uiIcon('chevron',16)}</summary><div class="bux-guide-body">${paragraphs(g.items)}<button type="button" class="text-btn" data-bux-nav="${key==='cumulative'?'cumulative':pageHref[key]}">Open ${key==='review'?bloomT('Overview'):key==='cumulative'?bloomT('Cumulative GPA planner'):bloomT(g.label)} ${uiIcon('arrow',14)}</button></div></details>`).join('')}<div class="modal-actions"><button type="button" class="btn primary" data-close>Done</button></div></div>`;
 }
 function openHelp(key){openModal('Help &amp; guide',helpHTML(guideData[key]||key==='start'?key:'start'));}
 /* The first-visit advice is separate from study state. It is never synced or recorded as learning. */
@@ -93,7 +94,7 @@ function overviewHint(){
  if(!state.topics.some(t=>t.learned))return {key:'dashboard-learn',text:'After class, record one topic you have learned. Bloom can then plan your first review.'};
  if(!state.history.length){
   const available=forDate(today),future=state.topics.filter(t=>t.learned&&scheduled(t)).map(t=>scheduled(t)).sort()[0];
-  const tip=available.length?'Your first review is ready. Try recalling the material without your notes, then select the rating that fits.':future?'Your first review is planned for '+fmt(future)+'. You don’t have to relearn everything today.':'Regular reviews are not planned yet. Check your course strategy, exam topics and available study time.';
+  const tip=available.length?'Your first review is ready. Try recalling the material without your notes, then select the rating that fits.':future?bloomText`Your first review is planned for ${fmt(future)}. You don’t have to relearn everything today.`:'Regular reviews are not planned yet. Check your course strategy, exam topics and available study time.';
   return {key:'dashboard-review',text:tip};
  }
  if(!state.exams.length)return {key:'dashboard-exam',text:'When your exam dates are announced, add an assessment and select tested topics so Bloom can prepare a plan.'};
@@ -112,7 +113,7 @@ function shouldShowTip(p,key){
  p.seen.add(key);return true;
 }
 function hintHTML(t,guide){
- return `<aside class="bux-first-tip" data-bux-tip="${h(t.key)}" aria-label="Helpful tip"><span class="bux-tip-icon">${icon(18)}</span><div><p>${h(t.text)}</p><button type="button" class="text-btn" data-bux-help="${h(guide)}">Learn more ${uiIcon('arrow',12)}</button></div><button type="button" class="bux-dismiss" data-bux-dismiss="${h(t.key)}" aria-label="Dismiss this tip">Got it</button></aside>`;
+ return bloomHTML`<aside class="bux-first-tip" data-bux-tip="${h(t.key)}" aria-label="Helpful tip"><span class="bux-tip-icon">${icon(18)}</span><div><p>${uiCopy(t.text)}</p><button type="button" class="text-btn" data-bux-help="${h(guide)}">Learn more ${uiIcon('arrow',12)}</button></div><button type="button" class="bux-dismiss" data-bux-dismiss="${h(t.key)}" aria-label="Dismiss this tip">Got it</button></aside>`;
 }
 function insertTip(){
  const root=view(),p=tipsFor(state),t=getTip(),key=t?.key,visible=shouldShowTip(p,key);
@@ -130,15 +131,15 @@ function reviewExplanation(t){
  if(examFocused(t)){r.kind='focused';r.notes.push('This course uses Exam-focused. Regular reviews are off; use assessment preparation or extra study.');return r;}
  if(topicReviewPaused(t)){r.kind='paused';r.notes.push('Regular reviews are paused after mapped exams have passed. Your study history is saved.');return r;}
  const ex=nextExam(t);
- if(ex&&r.recommended<t.due)r.notes.push('The recommended date moved earlier from '+fmt(t.due)+' because '+ex.name+' is approaching.');
- if(t.manualDate&&r.scheduled===t.manualDate){r.kind='manual';r.notes.push('You manually selected '+fmt(t.manualDate)+', and it fits your study plan.');return r;}
+ if(ex&&r.recommended<t.due)r.notes.push(bloomText`The recommended date moved earlier from ${fmt(t.due)} because ${ex.name} is approaching.`);
+ if(t.manualDate&&r.scheduled===t.manualDate){r.kind='manual';r.notes.push(bloomText`You manually selected ${fmt(t.manualDate)}, and it fits your study plan.`);return r;}
  const pin=validManualDate(t);
  let eligible=[today,pin||r.recommended,pin?'':(t.notBefore||'')].filter(Boolean).sort().at(-1);
  r.day=eligible;
  if(r.recommended<today)r.notes.push('The recommended date has passed. Bloom does not schedule a new review in the past.');
- if(t.notBefore&&t.notBefore>r.recommended)r.notes.push('You postponed this review until '+fmt(t.notBefore)+' or later.');
+ if(t.notBefore&&t.notBefore>r.recommended)r.notes.push(bloomText`You postponed this review until ${fmt(t.notBefore)} or later.`);
  if(t.manualDate&&r.scheduled!==t.manualDate){
-   const valid=validManualDate(t);r.notes.push(valid?'Your requested date ('+fmt(t.manualDate)+') no longer fits the current plan.':'Your previous requested date is no longer eligible: '+manualDateReason(t,t.manualDate));
+   const valid=validManualDate(t);r.notes.push(valid?bloomText`Your requested date (${fmt(t.manualDate)}) no longer fits the current plan.`:bloomText`Your previous requested date is no longer eligible: ${bloomT(manualDateReason(t,t.manualDate))}`);
  }
  if(!r.scheduled||r.scheduled>eligible){
    r.kind=r.scheduled?'deferred':'waiting';
@@ -146,32 +147,32 @@ function reviewExplanation(t){
     const pp=prepPlanFor(eligible),regular=forDate(eligible),limits=dayLimits(eligible);
     const room=pp.slots-regular.length,minutes=pp.minutes-regular.reduce((sum,x)=>sum+x.minutes,0);
     const label=fmt(eligible);
-    if(distributedScheduled(t,eligible)||distributedCompleted(t,eligible))r.notes.push('On '+label+', this topic is already covered by a topic-preparation block.');
+    if(distributedScheduled(t,eligible)||distributedCompleted(t,eligible))r.notes.push(bloomText`On ${label}, this topic is already covered by a topic-preparation block.`);
     else{
-     const parts=[];if(pp.booked.length)parts.push(pp.booked.length+' exam-prep block'+(pp.booked.length===1?'':'s'));if(pp.extras.length)parts.push(pp.extras.length+' extra study block'+(pp.extras.length===1?'':'s'));if(regular.length)parts.push(regular.length+' regular review'+(regular.length===1?'':'s'));if(usedSlots(eligible))parts.push(usedSlots(eligible)+' completed block'+(usedSlots(eligible)===1?'':'s'));
-     if(parts.length)r.notes.push('On '+label+', the plan includes '+parts.join(', ')+'.');
-     if(pp.conflicts.length)r.notes.push('Required exam preparation cannot fit on '+label+'. Bloom reserves this day instead of assigning ordinary reviews.');
-     else if(limits.slots===0)r.notes.push('No study blocks are available on '+label+'.');
-     else if(room<=0)r.notes.push('No study block remains on that date (daily limit: '+limits.slots+').');
-     else if(minutes<t.minutes)r.notes.push('The review needs '+t.minutes+' minutes, but only '+Math.max(0,minutes)+' minutes remain within that day’s time budget.');
+     const parts=[];if(pp.booked.length)parts.push((pp.booked.length===1?bloomText`${pp.booked.length} exam-prep block`:bloomText`${pp.booked.length} exam-prep blocks`));if(pp.extras.length)parts.push((pp.extras.length===1?bloomText`${pp.extras.length} extra study block`:bloomText`${pp.extras.length} extra study blocks`));if(regular.length)parts.push((regular.length===1?bloomText`${regular.length} regular review`:bloomText`${regular.length} regular reviews`));if(usedSlots(eligible))parts.push((usedSlots(eligible)===1?bloomText`${usedSlots(eligible)} completed block`:bloomText`${usedSlots(eligible)} completed blocks`));
+     if(parts.length)r.notes.push(bloomText`On ${label}, the plan includes ${parts.join(', ')}.`);
+     if(pp.conflicts.length)r.notes.push(bloomText`Required exam preparation cannot fit on ${label}. Bloom reserves this day instead of assigning ordinary reviews.`);
+     else if(limits.slots===0)r.notes.push(bloomText`No study blocks are available on ${label}.`);
+     else if(room<=0)r.notes.push(bloomText`No study block remains on that date (daily limit: ${limits.slots}).`);
+     else if(minutes<t.minutes)r.notes.push(bloomText`The review needs ${t.minutes} minutes, but only ${Math.max(0,minutes)} minutes remain within that day’s time budget.`);
      else r.notes.push('The scheduler checks available blocks, urgency, and assessment preparation before allocating a review.');
     }
    }
    if(!r.scheduled)r.notes.push(eligible>addDays(today,90)?'The next eligible date lies outside the 90-day planning window.':'No eligible review slot has been allocated within the next 90 days. Check study limits and any exam-prep conflicts.');
-   else r.notes.push('The next allocated slot is '+fmt(r.scheduled)+'. The original spaced-repetition interval is preserved.');
+   else r.notes.push(bloomText`The next allocated slot is ${fmt(r.scheduled)}. The original spaced-repetition interval is preserved.`);
  }else if(r.scheduled){
    r.kind=r.scheduled>r.recommended?'deferred':'normal';
-   r.notes.push('The review fits on '+fmt(r.scheduled)+' with your current study limits and preparation plan.');
+   r.notes.push(bloomText`The review fits on ${fmt(r.scheduled)} with your current study limits and preparation plan.`);
  }
  return r;
 }
 function explanationHTML(t){
  const r=reviewExplanation(t);
- return `<div class="bux-date-pair"><div><small>Recommended</small><b>${r.recommended?h(fmt(r.recommended)):'—'}</b></div><span aria-hidden="true">${uiIcon('arrow',16)}</span><div><small>Scheduled</small><b>${r.scheduled?h(fmt(r.scheduled)):r.kind==='paused'||r.kind==='focused'?'Paused':'Not scheduled'}</b></div></div>${r.notes.map(n=>`<p>${h(n)}</p>`).join('')}`;
+ return bloomHTML`<div class="bux-date-pair"><div><small>Recommended</small><b>${r.recommended?h(fmt(r.recommended)):'—'}</b></div><span aria-hidden="true">${uiIcon('arrow',16)}</span><div><small>Scheduled</small><b>${r.scheduled?h(fmt(r.scheduled)):bloomT(r.kind==='paused'||r.kind==='focused'?'Paused':'Not scheduled')}</b></div></div>${r.notes.map(n=>`<p>${uiCopy(n)}</p>`).join('')}`;
 }
 function replanExplanation(topics){
  if(!topics.length)return '';
- return detail('Why were reviews moved?',`<div class="bux-replan-list">${topics.map(t=>`<details class="bux-topic-reason"><summary><b>${h(course(t.course).code+' · '+t.title)}</b><small>${scheduled(t)?h(fmt(scheduled(t))):'Needs a slot'} ${uiIcon('chevron',12)}</small></summary><div>${explanationHTML(t)}<button type="button" class="text-btn" data-timeline="${h(t.id)}">Review timeline ${uiIcon('arrow',13)}</button></div></details>`).join('')}</div>`);
+ return detail('Why were reviews moved?',`<div class="bux-replan-list">${topics.map(t=>bloomHTML`<details class="bux-topic-reason"><summary><b>${h(course(t.course).code+' · '+t.title)}</b><small>${scheduled(t)?h(fmt(scheduled(t))):bloomT('Needs a slot')} ${uiIcon('chevron',12)}</small></summary><div>${explanationHTML(t)}<button type="button" class="text-btn" data-timeline="${h(t.id)}">Review timeline ${uiIcon('arrow',13)}</button></div></details>`).join('')}</div>`);
 }
 const pageDetails={
  courses:['Study strategies explained',()=>paragraphs(guideData.courses.items.slice(2,5))],
@@ -216,12 +217,12 @@ render=function(){
  oldRender();
  if(!sampleContext&&(welcomeOpen||state.entryPending===true)){lastVisit=null;return;}
  if(!document.getElementById('bux-help-top')){
-  const top=document.querySelector('.topright');if(top)top.insertAdjacentHTML('afterbegin',`<button type="button" id="bux-help-top" class="bux-top-help" data-bux-help aria-label="Help and guide">${icon(18)}<span>Help</span></button>`);
+  const top=document.querySelector('.topright');if(top)top.insertAdjacentHTML('afterbegin',bloomHTML`<button type="button" id="bux-help-top" class="bux-top-help" data-bux-help aria-label="Help and guide">${icon(18)}<span>Help</span></button>`);
  }
  decoratePage();
 };
 const oldMobileMore=mobileMore;
-mobileMore=function(){oldMobileMore();const l=document.getElementById('modal')?.querySelector('.mobile-more-list');if(l)l.insertAdjacentHTML('beforeend',`<button type="button" class="mobile-more-row" data-bux-help=""><span class="mobile-more-icon">${icon(22)}</span><span><b>Help &amp; guide</b><small>How to use every feature</small></span><span aria-hidden="true">›</span></button>`);};
+mobileMore=function(){oldMobileMore();const l=document.getElementById('modal')?.querySelector('.mobile-more-list');if(l)l.insertAdjacentHTML('beforeend',bloomHTML`<button type="button" class="mobile-more-row" data-bux-help=""><span class="mobile-more-icon">${icon(22)}</span><span><b>Help &amp; guide</b><small>How to use every feature</small></span><span aria-hidden="true">›</span></button>`);};
 /* Collapsed just-in-time help in existing dialogues, no interrupting coach marks. */
 let timelineTopic=null;
 const oldTimeline=timeline;

@@ -33,8 +33,8 @@ export function generatePlan({start,exam,topics,blocks,minutes}){
     if(!groups.has(date))groups.set(date,{date,type:'study',tasks:[]});
     groups.get(date).tasks.push(list[i]);
   }
-  if(days>=2)groups.set(dateString(end-2*DAY),{date:dateString(end-2*DAY),type:'practice',tasks:['Practice (H−2): work through exam-style questions']});
-  groups.set(dateString(end-DAY),{date:dateString(end-DAY),type:'final',tasks:['Final review (H−1): revisit weak topics']});
+  if(days>=2)groups.set(dateString(end-2*DAY),{date:dateString(end-2*DAY),type:'practice',tasks:['Practice (D−2): work through exam-style questions']});
+  groups.set(dateString(end-DAY),{date:dateString(end-DAY),type:'final',tasks:['Final review (D−1): revisit weak topics']});
   groups.set(exam,{date:exam,type:'exam',tasks:[]});
   const preparationBlocks=days>=2?2:1;
   return {days:[...groups.values()],total:list.length,scheduled,unscheduled:list.slice(scheduled),missingPractice:days<2,minutes:(scheduled+preparationBlocks)*minutes,blockMinutes:minutes};
@@ -102,14 +102,14 @@ function initializePlanner(){
       byId('plan-time').textContent=(plan.minutes>=60?Math.floor(plan.minutes/60)+'h ':'')+(plan.minutes%60)+'m';
       const warning=[];
       if(plan.unscheduled.length)warning.push(plan.unscheduled.length+' topic(s) could not fit: '+plan.unscheduled.join(', ')+'. Start earlier or increase the daily block limit.');
-      if(plan.missingPractice)warning.push('There is no separate H−2 practice day available.');
+      if(plan.missingPractice)warning.push(globalThis.BloomI18n?.t('There is no separate D−2 practice day available.')??'There is no separate D−2 practice day available.');
       byId('plan-warning').textContent=warning.join(' ');byId('plan-warning').hidden=!warning.length;
       const container=byId('plan-days');container.replaceChildren();
       for(const day of plan.days){
         const card=document.createElement('article');card.className='plan-day '+day.type;
         const title=document.createElement('h3');title.textContent=humanDate(day.date)+(day.type==='exam'?' · Exam day':' · '+day.tasks.length+' block'+(day.tasks.length===1?'':'s')+' · '+day.tasks.length*plan.blockMinutes+' min');
         card.append(title);
-        if(day.tasks.length){const list=document.createElement('ul');for(const task of day.tasks){const item=document.createElement('li');item.textContent=task;list.append(item);}card.append(list);}
+        if(day.tasks.length){const list=document.createElement('ul');for(const task of day.tasks){const item=document.createElement('li');item.textContent=day.type==='practice'||day.type==='final'?(globalThis.BloomI18n?.t(task)??task):task;list.append(item);}card.append(list);}
         container.append(card);
       }
       byId('plan-output').hidden=false;byId('plan-empty').hidden=true;

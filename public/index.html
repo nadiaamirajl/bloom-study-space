@@ -19,6 +19,7 @@
 <link rel="icon" href="assets/bloom-icon.png" type="image/png">
 <link rel="stylesheet" href="/css/support.css">
 <link rel="stylesheet" href="/css/bloom-plus-discovery.css">
+<link rel="stylesheet" href="/css/bloom-refinement.css">
 </head>
 <body>
 <section class="entry-screen" id="welcomeGate" hidden aria-labelledby="welcomeTitle">
@@ -28,7 +29,7 @@
     <h1 id="welcomeTitle">A little progress,<br>every day.</h1>
     <p>Plan your classes, review what you've learned, and watch your garden grow.</p>
   </div>
-  <div class="entry-actions">
+  <div class="entry-actions"><label class="bloom-language-control"><span>Language</span><select data-bloom-language aria-label="Language"><option value="en">English</option><option value="id" lang="id">Indonesia</option></select></label>
     <h2>Welcome to Bloom</h2>
     <p>Start with one course. Add the rest whenever you're ready.</p>
     <button class="btn primary entry-option" data-welcome-guest><span id="entryGuestLabel">Create my semester</span><small id="entryGuestHint">Continue as guest</small></button>
@@ -36,7 +37,12 @@
     <p class="entry-account-note" id="entryAccountNote">Google sign-in availability is checked when the app loads.</p>
     <div class="entry-divider"></div>
     <button class="text-btn entry-demo" data-welcome-demo><svg class="bloom-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 20v-8m0 1C5 13 3.5 8.5 4 5c5 0 8 2 8 8Zm0 2c0-6 3-8 8-8 .5 4-1 8-8 8Z"/><path d="M8 20h8"/></svg>Explore a sample semester</button>
-    <p class="entry-privacy">Guest progress stays in this browser. You can sign in later.</p><button type="button" class="bloom-analytics-link" data-analytics-preferences hidden>Analytics preferences</button><div class="bloom-support-links"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a><a href="/feedback" target="_blank" rel="noopener">Share feedback</a></div>
+    <div class="entry-privacy">
+      <p><strong>Guest:</strong> progress stays in this browser. <strong>Google:</strong> your account and saved study progress sync across devices.</p>
+      <p class="entry-device-note">On a shared device, use a private browser window. Signing out does not erase saved local copies.</p>
+    </div>
+    <button type="button" class="bloom-analytics-link" data-analytics-preferences hidden>Analytics preferences</button>
+    <div class="bloom-support-links"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a><a href="/terms" target="_blank" rel="noopener">Terms of use</a><a href="/feedback" target="_blank" rel="noopener">Help &amp; feedback</a></div>
   </div>
 </section>
 <div class="app" id="workspaceApp" hidden>
@@ -57,6 +63,8 @@
 <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation" hidden></nav>
 <div class="modal-wrap" id="modalWrap"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="modal" tabindex="-1"></div></div>
 <div class="toast" id="toast" role="status"></div>
+<script defer src="/js/bloom-copy-id.js"></script>
+<script defer src="/js/bloom-i18n.js"></script>
 <script defer src="/js/bloom-analytics.js"></script>
 <script defer src="js/01-state-scheduler.js"></script>
 <script defer src="js/02-workspace-ui.js"></script>

@@ -38,12 +38,12 @@ test('feedback is private, validated, saved without login, and bounded by a shar
   await db.query('UPDATE bloom_feedback_quota SET submissions=60');
   assert.equal((await send(payload)).status,429);
   assert.equal((await db.query('SELECT count(*)::int AS n FROM bloom_feedback')).rows[0].n,2);
-  for(const slug of ['privacy','feedback']){
+  for(const slug of ['privacy','feedback','privacy-request']){
     const response=await fetch(root+'/'+slug);assert.equal(response.status,200);assert.match(await response.text(),/class="support-page"/);
   }
 });
 test('support pages contain no analytics scripts and are linked from existing surfaces',async()=>{
-  for(const slug of ['privacy','feedback']){
+  for(const slug of ['privacy','feedback','privacy-request']){
     const html=await file('public/'+slug+'.html');
     assert.doesNotMatch(html,/bloom-analytics\.js|posthog\.com\/i\/|_vercel\/insights/);
   }
@@ -51,9 +51,10 @@ test('support pages contain no analytics scripts and are linked from existing su
     const html=await file('public/'+slug+'.html');
     assert.match(html,/href="\/privacy"/);assert.match(html,/href="\/feedback"/);
   }
-  assert.match(await file('public/privacy.html'),/feedback\?category=privacy/);
+  assert.match(await file('public/privacy.html'),/href="\/privacy-request"/);
+  assert.match(await file('public/js/cloud.js'),/privacy-request\?type=delete/);
   const routes=JSON.parse(await file('vercel.json')).rewrites;
-  for(const slug of ['privacy','feedback'])assert.ok(routes.some(r=>r.source==='/'+slug&&r.destination==='/'+slug+'.html'));
+  for(const slug of ['privacy','feedback','privacy-request'])assert.ok(routes.some(r=>r.source==='/'+slug&&r.destination==='/'+slug+'.html'));
 });
 test('feedback gracefully reports unavailable storage; it never fakes a successful submission',async t=>{
   const config={origin:'https://bloom.example.test'};
@@ -93,4 +94,41 @@ test('feedback form keeps the draft on failed requests and confirms only saved r
   assert.equal(el('message').value,'');
   el('send-another').listeners.click({});
   assert.equal(el('feedback-form').hidden,false);
+});
+
+test('dedicated privacy requests preselect deletion, switch EN/ID, and confirm receipt only',async()=>{
+  const {runInNewContext}=await import('node:vm');
+  const elements=new Map();
+  function el(id){
+    if(!elements.has(id))elements.set(id,{value:'',textContent:'',hidden:false,disabled:false,listeners:{},addEventListener(name,fn){this.listeners[name]=fn;},focus(){this.focused=true;},reportValidity(){return !!el('request-email').value;},reset(){el('request-email').value='';el('request-details').value='';}});
+    return elements.get(id);
+  }
+  const document={getElementById:el,documentElement:{},querySelectorAll:()=>[{dataset:{copy:'heading'},set textContent(value){el('heading').textContent=value;}}]};
+  let request,response={status:503,json:async()=>({code:'FEEDBACK_OFFLINE'})};
+  runInNewContext(await file('public/js/privacy-request.js'),{
+    document,location:{search:'?type=delete&lang=id'},URLSearchParams,
+    localStorage:{getItem:()=>null,setItem(){}},fetch:async(url,options)=>{request={url,options};return response;}
+  });
+  assert.equal(el('request-type').value,'delete');
+  assert.equal(el('deletion-note').hidden,false);
+  assert.equal(document.documentElement.lang,'id');
+  assert.equal(el('send-request').textContent,'Ajukan penghapusan akun');
+  el('privacy-language').value='en';el('privacy-language').listeners.change();
+  assert.equal(document.documentElement.lang,'en');
+  assert.equal(el('send-request').textContent,'Request account deletion');
+  await el('privacy-request-form').listeners.submit({preventDefault(){}});
+  assert.equal(request,undefined); // contact required
+  el('request-email').value='synthetic@example.test';el('request-details').value='Synthetic request';
+  await el('privacy-request-form').listeners.submit({preventDefault(){}});
+  assert.match(el('request-status').textContent,/preview/);
+  assert.equal(el('request-details').value,'Synthetic request');
+  response={status:201,json:async()=>({ok:true,id:'test-reference'})};
+  await el('privacy-request-form').listeners.submit({preventDefault(){}});
+  assert.equal(request.url,'/api/feedback');
+  assert.equal(request.options.credentials,'omit');
+  const payload=JSON.parse(request.options.body);
+  assert.equal(payload.category,'privacy');assert.equal(payload.area,'account');
+  assert.equal(payload.replyEmail,'synthetic@example.test');assert.match(payload.message,/Privacy request: Delete my Bloom account/);
+  assert.equal(el('privacy-request-form').hidden,true);assert.equal(el('request-success').hidden,false);
+  assert.equal(el('request-reference').textContent,'test-reference');
 });

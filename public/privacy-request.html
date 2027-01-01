@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy &amp; data requests | Bloom Study Space</title>
+<meta name="robots" content="noindex, follow">
+<link rel="icon" href="/assets/bloom-icon.png" type="image/png">
+<link rel="stylesheet" href="/css/landing.css">
+<link rel="stylesheet" href="/css/support.css">
+<script defer src="/js/bloom-copy-id.js"></script>
+<script defer src="/js/bloom-i18n.js"></script>
+<script defer src="/js/privacy-request.js"></script>
+<link rel="stylesheet" href="/css/bloom-refinement.css">
+</head>
+<body class="support-page">
+<header><div class="support-shell support-nav"><a href="/" class="brand"><img src="/assets/bloom-icon.png" width="48" height="48" alt=""><span>bloom<span class="dot">.</span></span></a><div class="row wrap"><label for="privacy-language" data-copy="language">Language</label><select id="privacy-language" style="width:auto"><option value="en" lang="en">English</option><option value="id" lang="id">Indonesia</option></select></div></div></header>
+<div class="support-hero"><div class="support-shell support-hero-inner"><div><a class="text-btn" href="/app" data-copy="back">Back to Bloom</a><h1 data-copy="heading">Privacy &amp; data requests</h1><p data-copy="intro">Request a copy of your data, make a correction, or ask us to delete your Bloom account.</p></div><img src="/assets/owl-idle.png" width="110" height="110" alt=""></div></div>
+<main class="support-shell"><section class="support-card" aria-labelledby="request-title">
+<h2 id="request-title" data-copy="formTitle">Submit a request</h2>
+<div class="support-note"><p data-copy="notice">We verify account ownership before disclosing or changing data. Submitting a request does not immediately delete your account. You can export your workspace before requesting deletion.</p></div>
+<form id="privacy-request-form" method="post" action="/api/feedback">
+<div><label for="request-type" data-copy="type">Request type</label><select id="request-type" required><option value="access" data-copy="access">Access / copy my data</option><option value="correct" data-copy="correct">Correct my data</option><option value="restrict" data-copy="restrict">Restrict processing</option><option value="withdraw" data-copy="withdraw">Withdraw consent</option><option value="delete" data-copy="delete">Delete my Bloom account</option><option value="other" data-copy="other">Other privacy request</option></select></div>
+<div id="deletion-note" class="support-note" hidden><p data-copy="deleteNotice">Account deletion removes access to your Bloom account and saved cloud workspace after verification and review. Some payment records may need to be retained; browser copies and previously synced Google Calendar events require separate removal. Do not submit this request just to sign out.</p></div>
+<div><label for="request-email" data-copy="email">Account or contact email</label><input id="request-email" type="email" autocomplete="email" maxlength="254" required placeholder="you@example.com"><p class="support-hint" data-copy="emailHint">Use the email associated with your Bloom account, or a reachable email if you use Guest Mode.</p></div>
+<div><label for="request-details" data-copy="details">Additional details (optional)</label><textarea id="request-details" rows="4" maxlength="1700"></textarea><p class="support-hint" data-copy="detailsHint">Do not send passwords, OTPs, ID documents or private study files.</p></div>
+<div class="support-trap" aria-hidden="true"><label for="website">Leave blank</label><input id="website" tabindex="-1" autocomplete="off"></div>
+<div class="support-note"><p data-copy="processing">Your request and email are stored privately for review and follow-up. We will contact you to verify your identity and explain any remaining steps.</p><a href="/privacy" data-copy="policy">Privacy policy</a></div>
+<div class="support-actions"><button id="send-request" type="submit" class="btn primary" data-copy="submit" disabled>Submit privacy request</button></div>
+<p id="request-status" class="support-status" role="alert" hidden></p>
+<noscript><p>JavaScript is required to submit here. Email <a href="mailto:hellobloomlrn@gmail.com">hellobloomlrn@gmail.com</a> instead.</p></noscript>
+</form>
+<div id="request-success" class="support-success" tabindex="-1" hidden><h2 data-copy="success">Request received</h2><p data-copy="successHint">Your request was saved, not executed. Keep this reference for follow-up with Bloom.</p><code id="request-reference"></code><a class="btn green" href="/app" data-copy="back">Back to Bloom</a></div>
+<p class="support-hint"><span data-copy="contact">Need another way to contact us?</span> <a href="mailto:hellobloomlrn@gmail.com">hellobloomlrn@gmail.com</a></p>
+</section></main>
+</body>
+</html>

@@ -304,3 +304,15 @@ console.log('PASS: accessible Assessment/Deadlines tab switching by click and ke
 
 run('state=copy(state);');assert.equal(run('test.assessmentView(state).course'),'all');assert.equal(run('test.assessmentView(state).past'),false);assert.equal(run('test.assessmentView(state).tab'),'assessments');assert.equal(run('test.courseDisclosureSet(state).size'),0);
 console.log('PASS: Course overview collapses topics and course actions without hiding urgent deadline alerts; selected course is unchanged; assessment filters, chronological grouping, past disclosure, hidden-attention warning, deadlines/readiness and sample isolation.');
+
+// Render the real contextual guide in Indonesian. Language is UI-only.
+storage.set('bloom.ui.language.v1','id');
+for(const name of ['bloom-copy-id','bloom-i18n'])vm.runInContext(readFileSync(new URL('../public/js/'+name+'.js',import.meta.url),'utf8'),context);
+const beforeLocale=run('JSON.stringify(state)'),guideID=run("ux.helpHTML('start')");
+assert.match(guideID,/Pelajari satu fitur dulu/);
+assert.match(guideID,/Bagi bahan belajar menjadi materi kuliah/);
+assert.match(guideID,/Rencanakan IPK dari beberapa semester/);
+assert.doesNotMatch(guideID,/After a lecture|Choose exactly which topics|The weighted average|Guest progress stays/);
+assert.equal(run('JSON.stringify(state)'),beforeLocale);
+assert.match(run("ux.hintHTML({key:'courses',text:ux.guideData.courses.tip},'courses')"),/Mulai dengan satu mata kuliah dan satu materi/);
+console.log('PASS: Indonesian guide and contextual hints render without changing study data.');

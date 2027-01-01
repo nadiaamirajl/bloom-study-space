@@ -1,3 +1,8 @@
+// Localize presentation copy only; data and scheduler enums remain canonical.
+const bloomT=value=>globalThis.BloomI18n?.t(value)??value;
+const bloomHTML=(parts,...values)=>globalThis.BloomI18n?.html(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+const bloomMarkup=value=>globalThis.BloomI18n?.markup(value)??value;
+const bloomText=(parts,...values)=>globalThis.BloomI18n?.text(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
 // Bloom | 01-state-scheduler.js
 
 const $=s=>document.querySelector(s), esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
@@ -6,7 +11,7 @@ const parse=d=>new Date(d+'T12:00:00');
 const addDays=(s,n)=>{let d=parse(s);d.setDate(d.getDate()+n);return dateKey(d)};
 const dayDiff=(a,b)=>Math.round((parse(a)-parse(b))/86400000);
 let today=dateKey();
-const fmt=(s,opt={day:'numeric',month:'short'})=>parse(s).toLocaleDateString('en-US',opt);
+const fmt=(s,opt={day:'numeric',month:'short'})=>parse(s).toLocaleDateString(globalThis.BloomI18n?.locale||'en-US',opt);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const KEYS={again:'Again',hard:'Hard',good:'Good',easy:'Easy'};
 const modes={concept:'Concept recall',memory:'Active recall',math:'Problem solving',code:'Coding practice',mixed:'Mixed practice'};
@@ -64,7 +69,7 @@ const strategyLabel=c=>studyStrategies[studyStrategy(c)].label;
 function setCourseStrategy(c,value){c.reviewRetention=normalizeStrategy(value);planCache=null;}
 function strategyField(id,value='exam'){
  const current=normalizeStrategy(value);
- return `<fieldset class="field strategy-field" id="${id}Choices"><legend>Study strategy</legend><div class="strategy-note"><b>Exam preparation is included in every strategy.</b><small>Add an exam date and select its topics. Your choice below controls regular reviews.</small></div><input type="hidden" id="${id}" value="${current}">${Object.entries(studyStrategies).map(([key,option])=>`<label class="strategy-option"><input type="radio" name="${id}Option" value="${key}" ${key===current?'checked':''}><span><b>${option.label}</b><small>${option.description}</small></span></label>`).join('')}<small>You can change this anytime. Your completed study history stays saved.</small></fieldset>`;
+ return bloomHTML`<fieldset class="field strategy-field" id="${id}Choices"><legend>Study strategy</legend><div class="strategy-note"><b>Exam preparation is included in every strategy.</b><small>Add an exam date and select its topics. Your choice below controls regular reviews.</small></div><input type="hidden" id="${id}" value="${current}">${Object.entries(studyStrategies).map(([key,option])=>`<label class="strategy-option"><input type="radio" name="${id}Option" value="${key}" ${key===current?'checked':''}><span><b>${bloomT(option.label)}</b><small>${bloomT(option.description)}</small></span></label>`).join('')}<small>You can change this anytime. Your completed study history stays saved.</small></fieldset>`;
 }
 function bindStrategyField(id,onChange){
  const field=$('#'+id+'Choices'),value=$('#'+id);if(!field||!value)return;
@@ -87,17 +92,17 @@ function suggestScope(e,s=state){if(!validDate(e.date))return {ids:[],reason:'Ad
 let mappingCourse=null,mappingDraft=[],mappingBase='',mappingRetention='exam';
 function mappingSnapshot(){return JSON.stringify([mappingDraft,mappingRetention])}
 function mapDirty(){return mappingSnapshot()!==mappingBase}
-function openAssessmentMapping(cid){if(!state.courses.length){notify('Add a course first.');return;}if(page==='mapping'&&mapDirty()&&!confirm('Discard unsaved exam topic changes?'))return;mappingCourse=state.courses.some(c=>c.id===cid)?cid:(state.exams.find(e=>!scopeKnown(e))?.course||state.courses[0].id);mappingDraft=state.exams.filter(e=>e.course===mappingCourse).map(e=>({...e,scope:[...(e.scope||[])],scopeMode:scopeMode(e)})).sort((a,b)=>a.date.localeCompare(b.date));mappingRetention=studyStrategy(course(mappingCourse));mappingBase=mappingSnapshot();mobileMappingExam=null;closeModal();setPage('mapping');}
+function openAssessmentMapping(cid){if(!state.courses.length){notify('Add a course first.');return;}if(page==='mapping'&&mapDirty()&&!confirm(bloomT('Discard unsaved exam topic changes?')))return;mappingCourse=state.courses.some(c=>c.id===cid)?cid:(state.exams.find(e=>!scopeKnown(e))?.course||state.courses[0].id);mappingDraft=state.exams.filter(e=>e.course===mappingCourse).map(e=>({...e,scope:[...(e.scope||[])],scopeMode:scopeMode(e)})).sort((a,b)=>a.date.localeCompare(b.date));mappingRetention=studyStrategy(course(mappingCourse));mappingBase=mappingSnapshot();mobileMappingExam=null;closeModal();setPage('mapping');}
 function mapChange(id,mode){let e=mappingDraft.find(e=>e.id===id);if(!e)return;if(mode==='suggest'){let x=suggestScope(e);if(!x.ids.length){notify('No dated topics to suggest. Select topics manually.');return;}e.scope=x.ids;e.scopeMode='custom';e.suggested=true;}else{e.scope=[];e.scopeMode=mode;delete e.suggested;}render();}
 function saveMapping(){for(const d of mappingDraft){const e=state.exams.find(x=>x.id===d.id);if(e){e.scope=[...d.scope];e.scopeMode=scopeMode(d);delete d.suggested;}}const c=state.courses.find(c=>c.id===mappingCourse);if(c)setCourseStrategy(c,mappingRetention);mappingBase=mappingSnapshot();save();render();notify('Exam topics saved. Your study plan is updated.');}
 function mapping(){const c=course(mappingCourse),ts=state.topics.filter(t=>t.course===mappingCourse),es=mappingDraft,unknown=es.filter(e=>!scopeKnown(e)).length;
-$('#view').innerHTML=`<div class="heading"><div><button class="text-btn" data-page="assessments">← Assessments</button><h1>Select exam topics</h1><p>Choose a course and select the topics tested in each exam. A topic can belong to several exams.</p></div></div><section class="panel map-panel"><div class="map-toolbar"><div class="field"><label for="mapCourse">Course</label><select id="mapCourse">${courseOptions(mappingCourse)}</select></div>${es.length?`<button class="btn small" id="mapSuggest">Suggest exam topics</button>`:''}</div>${es.length? `<div class="map-hint"><span class="dot" style="background:${c.color}"></span><div><b>${unknown?unknown+' assessment'+(unknown===1?' needs':'s need')+' topic selection':'All exam topics selected'}</b><p>Suggestions use class dates. Check your syllabus (BRP) before saving.</p></div></div>${mobileMappingHTML(es,ts)}<div class="map-scroll"><table class="map-table"><thead><tr><th>Topic <small>${ts.length} topics</small></th>${es.map(e=>`<th><b>${esc(e.name)}</b><small>${validDate(e.date)?fmt(e.date):'Date missing'}</small><span class="map-status ${scopeKnown(e)?'known':'pending'}">${e.suggested?'Suggested · '+e.scope.length:scopeLabel(e)}</span>${e.suggested?`<small class="map-reason">${esc(suggestScope(e).reason)}</small>`:''}<div class="map-actions"><button class="text-btn" data-map-suggest="${esc(e.id)}" title="${esc(suggestScope(e).reason)}">Suggest</button><button class="text-btn" data-map-all="${esc(e.id)}">All topics</button><button class="text-btn" data-map-clear="${esc(e.id)}">Clear</button></div></th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr><th><b>${esc(t.title)}</b><small>${t.classDate?fmt(t.classDate):'No class date'}</small></th>${es.map(e=>`<td><input type="checkbox" aria-label="${esc(t.title+' in '+e.name)}" data-map-exam="${esc(e.id)}" data-map-topic="${esc(t.id)}" ${examIncludes(e,t)?'checked':''}></td>`).join('')}</tr>`).join('')||'<tr><td colspan="99">No topics yet. Add or import topics in Courses.</td></tr>'}</tbody></table></div><div class="map-footer">${strategyField('mapRetention',mappingRetention)}<button class="btn primary" data-map-save>Save exam topics</button></div>`:'<div class="empty">No assessments for this course yet. Add a quiz or exam in Assessments first.</div>'}</section>`;
+$('#view').innerHTML=bloomHTML`<div class="heading"><div><button class="text-btn" data-page="assessments">← Assessments</button><h1>Select exam topics</h1><p>Choose a course and select the topics tested in each exam. A topic can belong to several exams.</p></div></div><section class="panel map-panel"><div class="map-toolbar"><div class="field"><label for="mapCourse">Course</label><select id="mapCourse">${courseOptions(mappingCourse)}</select></div>${es.length?bloomHTML`<button class="btn small" id="mapSuggest">Suggest exam topics</button>`:''}</div>${es.length? bloomHTML`<div class="map-hint"><span class="dot" style="background:${c.color}"></span><div><b>${unknown?unknown+' assessment'+(unknown===1?' needs':'s need')+' topic selection':bloomT('All exam topics selected')}</b><p>Suggestions use class dates. Check your syllabus (BRP) before saving.</p></div></div>${mobileMappingHTML(es,ts)}<div class="map-scroll"><table class="map-table"><thead><tr><th>Topic <small>${ts.length} topics</small></th>${es.map(e=>bloomHTML`<th><b>${esc(e.name)}</b><small>${validDate(e.date)?fmt(e.date):bloomT('Date missing')}</small><span class="map-status ${scopeKnown(e)?'known':'pending'}">${e.suggested?'Suggested · '+e.scope.length:scopeLabel(e)}</span>${e.suggested?`<small class="map-reason">${esc(suggestScope(e).reason)}</small>`:''}<div class="map-actions"><button class="text-btn" data-map-suggest="${esc(e.id)}" title="${esc(suggestScope(e).reason)}">Suggest</button><button class="text-btn" data-map-all="${esc(e.id)}">All topics</button><button class="text-btn" data-map-clear="${esc(e.id)}">Clear</button></div></th>`).join('')}</tr></thead><tbody>${ts.map(t=>`<tr><th><b>${esc(t.title)}</b><small>${t.classDate?fmt(t.classDate):'No class date'}</small></th>${es.map(e=>bloomHTML`<td><input type="checkbox" aria-label="${esc(t.title+' in '+e.name)}" data-map-exam="${esc(e.id)}" data-map-topic="${esc(t.id)}" ${examIncludes(e,t)?'checked':''}></td>`).join('')}</tr>`).join('')||bloomMarkup('<tr><td colspan="99">No topics yet. Add or import topics in Courses.</td></tr>')}</tbody></table></div><div class="map-footer">${strategyField('mapRetention',mappingRetention)}<button class="btn primary" data-map-save>Save exam topics</button></div>`:bloomMarkup('<div class="empty">No assessments for this course yet. Add a quiz or exam in Assessments first.</div>')}</section>`;
 $('#mapCourse').onchange=()=>{const old=mappingCourse;openAssessmentMapping($('#mapCourse').value);if(mappingCourse===old)$('#mapCourse').value=old;};
 if($('#mobileExamSelect'))$('#mobileExamSelect').onchange=()=>{mobileMappingExam=$('#mobileExamSelect').value;render();};
 bindStrategyField('mapRetention',value=>mappingRetention=value);
 if($('#mapSuggest'))$('#mapSuggest').onclick=()=>{let n=0;for(const e of es.filter(x=>!scopeKnown(x))){const x=suggestScope(e);if(x.ids.length){e.scope=x.ids;e.scopeMode='custom';e.suggested=true;n++;}}render();notify(n?n+' exams have suggested topics. Check and save.':'No dated topics to suggest. Select them manually.');};
 }
-function scopeFields(e,topics){return `<div class="field"><label for="scopeChoice">Which topics will be tested?</label><select id="scopeChoice"><option value="unknown" ${scopeMode(e)==='unknown'?'selected':''}>Choose later</option><option value="custom" ${scopeMode(e)==='custom'?'selected':''}>Select specific topics</option><option value="all" ${scopeMode(e)==='all'?'selected':''}>All course topics</option></select><small>Select the topics tested, or choose them later. Practice is planned 2 days before the exam (H−2), final review 1 day before (H−1). Midterms and finals also get earlier topic study.</small></div><div class="field" id="scopeChecks"><div class="checklist" id="scopeList">${topics.map(t=>`<label><input type="checkbox" value="${esc(t.id)}" ${(e.scope||[]).includes(t.id)?'checked':''}>${esc(t.title)}</label>`).join('')||'<p>No topics yet.</p>'}</div></div>`;}
+function scopeFields(e,topics){return bloomHTML`<div class="field"><label for="scopeChoice">Which topics will be tested?</label><select id="scopeChoice"><option value="unknown" ${scopeMode(e)==='unknown'?'selected':''}>Choose later</option><option value="custom" ${scopeMode(e)==='custom'?'selected':''}>Select specific topics</option><option value="all" ${scopeMode(e)==='all'?'selected':''}>All course topics</option></select><small>Select the topics tested, or choose them later. Practice is planned 2 days before the exam (D−2), final review 1 day before (D−1). Midterms and finals also get earlier topic study.</small></div><div class="field" id="scopeChecks"><div class="checklist" id="scopeList">${topics.map(t=>`<label><input type="checkbox" value="${esc(t.id)}" ${(e.scope||[]).includes(t.id)?'checked':''}>${esc(t.title)}</label>`).join('')||bloomMarkup('<p>No topics yet.</p>')}</div></div>`;}
 function initScopeChoice(){const update=()=>{$('#scopeChecks').hidden=$('#scopeChoice').value!=='custom';};$('#scopeChoice').onchange=update;update();}
 function readScope(){const mode=$('#scopeChoice').value,scope=mode==='custom'?[...$('#scopeList').querySelectorAll('input:checked')].map(x=>x.value):[];if(mode==='custom'&&!scope.length){notify('Select a topic or choose Choose later.');return null;}return {scope,scopeMode:mode};}
 
@@ -108,7 +113,7 @@ const lastSession=t=>state.history.filter(h=>h.topic===t.id).sort((a,b)=>a.date.
 const lastRating=t=>lastSession(t)?.rating;
 const independent=t=>['good','easy'].includes(lastRating(t));
 const assessmentStats=e=>{const ts=examTopics(e);return {total:ts.length,learned:ts.filter(t=>t.learned).length,reviewed:ts.filter(t=>t.learned&&t.reviews>0).length,independent:ts.filter(t=>t.learned&&independent(t)).length}};
-const countdown=(d,when=today)=>{const n=dayDiff(d,when);return n===0?'Today':n===1?'Tomorrow':n<0?Math.abs(n)+' days ago':n+' days left'};
+const countdown=(d,when=today)=>{const n=dayDiff(d,when);return n===0?bloomT('Today'):n===1?bloomT('Tomorrow'):n<0?bloomText`${Math.abs(n)} days ago`:bloomText`${n} days left`};
 const recentIndependent=(t,e)=>{const h=lastSession(t);return !!(h&&['good','easy'].includes(h.rating)&&h.date>=addDays(e.date,-3)&&h.date<e.date)};
 function effectiveDue(t){
  if(!t.due||!t.learned)return t.due;const exam=nextExam(t);if(!exam||recentIndependent(t,exam))return t.due;
@@ -116,9 +121,9 @@ function effectiveDue(t){
  return adjusted<t.due?adjusted:t.due;
 }
 function targetStatus(t,e=nextExam(t)){if(!e)return 'No exam date linked';const prep=topicPrepGroup(t,e);if(prep)return 'Topic preparation · '+fmt(prep.date);if(examFocused(t))return 'Exam-focused · Final review '+prepStatusLabel(prepStatus(examPrepItems(e)[1])).toLowerCase();if(!t.learned)return 'Learn this topic first';const n=scheduled(t),h1=examPrepItems(e)[1],status=prepStatus(h1);if(recentIndependent(t,e)&&(!n||n>=e.date))return 'Recent Good / Easy review completed';if(n&&n<e.date)return 'Topic review planned before exam';if(status==='Reserved')return 'Final review scheduled';if(status==='Completed')return 'Final review completed';return 'Needs a review slot before exam'}
-function targetLine(t){if(topicReviewPaused(t)&&!examFocused(t))return '<span class="target-line no-target">Exams passed · reviews paused</span>';const e=nextExam(t);return e?`<button class="target-line" data-goal="${esc(e.id)}"><span class="target-symbol">${uiIcon('goal',14)}</span> ${esc(e.name)} · ${fmt(e.date)} · ${countdown(e.date)}</button>`:`<button class="target-line no-target" data-open-mapping="${esc(t.course)}">Select exam topics</button>`}
-function targetBlock(t){if(topicReviewPaused(t)&&!examFocused(t))return `<div class="target-block no-goal"><div><b>Reviews paused</b><small>Your linked exams have passed. Study history is saved.</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Select exam topics</button></div>`;const goals=targetsFor(t),e=goals[0];if(!e)return `<div class="target-block no-goal"><div><span class="target-kicker">TARGET ASSESSMENT</span><b>No upcoming exam linked</b><small>${examFocused(t)?'Regular reviews are off. Select exam topics to see exam preparation.':'Select which exam tests this topic.'}</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Select exam topics</button></div>`;
-return `<div class="target-block"><div class="target-date"><b>${parse(e.date).getDate()}</b><span>${fmt(e.date,{month:'short'})}</span></div><div class="target-main"><span class="target-kicker">NEXT TARGET</span><b>${esc(e.name)} · ${esc(course(e.course).code)}</b><small>${countdown(e.date)} · ${targetStatus(t,e)}</small><small>${examPrepDates(e)}</small>${goals.length>1?`<small>Also assessed in ${goals.slice(1).map(x=>esc(x.name)+' · '+fmt(x.date)).join(', ')}</small>`:''}</div><button class="text-btn" data-goal="${esc(e.id)}">View goal →</button></div>`}
+function targetLine(t){if(topicReviewPaused(t)&&!examFocused(t))return bloomMarkup('<span class="target-line no-target">Exams passed · reviews paused</span>');const e=nextExam(t);return e?`<button class="target-line" data-goal="${esc(e.id)}"><span class="target-symbol">${uiIcon('goal',14)}</span> ${esc(e.name)} · ${fmt(e.date)} · ${countdown(e.date)}</button>`:bloomHTML`<button class="target-line no-target" data-open-mapping="${esc(t.course)}">Select exam topics</button>`}
+function targetBlock(t){if(topicReviewPaused(t)&&!examFocused(t))return bloomHTML`<div class="target-block no-goal"><div><b>Reviews paused</b><small>Your linked exams have passed. Study history is saved.</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Select exam topics</button></div>`;const goals=targetsFor(t),e=goals[0];if(!e)return bloomHTML`<div class="target-block no-goal"><div><span class="target-kicker">TARGET ASSESSMENT</span><b>No upcoming exam linked</b><small>${examFocused(t)?bloomT('Regular reviews are off. Select exam topics to see exam preparation.'):bloomT('Select which exam tests this topic.')}</small></div><button class="btn small" data-open-mapping="${esc(t.course)}">Select exam topics</button></div>`;
+return bloomHTML`<div class="target-block"><div class="target-date"><b>${parse(e.date).getDate()}</b><span>${fmt(e.date,{month:'short'})}</span></div><div class="target-main"><span class="target-kicker">NEXT TARGET</span><b>${esc(e.name)} · ${esc(course(e.course).code)}</b><small>${countdown(e.date)} · ${bloomT(targetStatus(t,e))}</small><small>${examPrepDates(e)}</small>${goals.length>1?bloomHTML`<small>Also assessed in ${goals.slice(1).map(x=>esc(x.name)+' · '+fmt(x.date)).join(', ')}</small>`:''}</div><button class="text-btn" data-goal="${esc(e.id)}">View goal →</button></div>`}
 
 // Score eligible reviews; do not alter their ideal SRS dates or intervals.
 const priority=(t,day)=>{
@@ -179,14 +184,14 @@ function fixedPrepPlanFor(day){
  for(const x of pendingExtra){if(slots>=1&&minutes>=x.minutes){extras.push(x);slots--;minutes-=x.minutes;}else extraConflicts.push(x);}
  return {booked,conflicts,missed:[],extras,extraConflicts,extraMissed:[],slots,minutes};
 }
-// Major exam topic preparation is a separate layer; H−2/H−1 stay fixed.
+// Major exam topic preparation is a separate layer; D−2/D−1 stay fixed.
 const majorExam=e=>['midterm','final'].includes(assessmentKind(e));
 const prepDays=e=>Number.isInteger(e.prepDays)&&e.prepDays>=3&&e.prepDays<=60?e.prepDays:14;
 const prepTopicsPerBlock=e=>Number.isInteger(e.prepTopicsPerBlock)&&e.prepTopicsPerBlock>=1&&e.prepTopicsPerBlock<=3?e.prepTopicsPerBlock:2;
 const prepStart=e=>addDays(e.date,-prepDays(e));
 const prepEnd=e=>addDays(e.date,-3);
-// Prefer completion by H−7 for the default 14-day preparation period.
-// For custom periods, reserve roughly the latter half as a buffer, until H−3.
+// Prefer completion by D−7 for the default 14-day preparation period.
+// For custom periods, reserve roughly the latter half as a buffer, until D−3.
 const prepPreferredEnd=e=>addDays(e.date,-Math.max(3,Math.ceil(prepDays(e)/2)));
 const groupId=g=>g.id||g.course;
 const groupScope=g=>[...new Map(g.items.flatMap(x=>x.stage==='distributed'?examTopics(x.exam).filter(t=>x.topicIds.includes(t.id)):examTopics(x.exam)).map(t=>[t.id,t])).values()];
@@ -198,8 +203,8 @@ const majorPrepStatusLabel=status=>({
  'Outside planning window':'Beyond planning window',
  'Preparation window ended':'Preparation period ended'
 }[status]||status);
-const prepStageLabel=stage=>stage==='distributed'?'Topic prep':stage==='study'?'Practice (H−2)':'Final review (H−1)';
-const examPrepDates=e=>'Practice: '+fmt(addDays(e.date,-2))+' · Final review: '+fmt(addDays(e.date,-1));
+const prepStageLabel=stage=>bloomT(stage==='distributed'?'Topic prep':stage==='study'?'Practice (D−2)':'Final review (D−1)');
+const examPrepDates=e=>bloomText`Practice: ${fmt(addDays(e.date,-2))} · Final review: ${fmt(addDays(e.date,-1))}`;
 const groupLabel=g=>g.items.map(x=>prepStageLabel(x.stage)+' · '+x.exam.name).join(' / ');
 const prepStatus=x=>prepDone(x.key)?'Completed':x.date<today?'Missed':fixedPrepPlanFor(x.date).booked.some(g=>g.items.some(i=>i.key===x.key))?'Reserved':'Conflict';
 function coveredExamTopics(e){
@@ -243,7 +248,7 @@ function buildDistributedPlan(pending,pins){
   const estimated=Math.ceil(todo.length/max);
   let index=0;
   while(todo.length){
-   // Spread the initial batches over the earlier window, not up to H−3.
+   // Spread the initial batches over the earlier window, not up to D−3.
    const preferred=estimated===1?0:Math.round(Math.min(index,estimated-1)*Math.max(0,earlyDays.length-1)/(estimated-1));
    const alreadyUsed=(a,b)=>Number(groups.some(g=>g.date===a))-Number(groups.some(g=>g.date===b));
    const earlyOrder=[...earlyDays].sort((a,b)=>alreadyUsed(a,b)||Math.abs(dayDiff(a,earlyDays[preferred]))-Math.abs(dayDiff(b,earlyDays[preferred]))||a.localeCompare(b));
@@ -305,7 +310,7 @@ function buildPlan(){
   byDate[day]=[];
   const order=(a,b)=>priority(b,day)-priority(a,day)||effectiveDue(a).localeCompare(effectiveDue(b))||a.id.localeCompare(b.id);
   const allocate=t=>{if(slots>0&&t.minutes<=capacity&&!distributedScheduled(t,day,distribution)&&!distributedCompleted(t,day)){capacity-=t.minutes;slots--;remaining.delete(t.id);dateById[t.id]=day;byDate[day].push(t);}};
-  // Required H−2/H−1 blocks have already reserved capacity. Respect an exact manual date when it still fits.
+  // Required D−2/D−1 blocks have already reserved capacity. Respect an exact manual date when it still fits.
   pending.filter(t=>remaining.has(t.id)&&pins.get(t.id)===day).sort(order).forEach(allocate);
   const eligible=pending.filter(t=>remaining.has(t.id)&&(pins.get(t.id)?pins.get(t.id)<=day:effectiveDue(t)<=day&&(!t.notBefore||t.notBefore<=day))&&!completed(day).some(h=>h.topic===t.id)).sort(order);
   eligible.forEach(allocate);
@@ -320,15 +325,16 @@ const events=d=>{let ts=forDate(d).map(t=>({id:t.id,course:t.course,title:t.titl
 // The mascot is purely presentational; completed sessions still control garden growth.
 function bloomOwl(pose='idle',placement=''){
  const safePose=['idle','study','garden','complete'].includes(pose)?pose:'idle';
- return `<img class="bloom-owl bloom-owl--${safePose}${placement?' bloom-owl--'+esc(placement):''}" src="assets/owl-${safePose}.png" alt="" aria-hidden="true" width="192" height="192" decoding="async">`;
+ return bloomHTML`<img class="bloom-owl bloom-owl--${safePose}${placement?' bloom-owl--'+esc(placement):''}" src="assets/owl-${safePose}.png" alt="" aria-hidden="true" width="192" height="192" decoding="async">`;
 }
 let bloomToastTimer;
 function notify(msg,variant=''){
+ msg=bloomT(msg);
  const t=$('#toast');clearTimeout(bloomToastTimer);
  t.classList.toggle('bloom-toast',variant==='bloom');
  if(variant==='bloom')t.innerHTML=`${bloomOwl('complete','toast')}<span>${esc(msg)}</span>`;
  else t.textContent=msg;
  t.classList.add('show');bloomToastTimer=setTimeout(()=>{t.classList.remove('show');t.classList.remove('bloom-toast');},variant==='bloom'?4200:3000);
 }
-function setPage(p,c='all'){if(page==='mapping'&&p!=='mapping'&&mapDirty()&&!confirm('Discard unsaved exam topic changes?'))return;if(page==='setup'&&p!=='setup'&&featureCtx){if(draft&&JSON.stringify(draft)!==draftBase&&!confirm('Leave this editor and discard unsaved changes?'))return;draft=null;featureCtx=null;}if(page==='calendar'&&p!=='calendar'){calMoveId=null;calMoveSemester=null;calDragging=false;}const changed=page!==p;page=p;filter=c;render();if(changed&&typeof window.scrollTo==='function')window.scrollTo(0,0)}
+function setPage(p,c='all'){if(page==='mapping'&&p!=='mapping'&&mapDirty()&&!confirm(bloomT('Discard unsaved exam topic changes?')))return;if(page==='setup'&&p!=='setup'&&featureCtx){if(draft&&JSON.stringify(draft)!==draftBase&&!confirm(bloomT('Leave this editor and discard unsaved changes?')))return;draft=null;featureCtx=null;}if(page==='calendar'&&p!=='calendar'){calMoveId=null;calMoveSemester=null;calDragging=false;}const changed=page!==p;page=p;filter=c;render();if(changed&&typeof window.scrollTo==='function')window.scrollTo(0,0)}
 const navs=[['dashboard','overview','Overview'],['calendar','calendar','Calendar'],['courses','courses','Courses'],['assessments','assessment','Assessments'],['grades','grades','Grades'],['garden','seed','My garden'],['settings','settings','Settings']];

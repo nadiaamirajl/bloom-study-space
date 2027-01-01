@@ -4,6 +4,11 @@
  * only planner data and sync metadata, not Google credentials or tokens.
  */
 import {decideWorkspace} from './sync-policy.js';
+// Localize presentation copy only; data and scheduler enums remain canonical.
+const bloomT=value=>globalThis.BloomI18n?.t(value)??value;
+const bloomHTML=(parts,...values)=>globalThis.BloomI18n?.html(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+const bloomMarkup=value=>globalThis.BloomI18n?.markup(value)??value;
+const bloomText=(parts,...values)=>globalThis.BloomI18n?.text(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
 
 let config={configured:false,databaseReady:false,googleConfigured:false,loginUrl:''};
 let user=null, revision=null, dirty=false, ready=false, conflict=false;
@@ -27,7 +32,7 @@ function lastLocal(){lastSeen=serialize();}
 function update(message){
   status=message;
   const el=document.querySelector('.cloud-status');
-  if(el)el.textContent=message;
+  if(el)el.textContent=bloomT(message);
   app()?.renderAccount();
   window.BloomPlus?.refreshStorage?.();
 }
@@ -152,24 +157,24 @@ async function syncNow(){
   try{return await pending;}finally{if(inFlight===pending)inFlight=null;}
 }
 
-const button=(action,label,style='btn',disabled=false)=>`<button type="button" class="${style}" data-cloud-action="${action}" ${busy||disabled?'disabled':''}>${label}</button>`;
+const button=(action,label,style='btn',disabled=false)=>`<button type="button" class="${style}" data-cloud-action="${action}" ${busy||disabled?'disabled':''}>${bloomT(label)}</button>`;
 function open(){
   if(!app())return;
   let content;
   if(user){
     const guest=app().cache(null),canImport=guest?.state?.setupMode==='personal'&&!guest.state.entryPending;
-    content=`<div class="field"><label>Google account</label><b>${esc(user.email||user.displayName)}</b></div>
-      <p class="helper">Your study space is saved to your account. Bloom syncs after changes; your local copy also stays available on this browser.</p>
+    content=bloomHTML`<div class="field"><label>Google account</label><b>${esc(user.email||user.displayName)}</b></div>
+      <p class="helper">Bloom syncs changes to your account when connected. Your local copy stays on this browser even after signing out. On a shared device, use a private browser window.</p>
       <div class="cloud-actions">${button('push','Sync now','btn primary',conflict)}${button('pull','Load saved progress')}${canImport?button('guest','Import guest workspace','btn',conflict):''}${button('logout','Sign out')}</div>
-      ${conflict?'<p class="risk-note">There is a newer cloud version. Export your local backup before loading it. Bloom does not automatically merge conflicting edits.</p>':''}`;
+      ${conflict?bloomMarkup('<p class="risk-note">There is a newer cloud version. Export your local backup before loading it. Bloom does not automatically merge conflicting edits.</p>'):''}`;
   }else if(initialCheck){
-    content='<p class="helper">Checking Google login availability. You can still continue as a guest.</p>';
+    content=bloomMarkup('<p class="helper">Checking Google login availability. You can still continue as a guest.</p>');
   }else if(config.configured){
-    content=`<p class="helper">Sign in to save progress to your own account and access it on another device. Your guest workspace stays separate.</p><div class="cloud-actions">${button('login','<img src="assets/google-g.svg" width="18" height="18" alt="">Continue with Google','btn google-button')}</div>`;
+    content=bloomHTML`<p class="helper">Sign in to save progress to your own account and access it on another device. Your guest workspace stays separate.</p><div class="cloud-actions">${button('login',bloomMarkup('<img src="assets/google-g.svg" width="18" height="18" alt="">Continue with Google'),'btn google-button')}</div>`;
   }else{
-    content='<p class="helper">Google login is not ready on this build yet. The developer needs to connect PostgreSQL and configure Google OAuth. All planner features work as a guest.</p><div class="cloud-actions"><button class="btn primary" type="button" data-close>Continue without an account</button></div>';
+    content=bloomMarkup('<p class="helper">Google sign-in is unavailable right now. You can keep studying as a guest and export your progress to keep a backup.</p><div class="cloud-actions"><button class="btn primary" type="button" data-close>Continue without an account</button></div>');
   }
-  app().openModal('Account &amp; cloud sync',content+`<div class="cloud-actions">${button('backup','Export workspace backup')}<button type="button" class="btn" data-back-welcome>Back to welcome</button></div><div class="cloud-status" role="status">${esc(status)}</div>`);
+  app().openModal('Account &amp; cloud sync',content+bloomHTML`<div class="cloud-actions">${button('backup','Export workspace backup')}<button type="button" class="btn" data-back-welcome>Back to welcome</button></div><div class="cloud-status" role="status">${esc(bloomT(status))}</div><div class="bloom-support-links cloud-privacy-links"><a href="/privacy" target="_blank" rel="noopener">Privacy policy</a><a href="/terms" target="_blank" rel="noopener">Terms of use</a><a href="/privacy-request" target="_blank" rel="noopener">Request my data</a><a class="cloud-delete-link" href="/privacy-request?type=delete" target="_blank" rel="noopener">Request account deletion</a></div>`);
 }
 function refreshIfOpen(){if(document.querySelector('#modalWrap.open .cloud-status'))open();}
 function exportBackup(){
@@ -258,7 +263,7 @@ async function initialize(){
         const guest=app().cache(null);
         if(!before&&guest?.state?.setupMode==='personal')open();
       }
-    }else update(config.configured?'Guest mode. Sign in whenever you are ready.':'Guest mode. Google login is not configured yet.');
+    }else update(config.configured?'Guest mode. Sign in whenever you are ready.':bloomT('Guest mode. Google login is not configured yet.'));
   }catch(error){initialCheck=false;update('Account service unavailable. Guest mode still works.');}
   const url=new URL(location.href),result=url.searchParams.get('auth');
   if(result){

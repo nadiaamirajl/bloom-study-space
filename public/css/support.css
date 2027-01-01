@@ -4,6 +4,12 @@
 .bloom-support-links a:hover{color:#a93461}
 .footer .bloom-footer-links{flex-wrap:wrap;justify-content:flex-end}
 .entry-actions .bloom-support-links{margin-top:11px;color:#536150}
+.entry-actions .entry-privacy{display:grid;gap:6px;text-align:left;padding:11px 12px;border:1px solid #cdd8c4;border-radius:12px;background:#fffdf9;color:#384a3e}
+.entry-actions .entry-privacy p{margin:0;font-size:12px;line-height:1.5;color:#384a3e;overflow-wrap:anywhere}
+.entry-actions .entry-device-note{border-top:1px solid #dce3d4;padding-top:6px}
+.entry-actions .bloom-support-links a,.cloud-privacy-links a{display:inline-flex;align-items:center;min-height:44px;max-width:100%;overflow-wrap:anywhere}
+.cloud-privacy-links{justify-content:flex-start;margin-top:10px}
+.entry-actions .bloom-support-links a:focus-visible,.cloud-privacy-links a:focus-visible,.support-page a:focus-visible{outline:2px solid #34553f;outline-offset:3px}
 .settings-action.bloom-support-action{text-decoration:none}
 .support-page .support-shell{width:min(880px,calc(100% - 36px));margin:auto}
 .support-page header{border-bottom:1px solid var(--line);background:var(--cream)}

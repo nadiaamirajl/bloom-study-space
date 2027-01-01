@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const scriptDir = new URL('../public/js/', import.meta.url);
 const scripts = readdirSync(scriptDir).filter(name => /^0[1-7]-/.test(name)).sort();
 
-function setup(compact = false) {
+function setup(compact = false, locale = null) {
  const elements = new Map();
  const listeners = {};
  let resize;
@@ -46,6 +46,7 @@ function setup(compact = false) {
   setTimeout: () => 0, setInterval: () => 0, clearTimeout() {},
   console, Date, Math, confirm: () => true
  });
+ if(locale){stored.set('bloom.ui.language.v1',locale);for(const file of ['bloom-copy-id.js','bloom-i18n.js'])vm.runInContext(readFileSync(new URL(file,scriptDir),'utf8'),context,{filename:file});}
  for (const file of scripts) vm.runInContext(readFileSync(new URL(file, scriptDir), 'utf8'), context, {filename:file});
  const run = code => vm.runInContext(code, context);
  run('startWelcomeDemo()');
@@ -93,6 +94,23 @@ test('on compact widths Overview reorders the same sections without losing any o
  assert.equal((html.match(/class="ahead-day"/g) || []).length, 7);
  c.resize(false);
  assert.match(c.html(), /overview-desktop-order/);
+});
+
+test('Today focus puts remaining work before completed review history without changing the workspace', () => {
+ const c=setup(true);
+ c.run(`state.exams=[];state.prepHistory=[];state.extraSessions=[];state.dailyTopicLimit=10;
+ const first=state.topics[0],second=state.topics[1];
+ state.topics=[first,second];first.learned=today;first.due=addDays(today,2);
+ second.learned=addDays(today,-1);second.due=today;second.notBefore=null;second.manualDate=null;
+ state.courses.forEach(c=>{c.strategy='spaced';});
+ state.history=[{topic:first.id,date:today,rating:'good',minutes:10}];render()`);
+ const focus=c.html().split('class="focus-tasks"')[1].split('class="today-footer"')[0];
+ assert.match(focus,/class="btn primary focus-start" data-review/);
+ assert.match(focus,/class="focus-task completed-task"/);
+ assert.ok(focus.indexOf('data-review=')<focus.indexOf('class="focus-task completed-task"'));
+ const snapshot=c.run('JSON.stringify(state)');
+ c.resize(false);
+ assert.equal(c.run('JSON.stringify(state)'),snapshot);
 });
 
 test('calendar retains both a six-row month grid and seven-day mobile week', () => {
@@ -463,4 +481,22 @@ test('first-run hero shares the regular layout and has a next-step action', () =
  assert.doesNotMatch(css,/starter-hero[^{}]*\{[^{}]*min-height:\s*320px/);
  assert.match(css,/animation: bloom-first-run-owl-water 2.4s steps\(2,end\) infinite/);
  assert.match(css,/prefers-reduced-motion: reduce/);
+});
+
+test('Indonesian workspace renders without changing stored study data or names',()=>{
+ const c=setup(false,'id');
+ assert.match(c.html(),/Fokus hari ini/);
+ assert.match(c.html(),/Target berikutnya/);
+ assert.match(c.get('#nav').innerHTML,/Kalender/);
+ c.run("state.courses[0].name='Calendar';state.topics[0].title='Settings';setPage('courses')");
+ assert.match(c.html(),/>Calendar</);
+ assert.match(c.html(),/>Settings <span>/);
+ const snapshot=c.run('JSON.stringify(state)');
+ c.run("const originalModalForLocaleTest=openModal;let hookTitle;openModal=(title,body)=>{hookTitle=title;originalModalForLocaleTest(title,body)};timeline(state.topics[0].id)");
+ assert.equal(c.run('hookTitle'),'Review timeline');
+ assert.match(c.get('#modal').innerHTML,/Jadwal Review/);
+ c.run("closeModal();setPage('calendar');setPage('garden');setPage('settings')");
+ assert.match(c.html(),/Bahasa tampilan/);
+ assert.match(c.html(),/data-bloom-language/);
+ assert.equal(c.run('JSON.stringify(state)'),snapshot);
 });

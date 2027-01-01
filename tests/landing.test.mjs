@@ -84,9 +84,11 @@ assert.equal(get('heroDone').textContent,'0 / 2');btnMap.h0.onclick();assert.equ
 for(const r of frames){assert.match(r.frame.srcdoc,new RegExp('const landingDemoMode="'+r.mode+'"'));listeners.message({source:r.frame.contentWindow,data:{type:'bloom-feature-ready',mode:r.mode}});assert.equal(r.loading.hidden,true);r.tryBtn.onclick();assert.equal(r.posts.at(-1).action,'try')}
 assert.equal(get('examStatus').textContent,'Plan fits');
 assert.equal(get('examCoverageText').textContent,'6/6 topics scheduled');
-assert.match(get('examGroups').innerHTML,/Practice \(H−2\)/);
-assert.match(get('examGroups').innerHTML,/Final review \(H−1\)/);
+assert.match(get('examGroups').innerHTML,/Practice \(D−2\)/);
+assert.match(get('examGroups').innerHTML,/Final review \(D−1\)/);
 assert.equal((get('examTimeline').innerHTML.match(/data-exam-day/g)||[]).length,15);
+assert.match(get('examTimeline').innerHTML,/<span>D−2<\/span>/);
+assert.match(get('examTimeline').innerHTML,/<span>D−1<\/span>/);
 let examDay=Object.entries(btnMap).find(([k])=>k.startsWith('exam-day'));assert.ok(examDay);examDay[1].onclick();assert.ok(get('examDayDetail').textContent);
 get('examTopics').value='10';get('examTopics').onchange();get('examDays').value='4';get('examDays').onchange();get('examSlots').value='1';get('examSlots').onchange();assert.equal(get('examStatus').textContent,'Needs more time');assert.match(get('examSummary').textContent,/need.*more preparation time/);assert.match(get('examCoverageText').textContent,/4\/10/);
 get('examReset').onclick();assert.equal(get('examCoverageText').textContent,'6/6 topics scheduled');btnMap.scopet0.checked=false;btnMap.scopet0.onchange();assert.equal(get('examScopeCount').textContent,'5 selected');assert.equal(get('examTopics').value,'custom');
@@ -174,7 +176,7 @@ test('Vercel rewrites keep landing and workspace distinct',()=>{
 
 test('landing footer arrows and floating back-to-top behavior are consistent and accessible',()=>{
  const html=read('landing.html'),css=read('css/landing.css');
- assert.match(html,/GitHub <span class="landing-arrow arrow-up-right"/);
+ assert.doesNotMatch(html,/github\.com\/nadiaamirajl\/bloom-study-space/i);
  assert.match(html,/class="landing-arrow arrow-up" aria-hidden="true"><\/span> Back to top/);
  assert.doesNotMatch(html,/GitHub ↗|↑ Back to top|↶ Back/);
  assert.match(html,/id="landingBackTop"[^>]*aria-label="Back to top" hidden/);

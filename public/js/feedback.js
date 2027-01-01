@@ -1,12 +1,18 @@
 (function(){
   'use strict';
+// Localize presentation copy only; data and scheduler enums remain canonical.
+const bloomT=value=>globalThis.BloomI18n?.t(value)??value;
+const bloomHTML=(parts,...values)=>globalThis.BloomI18n?.html(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+const bloomMarkup=value=>globalThis.BloomI18n?.markup(value)??value;
+const bloomText=(parts,...values)=>globalThis.BloomI18n?.text(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+
   const $=id=>document.getElementById(id);
   const form=$('feedback-form'),message=$('message'),category=$('category'),submit=$('send-feedback'),status=$('feedback-status'),success=$('feedback-success');
   const hints={general:'What worked well? What could be better?',suggestion:'What would you like Bloom to do? How would it help you?',bug:'What were you trying to do? What happened instead?',privacy:'Describe your privacy request. Do not include passwords or login codes.'};
   const selected=new URLSearchParams(location.search).get('category');
   if(Object.hasOwn(hints,selected))category.value=selected;
   function update(){
-    message.placeholder=hints[category.value];
+    message.placeholder=bloomT(hints[category.value]);
     $('message-count').textContent=message.value.length+' / 2000';
   }
   category.addEventListener('change',update);
@@ -31,7 +37,7 @@
       $('feedback-reference').textContent=data.id;
       form.reset();update();form.hidden=true;success.hidden=false;success.focus();
     }catch{showError('Could not connect to Bloom. Your message is still here; please try again.');}
-    finally{sending=false;submit.disabled=false;submit.textContent='Send feedback';}
+    finally{sending=false;submit.disabled=false;submit.textContent=bloomT('Send feedback');}
   });
   $('send-another').addEventListener('click',()=>{
     form.hidden=false;success.hidden=true;status.hidden=true;category.focus();

@@ -225,8 +225,8 @@ test('exam status wording is clearer without changing internal status or dates',
  assert.deepEqual(c.json('examPrepItems(state.exams[0]).map(x=>[x.date,prepStatus(x)])'),[['2027-01-08','Reserved'],['2027-01-09','Reserved']]);
  c.run('goalModal("uts")');
  let html=c.els.get('#modal').innerHTML;
- assert.match(html,/Practice \(H−2\)/);
- assert.match(html,/Final review \(H−1\)/);
+ assert.match(html,/Practice \(D−2\)/);
+ assert.match(html,/Final review \(D−1\)/);
  assert.match(html,/>Scheduled<\/span>/);
  assert.doesNotMatch(html,/>Reserved<\/span>/);
  c.run('state.timeBudgetEnabled=true;state.dailyLimit=10;render();goalModal("uts")');

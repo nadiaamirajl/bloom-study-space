@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 const source=readFileSync(new URL('../public/js/bloom-analytics.js',import.meta.url),'utf8');
 const key='bloom.analytics.v1.';
-function boot({path='/',host='bloom.hellobloomlrn.workers.dev',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29'}={}){
+function boot({path='/',host='bloom.hellobloomlrn.workers.dev',protocol='https:',iframe=false,dnt=false,gpc=false,stored=new Map(),day='2026-12-29',enabled=true}={}){
  const requests=[],head=[],body=[],docHandlers={},winHandlers={};
  function element(){
   const children=new Map(),handlers={};
@@ -18,12 +18,16 @@ function boot({path='/',host='bloom.hellobloomlrn.workers.dev',protocol='https:'
  window.top=iframe?{}:window;
  const localStorage={getItem:k=>stored.get(k)??null,setItem:(k,v)=>stored.set(k,v),removeItem:k=>stored.delete(k)};
  const context={window,document,localStorage,URL,navigator:{doNotTrack:dnt?'1':null,globalPrivacyControl:gpc},crypto:{randomUUID},Date:class extends Date{constructor(){super(day+'T12:00:00Z')}},fetch:(url,opts)=>{requests.push({url,opts,payload:JSON.parse(opts.body)});return Promise.resolve({ok:true})}};
- runInNewContext(source,context);
+ runInNewContext(enabled?source.replace('const COLLECTION_ENABLED=false;','const COLLECTION_ENABLED=true;'):source,context);
  const select=value=>{const notice=body.findLast(n=>!n.removed);assert.ok(notice);notice.handlers.click({target:{closest:()=>({dataset:{analyticsChoice:value}})}})};
  const preferences=()=>docHandlers.click({target:{closest:s=>s==='[data-analytics-preferences]'?{}:null},preventDefault(){}});
  return {stored,requests,head,body,window,analytics:window.BloomAnalytics,select,preferences,docHandlers,winHandlers};
 }
 const events=b=>b.requests.map(r=>r.payload.event);
+test('Release gate pauses all analytics even with previously stored consent',()=>{
+ const b=boot({enabled:false,stored:new Map([[key+'consent','allow']])});
+ assert.equal(b.analytics,undefined);assert.equal(b.requests.length,0);assert.equal(b.body.length,0);
+});
 test('Only the top-level official HTTPS site can initialize analytics',()=>{
  for(const o of [{host:'localhost',protocol:'http:'},{host:'preview.vercel.app'},{host:'bloom-study-space.vercel.app'},{host:'bloom-staging.hellobloomlrn.workers.dev'},{host:'random.hellobloomlrn.workers.dev'},{iframe:true},{path:'/api/workspace'},{protocol:'http:'}]){
   const b=boot(o);assert.equal(b.analytics,undefined);assert.equal(b.requests.length,0);assert.equal(b.head.length,0);

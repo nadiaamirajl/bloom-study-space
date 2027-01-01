@@ -1,0 +1,24 @@
+/* Final UI polish: keep Bloom's original palette, layout, and study controls. */
+.bloom-language-control{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;font:inherit;font-size:.88rem;font-weight:700;color:inherit}
+.bloom-language-control select{font:inherit;color:inherit;background:#fffdf7;border:1px solid #b7bfad;border-radius:.65rem;min-height:40px;padding:.45rem .65rem;max-width:100%;cursor:pointer}
+.bloom-language-control select:focus-visible,.cloud-privacy-links a:focus-visible{outline:3px solid #a83159;outline-offset:3px}
+.entry-actions>.bloom-language-control{justify-content:flex-end;margin:0 0 .5rem}
+.bloom-public-language{display:flex;justify-content:flex-end;margin:0 auto;max-width:1160px;padding:.25rem clamp(1rem,4vw,2rem) .5rem}
+.bloom-language-panel .bloom-language-control{margin-top:.65rem}
+.bloom-language-panel select{width:auto}
+.cloud-privacy-links{border-top:1px solid #d5ddcf;margin-top:1rem;padding-top:.85rem;gap:.5rem 1rem;display:flex;flex-wrap:wrap;align-items:center}
+.cloud-privacy-links a{line-height:1.4;display:inline-flex;min-height:34px;align-items:center;max-width:100%;overflow-wrap:anywhere}
+.cloud-privacy-links .cloud-delete-link{color:#982b48;text-decoration-thickness:1px;font-weight:700}
+html[lang=id] .heading>div,html[lang=id] .taskcontent,html[lang=id] .topright,html[lang=id] .mobile-more-row>span{min-width:0}
+html[lang=id] .heading h1,html[lang=id] .heading p,html[lang=id] .modal h2,html[lang=id] .settings small{overflow-wrap:anywhere}
+html[lang=id] .modal .btn,html[lang=id] .cloud-actions .btn{white-space:normal;line-height:1.35;max-width:100%}
+@media(max-width:650px){
+ .bloom-public-language{justify-content:flex-end;padding-block:.25rem .45rem}
+ .bloom-language-control select{min-height:42px}
+ .entry-actions>.bloom-language-control{justify-content:flex-start;margin-bottom:.65rem}
+ .cloud-privacy-links{column-gap:1rem}
+ .cloud-privacy-links a{min-height:44px}
+ html[lang=id] .mobile-nav button span{white-space:normal;font-size:clamp(.61rem,2.3vw,.75rem);line-height:1.15}
+ html[lang=id] .topright .btn{white-space:normal;text-align:center}
+}
+@media(prefers-reduced-motion:reduce){.bloom-language-control select,.cloud-privacy-links a{transition:none}}

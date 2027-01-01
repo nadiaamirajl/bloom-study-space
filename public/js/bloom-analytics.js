@@ -2,6 +2,9 @@
    Only trusted top-level production pages can enable the optional collector. */
 (function(){
  'use strict';
+ // Keep collection paused until the privacy and provider review is approved.
+ const COLLECTION_ENABLED=false;
+ if(!COLLECTION_ENABLED)return;
  const hosts=new Set(['bloom.hellobloomlrn.workers.dev']);
  const routes={'/':'landing','/landing.html':'landing','/app':'workspace','/app/':'workspace','/index.html':'workspace','/gpa-calculator':'gpa','/gpa-calculator.html':'gpa','/exam-study-planner':'exam','/exam-study-planner.html':'exam','/pricing':'pricing','/pricing/':'pricing','/pricing.html':'pricing','/billing':'billing','/billing/':'billing','/billing.html':'billing'};
  const route=routes[window.location.pathname];

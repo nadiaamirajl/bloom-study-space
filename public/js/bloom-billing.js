@@ -1,5 +1,11 @@
 (() => {
 'use strict';
+// Localize presentation copy only; data and scheduler enums remain canonical.
+const bloomT=value=>globalThis.BloomI18n?.t(value)??value;
+const bloomHTML=(parts,...values)=>globalThis.BloomI18n?.html(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+const bloomMarkup=value=>globalThis.BloomI18n?.markup(value)??value;
+const bloomText=(parts,...values)=>globalThis.BloomI18n?.text(parts,...values)??parts.reduce((out,part,i)=>out+part+(i<values.length?String(values[i]):''),'');
+
 if(window.top!==window.self)return;
 const q=id=>document.getElementById(id);
 const money=n=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
@@ -8,7 +14,7 @@ const mib=n=>(Number(n)/1048576).toFixed(1);
 let user=null,data=null,busy=false,materials=null;
 let snapScript=null;
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!==undefined)e.textContent=txt;if(cls)e.className=cls;return e};
-function msg(s){q('billing-message').textContent=s}
+function msg(s){q('billing-message').textContent=bloomT(s)}
 async function request(path,body,{method,binary=false}={}){
  const opts={credentials:'same-origin',headers:{Accept:'application/json','X-Bloom-Account':user?.id||''}};
  if(body!==undefined){opts.method='POST';opts.headers['Content-Type']='application/json';opts.body=JSON.stringify(body);}
@@ -50,7 +56,7 @@ async function openCheckout(order,snap){
  await refresh();
  return result.order?.state==='paid'?'Payment verified. Your Plus pass is active.':result.order?.state==='pending'?'Payment is not verified yet. Check payment in your history before paying again.':'Payment status updated. See your payment history.';
 }
-function button(label,fn,cls='btn'){const b=el('button',label,cls);b.type='button';b.disabled=busy;b.addEventListener('click',fn);return b}
+function button(label,fn,cls='btn'){const b=el('button',bloomT(label),cls);b.type='button';b.disabled=busy;b.addEventListener('click',fn);return b}
 function saveFile(blob,name){const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)}
 function setAccess(ent){
  const label=data.sandbox?'Sandbox Plus':'Bloom Plus';

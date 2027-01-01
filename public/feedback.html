@@ -8,15 +8,18 @@
 <link rel="icon" href="/assets/bloom-icon.png" type="image/png">
 <link rel="stylesheet" href="/css/landing.css">
 <link rel="stylesheet" href="/css/support.css">
+<script defer src="/js/bloom-copy-id.js"></script>
+<script defer src="/js/bloom-i18n.js"></script>
 <script defer src="/js/feedback.js"></script>
+<link rel="stylesheet" href="/css/bloom-refinement.css">
 </head>
 <body class="support-page">
-<header><div class="support-shell support-nav"><a href="/" class="brand"><img src="/assets/bloom-icon.png" alt=""><span>bloom<span class="dot">.</span></span></a><a class="btn primary" href="/app">Open Bloom <span class="landing-arrow" aria-hidden="true"></span></a></div></header>
+<header><div class="support-shell support-nav"><a href="/" class="brand"><img src="/assets/bloom-icon.png" alt=""><span>bloom<span class="dot">.</span></span></a><a class="btn primary" href="/app">Open Bloom <span class="landing-arrow" aria-hidden="true"></span></a></div><div class="bloom-public-language"><label class="bloom-language-control"><span>Language</span><select data-bloom-language aria-label="Language"><option value="en">English</option><option value="id" lang="id">Indonesia</option></select></label></div></header>
 <div class="support-hero"><div class="support-shell support-hero-inner"><div><a class="text-btn" href="/">Back to home</a><h1>Help Bloom grow<span class="dot">.</span></h1><p>Have an idea, found something confusing, or spotted a bug? I'd love to hear from you.</p></div><img src="/assets/owl-garden.png" alt=""></div></div>
 <main class="support-shell">
 <section class="support-card" aria-labelledby="feedback-title">
 <h2 id="feedback-title">Share your feedback</h2>
-<p class="support-hint">No account required. Tell us what would make Bloom better for you. For billing, privacy or support questions, you can also email <a href="mailto:hellobloomlrn@gmail.com">hellobloomlrn@gmail.com</a>.</p>
+<p class="support-hint">No account required. Tell us what would make Bloom better for you. For privacy or account deletion, use the <a href="/privacy-request">dedicated data request form</a>. For billing or other support questions, you can also email <a href="mailto:hellobloomlrn@gmail.com">hellobloomlrn@gmail.com</a>.</p>
 <form id="feedback-form" method="post" action="/api/feedback" style="margin-top:24px">
 <div class="support-fields">
 <div><label for="category">What's this about?</label><select required id="category" name="category"><option value="general">General feedback</option><option value="suggestion">Feature suggestion</option><option value="bug">Report a bug</option><option value="privacy">Privacy &amp; data request</option></select></div>

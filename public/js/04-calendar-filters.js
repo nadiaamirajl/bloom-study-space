@@ -62,7 +62,7 @@ function bcalDayView(day,p=bcalPrefs()){
 }
 function bcalDaySummary(dayData,p=bcalPrefs()){
  if(!bcalActive(p)){
-  return dayData.items.length+' spaced reviews · '+dayData.pp.booked.length+' exam prep · '+dayData.extras.length+' extra study · '+dayData.exams.length+' assessments · '+dayData.deadlines.length+' deadlines';
+  return bloomText`${dayData.items.length} spaced reviews · ${dayData.pp.booked.length} exam prep · ${dayData.extras.length} extra study · ${dayData.exams.length} assessments · ${dayData.deadlines.length} deadlines`;
  }
  return 'Showing '+dayData.visible+' of '+dayData.total+' activit'+(dayData.total===1?'y':'ies')+' · study limits include all activities.';
 }
@@ -72,8 +72,8 @@ function bcalStudyMarker(ev,p=bcalPrefs()){
 function bcalFilterHTML(){
  if(window.__bloomLandingDemo)return "";
  const p=bcalPrefs();
- const select=(name,label,options,value)=>`<label class="bcal-filter-field"><span class="bcal-filter-label">${label}</span><select id="bcal-${name}" data-bcal-field="${name}" aria-label="${label}">${options.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`;
- return `<div class="bcal-filter-area"><div class="bcal-filter-row" role="group" aria-label="Calendar display filters">${select('course','Course',bcalCourseOptions(),p.course)}${select('activity','Activity',bcalActivityOptions,p.activity)}${p.activity==='assessments'?select('assessment','Assessment type',bcalExamOptions,p.assessment):''}${bcalActive(p)?'<button type="button" class="text-btn bcal-filter-reset" data-bcal-reset>Reset filters</button>':''}</div>${bcalActive(p)?'<p class="bcal-filter-note" role="status">Filtered view · daily study limits still include all activities.</p>':''}</div>`;
+ const select=(name,label,options,value)=>bloomHTML`<label class="bcal-filter-field"><span class="bcal-filter-label">${bloomT(label)}</span><select id="bcal-${name}" data-bcal-field="${name}" aria-label="${bloomT(label)}">${options.map(([v,l])=>`<option value="${esc(v)}" ${v===value?'selected':''}>${esc(bloomT(l))}</option>`).join('')}</select></label>`;
+ return bloomHTML`<div class="bcal-filter-area"><div class="bcal-filter-row" role="group" aria-label="Calendar display filters">${select('course','Course',bcalCourseOptions(),p.course)}${select('activity','Activity',bcalActivityOptions,p.activity)}${p.activity==='assessments'?select('assessment','Assessment type',bcalExamOptions,p.assessment):''}${bcalActive(p)?bloomMarkup('<button type="button" class="text-btn bcal-filter-reset" data-bcal-reset>Reset filters</button>'):''}</div>${bcalActive(p)?bloomMarkup('<p class="bcal-filter-note" role="status">Filtered view · daily study limits still include all activities.</p>'):''}</div>`;
 }
 function bcalSet(field,value){
  const p=bcalPrefs();

@@ -1,6 +1,6 @@
 const pages=new Map([
   ['/','/landing.html'],['/app','/index.html'],['/pricing','/pricing.html'],
-  ['/privacy','/privacy.html'],['/terms','/terms.html'],['/refunds','/refunds.html'],
+  ['/privacy','/privacy.html'],['/privacy-request','/privacy-request.html'],['/terms','/terms.html'],['/refunds','/refunds.html'],
   ['/feedback','/feedback.html'],['/gpa-calculator','/gpa-calculator.html'],
   ['/exam-study-planner','/exam-study-planner.html']
 ]);

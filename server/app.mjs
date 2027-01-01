@@ -235,7 +235,7 @@ export function createApp({config,repo,googleClient,libraryRepo,storage,paymentR
   app.get(/^\/$/,(_req,res)=>res.sendFile('landing.html',{root:publicDir}));
   app.get(/^\/app\/$/,(req,res)=>res.redirect(308,'/app'+new URL(req.originalUrl,'http://localhost').search));
   app.get('/app',(_req,res)=>res.sendFile('index.html',{root:publicDir}));
-  for(const slug of ['gpa-calculator','exam-study-planner','privacy','feedback','pricing','terms','refunds']){
+  for(const slug of ['gpa-calculator','exam-study-planner','privacy','privacy-request','feedback','pricing','terms','refunds']){
     app.get(new RegExp('^/'+slug+'/$'),(req,res)=>res.redirect(308,'/'+slug+new URL(req.originalUrl,'http://localhost').search));
     app.get('/'+slug,(_req,res)=>res.sendFile(slug+'.html',{root:publicDir}));
   }
